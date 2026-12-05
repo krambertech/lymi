@@ -35,7 +35,7 @@ describe("parseFieldNotation", () => {
   });
 
   it("keeps a backtick typed as an apostrophe as text", () => {
-    for (const field of ["м`ясо, п`ять", "об`єкт", "доро`га і моло`ко"]) {
+    for (const field of ["м`ясо, п`ять", "об`єкт", "доро`га і моло`ко", "ма\u0301`ясо`я"]) {
       expect(parseFieldNotation(field)).toEqual([text(field)]);
     }
     expect(parseFieldNotation("п`ять `five`")).toEqual([text("п`ять "), code("five", "`five`")]);

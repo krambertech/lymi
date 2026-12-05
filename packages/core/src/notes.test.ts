@@ -291,6 +291,12 @@ describe("parseNotes with notation", () => {
     expect(notation("$$\nx\n\ny\n$$")).toEqual([literal("$$\nx"), literal("y\n$$")]);
   });
 
+  it("keeps a backtick typed as an apostrophe as text after other formatting", () => {
+    expect(notation("**a** м`ясо, п`ять")).toEqual([
+      paragraph({ type: "strong", children: [text("a")] }, text(" м`ясо, п`ять")),
+    ]);
+  });
+
   it("reads an unclosed \\( or \\[ as an ordinary Markdown escape", () => {
     expect(notation("\\(x")).toEqual([paragraph(text("(x"))]);
     expect(notation("\\[x")).toEqual([paragraph(text("[x"))]);

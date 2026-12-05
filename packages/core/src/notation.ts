@@ -8,7 +8,7 @@ export type Scan = { span: NotationSpan; end: number } | { literal: string; end:
 
 const isSpace = (char: string | undefined) => char !== undefined && /\s/.test(char);
 const isDigit = (char: string | undefined) => char !== undefined && char >= "0" && char <= "9";
-const isLetter = (char: string | undefined) => char !== undefined && /\p{L}/u.test(char);
+const isLetter = (char: string | undefined) => char !== undefined && /[\p{L}\p{M}]/u.test(char);
 
 function run(src: string, pos: number, max: number, char: string): number {
   let end = pos;

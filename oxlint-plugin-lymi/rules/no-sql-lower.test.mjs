@@ -5,7 +5,8 @@ const filename = "decks.ts";
 testRule("no-sql-lower", {
   message:
     "SQLite's lower() folds ASCII only, so Дієслова and дієслова stay different on D1. Fold in " +
-    "JavaScript with toLocaleLowerCase() and bind the result, or store a normalised column.",
+    "JavaScript and bind the result, or compare a stored folded column: termKey() writes " +
+    "cards.normalized_term and tagKey() writes tags.normalized_name (packages/core/src/terms.ts).",
   valid: [
     { filename, code: "const a = sql`SELECT * FROM decks WHERE name = ?`;" },
     { filename, code: "const b = sql`SELECT lower(hex(id)) FROM decks`;" },

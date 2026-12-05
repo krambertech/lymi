@@ -107,9 +107,9 @@ describe("the App Store check", () => {
     expect((await check("CH")).body.available).toBe(true);
   });
 
-  it("hides it in the EU until Lymi is on sale there", async () => {
+  it("shows it in the EU, where Lymi is on sale since the trader status cleared", async () => {
     for (const country of ["EE", "DE", "FR", "PL", "RE", "AX"]) {
-      expect((await check(country)).body.available).toBe(false);
+      expect((await check(country)).body.available).toBe(true);
     }
   });
 

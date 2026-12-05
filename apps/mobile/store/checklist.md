@@ -20,7 +20,7 @@ All under App Store Connect, Apps, Lymi.
    - Age Rating: Edit, and answer as in [Age rating](#age-rating) below. The result should be 4+.
 3. **App Privacy.** Privacy Policy URL `https://lymi.app/privacy`, then the data types in [`privacy.md`](privacy.md#app-store-connect-app-privacy). Publish.
 4. **Pricing and Availability.** Price **Free** (USD 0). Availability: all countries and regions.
-5. **EU trader status.** App Store Connect home, Business, then the Digital Services Act section. A trader's address, phone and email are shown on the EU store page. Deciding whether Lymi is a trader is yours; distribution in the EU waits until it is answered.
+5. **EU trader status.** App Store Connect home, Business, then the Digital Services Act section. A trader's address, phone and email are shown on the EU store page. Deciding whether Lymi is a trader is yours; distribution in the EU waits until Apple verifies it, which took two weeks for 1.0 (filed 16 November 2026, verified 30 November). The site hides its App Store links in countries listed in `apps/site/src/lib/app-store.ts`.
 6. **The version page**, `iOS App 1.0` in the sidebar, per language:
    - iPhone screenshots: the 6.9" slot takes `out/<language>/6.9/`, the 6.3" slot takes `out/<language>/6.3/`, all nine in file order.
    - Promotional Text, Description, Keywords from `listing/<language>.md`.

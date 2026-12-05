@@ -5,7 +5,7 @@ figure: android
 stores: google-play
 ---
 
-Lymi теперь есть в [Google Play](/download/android?locale=ru). Войди через аккаунт Lymi, и там будут твои колоды и прогресс. В отличие от приложения для iPhone, оно доступно и в странах ЕС.
+Lymi теперь есть в [Google Play](/download/android?locale=ru). Войди через аккаунт Lymi, и там будут твои колоды и прогресс.
 
 ## Повторяй на телефоне
 

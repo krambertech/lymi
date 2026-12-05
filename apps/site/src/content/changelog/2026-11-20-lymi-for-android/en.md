@@ -5,7 +5,7 @@ figure: android
 stores: google-play
 ---
 
-Lymi is now on [Google Play](/download/android). Sign in with your Lymi account, and your decks and progress are there. Unlike the iPhone app, it’s available in EU countries too.
+Lymi is now on [Google Play](/download/android). Sign in with your Lymi account, and your decks and progress are there.
 
 ## Review on your phone
 

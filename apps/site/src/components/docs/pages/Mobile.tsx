@@ -16,7 +16,6 @@ export function Mobile() {
       <p>
         Get <a href="/download/iphone">Lymi on the App Store</a> or{" "}
         <a href="/download/android">Lymi on Google Play</a>, then sign in with your Lymi account.
-        The iPhone app isn’t on the App Store in EU countries yet. There, add the web app instead.
       </p>
 
       <H2>Add the web app to your home screen</H2>

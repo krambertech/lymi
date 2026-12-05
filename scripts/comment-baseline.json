@@ -650,7 +650,7 @@
   "apps/site/src/components/wordmark-paths.ts": 2,
   "apps/site/src/content.config.ts": 4,
   "apps/site/src/lib/analytics.ts": 6,
-  "apps/site/src/lib/app-store.ts": 11,
+  "apps/site/src/lib/app-store.ts": 10,
   "apps/site/src/lib/changelog-feed.ts": 1,
   "apps/site/src/lib/changelog-figures.ts": 2,
   "apps/site/src/lib/changelog-paths.ts": 6,

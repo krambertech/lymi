@@ -1,17 +1,9 @@
 /**
- * Countries whose App Store does not sell Lymi yet: the EU, until the trader status in App Store
- * Connect is answered (apps/mobile/store/checklist.md). Cloudflare names some EU territories on
- * their own (Åland, the French overseas regions); they shop in Finland's and France's stores.
- * Empty this once Lymi is on sale there.
+ * Countries whose App Store does not sell Lymi, as Cloudflare codes. Empty since Apple verified
+ * the EU trader status on 30 November 2026. A country added here hides the App Store links and
+ * shows the note in `StoreBadges`, whose text names the EU, so reword it first.
  */
-const NOT_SOLD_IN = new Set(
-  [
-    "AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK",
-    "AX GF GP MF MQ RE YT",
-  ]
-    .join(" ")
-    .split(" "),
-);
+const NOT_SOLD_IN = new Set<string>();
 
 /** Whether the App Store sells Lymi in a Cloudflare country code. Unknown countries get the link. */
 export function onAppStoreIn(country: unknown): boolean {

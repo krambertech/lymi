@@ -284,11 +284,14 @@ describe("parseNotes with notation", () => {
       "``map()``",
       "```js\nunclosed",
       "~~~\nunclosed ```",
+      "м`ясо, п`ять",
     ]) {
       expect(notation(source)).toEqual([literal(source)]);
     }
     expect(notation("$$\nx\n\ny\n$$")).toEqual([literal("$$\nx"), literal("y\n$$")]);
-    // An unclosed opener is an ordinary Markdown escape, as before.
+  });
+
+  it("reads an unclosed \\( or \\[ as an ordinary Markdown escape", () => {
     expect(notation("\\(x")).toEqual([paragraph(text("(x"))]);
     expect(notation("\\[x")).toEqual([paragraph(text("[x"))]);
   });

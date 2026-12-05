@@ -31,11 +31,9 @@ const line = (state: StateBlock, n: number) =>
 
 const indented = (state: StateBlock, n: number) => (state.sCount[n] ?? 0) - state.blkIndent >= 4;
 
-// Measured from the opening line too, so a block that interrupts a list item's lazy line still closes.
 const outdented = (state: StateBlock, start: number, n: number) =>
   !state.isEmpty(n) && (state.sCount[n] ?? 0) < Math.min(state.blkIndent, state.sCount[start] ?? 0);
 
-/** Fenced code that must close: an unclosed fence stays text instead of swallowing the rest of the note. */
 function codeBlock(state: StateBlock, start: number, end: number, silent: boolean): boolean {
   if (indented(state, start)) return false;
   const opening = /^(`{3,}|~{3,})(.*)$/.exec(line(state, start));
@@ -72,7 +70,6 @@ const DISPLAY = [
   ["\\[", "\\]"],
 ] as const;
 
-/** `$$…$$` or `\[…\]` from a line start to a line end, with no blank line inside. */
 function displayMath(state: StateBlock, start: number, end: number, silent: boolean): boolean {
   if (indented(state, start)) return false;
   const first = line(state, start);
@@ -128,7 +125,6 @@ function reader(notation: boolean): Markdown {
     const alt = ["paragraph", "reference", "blockquote", "list"];
     markdown.block.ruler.before("paragraph", "code_block_fenced", codeBlock, { alt });
     markdown.block.ruler.before("paragraph", "display_math", displayMath, { alt });
-    // Before escape, so `\(` opens math instead of becoming a literal parenthesis.
     markdown.inline.ruler.before("escape", "notation", inlineNotation);
   }
   return markdown;
@@ -176,7 +172,6 @@ function inlines(tokens: readonly Token[]): NoteInline[] {
 }
 
 interface NoteOptions {
-  /** Read inline and display math and code. Off until the web and the phone both render them. */
   notation?: boolean;
 }
 

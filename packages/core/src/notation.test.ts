@@ -34,6 +34,20 @@ describe("parseFieldNotation", () => {
     expect(parseFieldNotation("`\\`")).toEqual([code("\\", "`\\`")]);
   });
 
+  it("keeps a backtick typed as an apostrophe as text", () => {
+    for (const field of ["м`ясо, п`ять", "об`єкт", "доро`га і моло`ко"]) {
+      expect(parseFieldNotation(field)).toEqual([text(field)]);
+    }
+    expect(parseFieldNotation("п`ять `five`")).toEqual([text("п`ять "), code("five", "`five`")]);
+    expect(parseFieldNotation("x`y` and `a`b")).toEqual([
+      text("x"),
+      code("y", "`y`"),
+      text(" and "),
+      code("a", "`a`"),
+      text("b"),
+    ]);
+  });
+
   it("follows Pandoc's rule for a single dollar", () => {
     for (const field of [
       "$5 and $10",
@@ -61,7 +75,9 @@ describe("parseFieldNotation", () => {
       text("$20,000 and $30,000 for "),
       math("x", "$x$"),
     ]);
-    // The first span fails on the digit; the next `$` may still open one.
+  });
+
+  it("lets the next dollar open a span after one fails on a digit", () => {
     expect(parseFieldNotation("$x$5 and y$")).toEqual([text("$x"), math("5 and y", "$5 and y$")]);
   });
 

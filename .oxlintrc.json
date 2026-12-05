@@ -454,6 +454,7 @@
         "apps/web/src/server/log.ts",
         "apps/web/src/server/**/*evaluate.ts",
         "apps/web/src/server/stress-backfill/dry-run.ts",
+        "apps/web/src/server/notation-dry-run.ts",
         "**/*.test.ts"
       ],
       "rules": {

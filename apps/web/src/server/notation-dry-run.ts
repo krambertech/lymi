@@ -1,11 +1,3 @@
-/**
- * Counts the cards whose fields would show differently once math and code render, and writes
- * nothing to D1. It prints counts only and saves a sample of the cards to a local file, because
- * the sample holds learners' own words:
- *
- *   pnpm --filter @lymi/web notation:dry-run --local
- *   pnpm --filter @lymi/web notation:dry-run --remote
- */
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -43,7 +35,6 @@ function spanKinds(nodes: readonly (FieldInline | NoteInline | NoteBlock)[], int
   }
 }
 
-/** The kinds that make a field show differently, or none when it shows as it does today. */
 function fieldKinds(value: string): Set<Kind> {
   const kinds = new Set<Kind>();
   const nodes = parseFieldNotation(value);
@@ -59,7 +50,6 @@ function notesKinds(value: string): Set<Kind> {
   const kinds = new Set<Kind>();
   if (JSON.stringify(before) === JSON.stringify(after)) return kinds;
   spanKinds(after, kinds);
-  // Without a span, a `\$` escape or a protected `$`, backtick run or `*` changed the layout.
   if (!kinds.size) kinds.add("layout");
   return kinds;
 }

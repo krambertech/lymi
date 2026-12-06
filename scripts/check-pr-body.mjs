@@ -58,17 +58,26 @@ function countWords(text) {
   return text.split(/\s+/).filter((token) => /[\p{L}\p{N}]/u.test(token)).length;
 }
 
+const LEADING_EMOJI = /^[^\p{L}\p{N}]+/u;
+
 function sectionsOf(text) {
   const [, ...parts] = `\n${text}`.split("\n## ");
   return parts.map((part) => {
     const [name, ...rest] = part.split("\n");
     const content = rest.join("\n");
-    return { name: name.trim(), content, words: countWords(content) };
+    return {
+      name: name.replace(LEADING_EMOJI, "").trim(),
+      content,
+      words: countWords(content),
+    };
   });
 }
 
 function labelled(text, label) {
-  const line = new RegExp(`^[\\s>*_-]*(?:${label})[*_]*:[*_]*(.*)$`, "im").exec(text);
+  const line = new RegExp(
+    `^[\\s>*_\\-\\p{Extended_Pictographic}\\u{FE0F}\\u{200D}]*(?:${label})[*_]*:[*_]*(.*)$`,
+    "imu",
+  ).exec(text);
   const value = line?.[1].trim() ?? "";
   return /[\p{L}\p{N}]/u.test(value) ? value : "";
 }

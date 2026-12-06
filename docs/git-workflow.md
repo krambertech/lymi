@@ -45,7 +45,9 @@ Fixup commits are fine on an open pull request, because GitHub squashes the bran
 
 ## Write the pull request description
 
-Start from [the pull request template](../.github/pull_request_template.md). Open with the problem or missing capability from the request, then the resulting behavior and how you know. For repository work, name the developer or operational consequence. Link to an owning decision instead of repeating it. Leave out the story of the work, file inventories, passing checks CI already shows, empty sections, decorative emoji and generated-by footers. Include raw output only when it explains a failure.
+Start from [the pull request template](../.github/pull_request_template.md). Open with the problem or missing capability from the request, then the resulting behavior and how you know. For repository work, name the developer or operational consequence. Link to an owning decision instead of repeating it. Leave out the story of the work, file inventories, passing checks CI already shows, empty sections and generated-by footers. Include raw output only when it explains a failure.
+
+**A reader should get the change from the first screen.** Open each section with its result in a sentence, and fold the evidence behind it, such as the checks table, review findings and extra screenshots, in a `<details>` block whose `<summary>` names what is inside. Keep the emoji in the template's section titles and add no others, except ✅ and ⚠️ in the checks table. Folding hides nothing from agents, which read the whole text. GitHub copies the description into the squash commit, so `git log` shows the fold tags as plain HTML.
 
 **`scripts/check-pr-body.mjs` fails a description that breaks the template.** The Pull request workflow runs it, and runs it again when the description is edited, without running CI again. Run it first with `pnpm pr:check <body file> "<title>"`.
 

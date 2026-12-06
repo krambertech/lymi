@@ -120,11 +120,22 @@ test("the template asks for what the check reads, and fails until it is filled",
   );
   assert.deepEqual(rules(template, [SCREEN, SERVICE]), ["summary", "screenshots", "try", "review"]);
   const filled = template
-    .replace("## Summary\n", "## Summary\n\nArchive now shows Undo.\n")
-    .replace("## Screenshots\n", "## Screenshots\n\n![After](./after.png)\n")
+    .replace("## 📝 Summary\n", "## 📝 Summary\n\nArchive now shows Undo.\n")
+    .replace("## 🖼️ Screenshots\n", "## 🖼️ Screenshots\n\n![After](./after.png)\n")
     .replace("Try it:", "Try it: /library as learner, archive a card.")
     .replace("Review:", "Review: one reviewer, one round, nothing open.");
   assert.deepEqual(rules(filled, [SCREEN, SERVICE]), []);
+});
+
+test("reads section titles and labels after an emoji", () => {
+  const withEmoji = [
+    "## 📝 Summary\n\nArchive now shows Undo.",
+    "## 🖼️ Screenshots\n\n![After](./after.png)\n\n▶️ Try it: open /library as learner, archive a card.",
+    "## 🧪 Verification\n\n**1 check passed.**\n\n🔍 **Review:** one reviewer, one round, nothing open.",
+  ].join("\n\n");
+  assert.deepEqual(rules(withEmoji, [SCREEN, SERVICE]), []);
+  assert.deepEqual(rules(withEmoji.replace("Archive now shows Undo.", ""), [SCREEN]), ["summary"]);
+  assert.deepEqual(rules(body({ screenshots: "🖼️ No visible change: copy only." }), [SCREEN]), []);
 });
 
 test("reads the description from the environment, fails a person and only warns a bot", () => {

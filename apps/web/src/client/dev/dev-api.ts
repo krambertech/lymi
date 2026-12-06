@@ -1,4 +1,5 @@
 import type { DevCommandSummary } from "@lymi/client/dev-palette";
+import { YearRecapOut } from "@lymi/core";
 import { ApiError } from "../lib/api";
 
 export type PersonaSummary = {
@@ -57,6 +58,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const devApi = {
   personas: () => request<{ personas: PersonaSummary[] }>("/api/dev/personas"),
   state: () => request<DevState>("/api/dev/state"),
+  recap: async (year: number, tz: string) =>
+    YearRecapOut.parse(
+      await request<unknown>(`/api/dev/recap?${new URLSearchParams({ year: String(year), tz })}`),
+    ),
   commands: () => request<{ commands: DevCommandSummary[] }>("/api/dev/commands"),
   run: (id: string, count?: number) =>
     request<{ note: string; counts: DevCounts }>(`/api/dev/commands/${encodeURIComponent(id)}`, {

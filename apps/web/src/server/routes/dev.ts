@@ -47,6 +47,7 @@ import {
   sendEmailPreview,
 } from "../services/email";
 import { composeLearning } from "../services/learning-email";
+import { yearRecap } from "../services/recap";
 import { getSettings } from "../services/settings";
 
 /**
@@ -329,6 +330,16 @@ dev.get("/state", describe({ hide: true, open: true }), async (c) => {
     counts,
     settings: { appLanguage: settings.appLanguage, meaningLanguage: settings.meaningLanguage },
   });
+});
+
+const RecapQuery = z.object({
+  year: z.coerce.number().int().min(2020).max(2100),
+  tz: z.string().max(64).optional(),
+});
+
+dev.get("/recap", describe({ hide: true, open: true }), query(RecapQuery, "recap"), async (c) => {
+  const { year, tz } = c.req.valid("query");
+  return c.json(await yearRecap(ctxOf(c), { year, zone: tz }));
 });
 
 const CommandBody = z.object({ count: z.number().int().min(1).optional() });

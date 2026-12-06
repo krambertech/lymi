@@ -255,7 +255,7 @@ export function withImported(
 }
 
 /** Cards by FSRS state, plus the ones that have no state yet because nothing asked them. */
-async function collection({ db, userId }: ServiceContext, deckId?: string) {
+export async function collection({ db, userId }: ServiceContext, deckId?: string) {
   // A card is counted once, at the least advanced of the directions it is actually asked
   // in: it is not Known until every direction is. Hardcoding `recognition` here would file
   // every card in a production-only deck under New.

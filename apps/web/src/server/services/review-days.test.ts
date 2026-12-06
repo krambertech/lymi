@@ -585,11 +585,12 @@ describe("the review zone", () => {
     await setReviewTimezone(ctx, { mode: "manual", timezone: "Europe/Helsinki" });
     await grade(ctx, a.id, 3, new Date("2026-01-15T22:30:00Z"));
 
-    const nineteenHoursFromNewYork = "Pacific/Kiritimati";
-    await setReviewTimezone(ctx, { mode: "manual", timezone: nineteenHoursFromNewYork });
+    // Kiritimati is nineteen hours from New York, so a grid built in the reported zone would
+    // put today on a different cell from the day rows it draws.
+    await setReviewTimezone(ctx, { mode: "manual", timezone: "Pacific/Kiritimati" });
     const view = await insights(ctx, { period: 0, zone: "America/New_York" });
 
-    expect(view.activity.today).toBe(inZone(new Date(), nineteenHoursFromNewYork));
+    expect(view.activity.today).toBe(inZone(new Date(), "Pacific/Kiritimati"));
     expect(view.activity.days.map((d) => d.date)).toContain("2026-01-16");
   });
 });

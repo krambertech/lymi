@@ -18,8 +18,6 @@ import { dateFormatter, type LocalDateFormatter } from "./days";
 import { drawableCount } from "./draw";
 import { ensureSettings, getSettings } from "./settings";
 
-const importedRecallsWereNeverMeasuredAgainstAGoal = ne(schema.reviews.source, "import");
-
 /**
  * The daily review goal and the streak are one mechanic: a learner-local day counts when its
  * goal's attempts land, or when every eligible review was done below it. The accepted rules are
@@ -478,7 +476,8 @@ export async function streakDays(
         and(
           eq(schema.reviews.userId, ctx.userId),
           isNull(schema.reviews.reviewDayId),
-          importedRecallsWereNeverMeasuredAgainstAGoal,
+          // An imported recall has no day either, but it was never measured against a goal.
+          ne(schema.reviews.source, "import"),
         ),
       )
       .groupBy(sql`${schema.reviews.reviewedAt} / 900000`),

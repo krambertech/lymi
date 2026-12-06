@@ -63,12 +63,20 @@ function sectionsOf(text) {
   return parts.map((part) => {
     const [name, ...rest] = part.split("\n");
     const content = rest.join("\n");
-    return { name: name.trim(), content, words: countWords(content) };
+    // A title may open with its emoji: "## 📝 Summary" is the Summary.
+    return {
+      name: name.replace(/^[^\p{L}\p{N}]+/u, "").trim(),
+      content,
+      words: countWords(content),
+    };
   });
 }
 
 function labelled(text, label) {
-  const line = new RegExp(`^[\\s>*_-]*(?:${label})[*_]*:[*_]*(.*)$`, "im").exec(text);
+  const line = new RegExp(
+    `^[\\s>*_\\-\\p{Extended_Pictographic}\\u{FE0F}\\u{200D}]*(?:${label})[*_]*:[*_]*(.*)$`,
+    "imu",
+  ).exec(text);
   const value = line?.[1].trim() ?? "";
   return /[\p{L}\p{N}]/u.test(value) ? value : "";
 }

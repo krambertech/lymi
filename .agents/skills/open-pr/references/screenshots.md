@@ -16,14 +16,24 @@ How to capture and attach the visual evidence [`AGENTS.md`](../../../../AGENTS.m
 
 ## Fill the template
 
-Keep the template's `## Screenshots` heading. Reference each file as `./<basename>` so the upload can replace it in place:
+Keep the template's `## 🖼️ Screenshots` heading. Reference each file as `./<basename>` so the upload can replace it in place. Show the most telling pair and fold the rest under a summary that names them:
 
 ```markdown
-## Screenshots
+## 🖼️ Screenshots
 
 | Before | After |
 | --- | --- |
 | ![Deck before](./deck-phone-before.png) | ![Deck after](./deck-phone-after.png) |
+
+<details>
+<summary>2 more screenshots: deck on a laptop, deck at night</summary>
+
+| Before | After |
+| --- | --- |
+| ![Deck on a laptop before](./deck-laptop-before.png) | ![Deck on a laptop after](./deck-laptop-after.png) |
+| ![Deck at night before](./deck-night-before.png) | ![Deck at night after](./deck-night-after.png) |
+
+</details>
 ```
 
 For a new surface or a change where comparison adds no value, use one labelled image instead of an empty table cell. A recording referenced as `![Grading a card](./review.webm)` on its own paragraph becomes a video player locally, or an inline GIF linking to the video in a cloud session. Remove the section only when the diff has no rendered UI effect.

@@ -1,6 +1,6 @@
-# Lymi for iOS
+# Lymi for iPhone and Android
 
-The iPhone app, in Expo React Native, signed in to a real Lymi account and run on the learner's own data. Why it is React Native sharing `packages/core` is [ADR 0029](../../docs/adr/0029-the-phone-app-is-expo-react-native-sharing-core.md); where it differs from the web is [the phone design file](../../docs/design/system/phone.md); how it ships is [the phone release guide](../../docs/phone-release.md).
+The phone app, in Expo React Native, signed in to a real Lymi account and run on the learner's own data. Why it is React Native sharing `packages/core` is [ADR 0029](../../docs/adr/0029-the-phone-app-is-expo-react-native-sharing-core.md); where it differs from the web is [the phone design file](../../docs/design/system/phone.md); how it ships is [the phone release guide](../../docs/phone-release.md).
 
 ## Run it
 

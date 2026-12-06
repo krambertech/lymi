@@ -156,8 +156,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // The shell is precached. API responses are never cached by the service worker;
-        // TanStack Query owns data caching so offline reviews go through one path.
+        // The shell is precached. Audio clips are cached at runtime; other API responses are
+        // not, since TanStack Query owns data caching so offline reviews go through one path.
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
         importScripts: ["/push-sw.js"],
         // The service worker reports no errors, so its map would only expose source.

@@ -47,7 +47,7 @@
     "icons": "sh scripts/icons.sh",
     "moderate": "node scripts/moderate.mjs",
     "i18n:extract": "pnpm -r --filter @lymi/web --filter @lymi/site --filter @lymi/mobile i18n:extract",
-    "i18n:check": "pnpm i18n:extract && git diff --exit-code --stat -- 'apps/*/src/locales/*.po'",
+    "i18n:check": "pnpm i18n:extract && (git diff --exit-code --stat -- 'apps/*/src/locales/*.po' || (echo 'The catalogs were stale: commit the .po changes above, and give each new uk and ru entry its translation (the translate skill).' && exit 1))",
     "local": "node scripts/local.mjs",
     "pr:check": "node scripts/check-pr-body.mjs",
     "pr:media": "node scripts/pr-media.mjs",

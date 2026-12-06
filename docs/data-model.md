@@ -205,7 +205,6 @@ erDiagram
     text slug "unique, lower-case words and hyphens"
     text status "published | withdrawn"
     text summary
-    text level "nullable, CEFR"
     text meaning_language
     text publisher
     text sources "JSON [{title, url?}]"

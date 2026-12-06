@@ -324,9 +324,12 @@ lymi/
   apps/mobile       Expo React Native phone app
   packages/core     Drizzle schema, Zod types, ts-fsrs scheduling, ids
   packages/client   API client, query options, outboxes, review draw and review flow for the web and the phone
+  apps/desktop      Electron Mac app over the product
   packages/design   Tokens (tokens.css, the one source of every value), lantern geometry, flame, lights, motion
-  design/           The identity board
-  docs/             This file and the brief
+  e2e               Playwright end-to-end tests
+  scripts           Checks and repository tooling behind pnpm check
+  oxlint-plugin-lymi  The repository's own lint rules
+  docs/             Product, stack and design documents, ADRs and proposals
 ```
 
 Each app owns one build artifact and Worker configuration so its custom domain and release lifecycle can change independently. `packages/core` is the stable domain layer both Workers and the phone app import. `packages/client` is what the web and phone clients share, and `packages/design` holds the values all three apps draw with. Components are not shared: each app renders its own from those values, so the phone keeps native navigation, sheets and type sizes ([ADR 0029](adr/0029-the-phone-app-is-expo-react-native-sharing-core.md)).

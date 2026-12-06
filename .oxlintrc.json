@@ -466,6 +466,38 @@
           }
         ]
       }
+    },
+    {
+      "files": ["apps/web/src/server/routes/**"],
+      "excludeFiles": ["**/*.test.ts"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "drizzle-orm",
+                "message": "A route parses, describes and returns; the query belongs in a service under src/server/services, which owns database access."
+              },
+              {
+                "name": "@lymi/core/db",
+                "message": "A route parses, describes and returns; the query belongs in a service under src/server/services, which owns database access."
+              },
+              {
+                "name": "../db",
+                "importNames": ["schema", "createDb"],
+                "message": "A route parses, describes and returns; the query belongs in a service under src/server/services, which owns database access. import type { Db } is fine."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["drizzle-orm/*", "@lymi/core/schema", "@lymi/core/schema/*"],
+                "message": "A route parses, describes and returns; the query belongs in a service under src/server/services, which owns database access."
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

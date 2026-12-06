@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  barrelProblems,
   check,
   claimProblems,
+  eventNames,
+  propsTypeProblems,
+  schemeProblems,
+  undocumentedEvents,
   definedProperties,
   propertyProblems,
   shadowProblems,
@@ -103,4 +108,53 @@ test("ignores a lymi- name in a file that keeps nothing in storage", () => {
 
 test("the repository has none of these bugs", () => {
   assert.deepEqual(check(), []);
+});
+
+test("finds every event name, quoted or not, and only inside analyticsEvents", () => {
+  const source = `const other = {\n  ignored: 1,\n};\nexport const analyticsEvents = {\n  $pageview: z.object({\n    pathname: path,\n  }),\n  "$$heatmap": z.object({}),\n  card_added: z.object({}),\n} as const;\nexport const later = {\n  url: 1,\n};`;
+  assert.deepEqual(eventNames(source), ["$pageview", "$$heatmap", "card_added"]);
+});
+
+test("names an event the analytics doc leaves out", () => {
+  assert.equal(
+    undocumentedEvents(["card_added", "review_graded"], "| `card_added` | x |").length,
+    1,
+  );
+  assert.deepEqual(undocumentedEvents(["card_added"], "| `card_added` | x |"), []);
+});
+
+test("asks for interface Props only when the props are a plain object", () => {
+  assert.equal(propsTypeProblems("a.tsx", "type Props = {\n  open: boolean;\n};\n").length, 1);
+  assert.equal(propsTypeProblems("a.tsx", "export type Props = { open: boolean };\n").length, 1);
+  assert.deepEqual(
+    propsTypeProblems("a.tsx", "type Props = { url: string } & LanguageTarget;\n"),
+    [],
+  );
+  assert.deepEqual(
+    propsTypeProblems("a.tsx", "type Props = Common &\n  ({ a: 1 } | { b: 2 });\n"),
+    [],
+  );
+  assert.deepEqual(propsTypeProblems("a.tsx", "interface Props {\n  open: boolean;\n}\n"), []);
+});
+
+test("catches a desktop sign-in scheme spelled differently in one place", () => {
+  const same = {
+    "callback.ts": 'export const SCHEME = "app.lymi.desktop";',
+    "origins.ts": 'export const DESKTOP_APP_SCHEME = "app.lymi.desktop";',
+    "forge.config.js": 'protocols: [{ name: "Lymi sign-in", schemes: ["app.lymi.desktop"] }],',
+  };
+  assert.deepEqual(schemeProblems(same), []);
+  assert.equal(
+    schemeProblems({ ...same, "origins.ts": 'export const DESKTOP_APP_SCHEME = "app.lymi.mac";' })
+      .length,
+    1,
+  );
+  assert.equal(schemeProblems({ ...same, "forge.config.js": "protocols: []" }).length, 1);
+});
+
+test("catches a method written in the api barrel instead of its resource", () => {
+  const good = "export const api = {\n  ...cardsApi,\n  ...decksApi,\n};\n";
+  assert.deepEqual(barrelProblems("index.ts", good), []);
+  const bad = 'export const api = {\n  ...cardsApi,\n  ping: () => get("/ping"),\n};\n';
+  assert.equal(barrelProblems("index.ts", bad).length, 1);
 });

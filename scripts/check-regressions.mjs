@@ -124,6 +124,66 @@ export function storageKeyProblems(sources) {
     );
 }
 
+export function eventNames(source) {
+  const start = source.indexOf("export const analyticsEvents = {");
+  if (start < 0) return [];
+  const end = source.slice(start).search(/\n\}/) + start;
+  return [...source.slice(start, end).matchAll(/^ {2}"?(\$*[a-z][\w$]*)"?:/gm)].map((m) => m[1]);
+}
+
+export function undocumentedEvents(names, doc) {
+  return names
+    .filter((name) => !doc.includes(`\`${name}\``))
+    .map(
+      (name) =>
+        `docs/analytics.md: event ${name} is in analyticsEvents but not documented; add a row saying what it answers, when it fires, its properties and its producer`,
+    );
+}
+
+export function propsTypeProblems(file, source) {
+  const found = [];
+  for (const m of source.matchAll(/^(?:export )?type Props\s*=\s*\{/gm)) {
+    let depth = 0;
+    let at = m.index + m[0].length - 1;
+    for (; at < source.length; at++) {
+      if (source[at] === "{") depth++;
+      if (source[at] === "}" && --depth === 0) break;
+    }
+    if (/^\s*;?\s*(\n|$)/.test(source.slice(at + 1)))
+      found.push(
+        `${file}:${source.slice(0, m.index).split("\n").length}: declare plain object props as interface Props, keeping type for unions and intersections`,
+      );
+  }
+  return found;
+}
+
+export function schemeProblems(sources) {
+  const found = Object.entries(sources).map(([file, source]) => [
+    file,
+    source.match(/(?:SCHEME = |schemes: \[)"([^"]+)"/)?.[1],
+  ]);
+  const spellings = new Set(found.map(([, scheme]) => scheme));
+  if (spellings.size === 1 && !spellings.has(undefined)) return [];
+  return [
+    `desktop sign-in scheme differs: ${found.map(([f, s]) => `${f} has ${s ?? "none"}`).join(", ")}; the browser hands the session back only when all three match`,
+  ];
+}
+
+export function barrelProblems(file, source) {
+  const start = source.indexOf("export const api = {");
+  if (start < 0) return [];
+  const body = source.slice(start, source.indexOf("\n};", start));
+  return body
+    .split("\n")
+    .slice(1)
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith("..."))
+    .map(
+      (line) =>
+        `${file}: "${line.slice(0, 40)}" is written in the api barrel; add it to its resource's module in packages/client/src/api/ and spread that in`,
+    );
+}
+
 function tracked(...paths) {
   return execFileSync("git", ["ls-files", "--", ...paths], { cwd: root, encoding: "utf8" })
     .split("\n")
@@ -163,6 +223,28 @@ export function check() {
       .map((f) => [f, read(f)]);
     problems.push(...storageKeyProblems(sources));
   }
+
+  const analytics = read("packages/core/src/analytics.ts");
+  if (existsSync(resolve(root, "docs/analytics.md")))
+    problems.push(...undocumentedEvents(eventNames(analytics), read("docs/analytics.md")));
+
+  for (const file of tracked("apps", "packages").filter((f) => f.endsWith(".tsx")))
+    problems.push(...propsTypeProblems(file, read(file)));
+
+  problems.push(
+    ...schemeProblems(
+      Object.fromEntries(
+        [
+          "apps/desktop/src/callback.ts",
+          "apps/web/src/shared/origins.ts",
+          "apps/desktop/forge.config.js",
+        ].map((file) => [file, read(file)]),
+      ),
+    ),
+  );
+
+  const barrel = "packages/client/src/api/index.ts";
+  problems.push(...barrelProblems(barrel, read(barrel)));
 
   return problems;
 }

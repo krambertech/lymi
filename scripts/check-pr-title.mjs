@@ -8,12 +8,20 @@ if (!title) {
   errors.push("the title is empty");
 }
 
+if (/#\d+/.test(title)) {
+  errors.push(
+    "the title names an issue or PR number; put it in the body, since the squash commit appends the PR number itself",
+  );
+}
+
 if (title.length > 72) {
   errors.push(`the title is ${title.length} characters; the maximum is 72`);
 }
 
 if (title.includes("\n") || !pattern.test(title)) {
-  errors.push("expected type(scope): imperative summary with no final period");
+  errors.push(
+    `expected type(scope): imperative summary with no final period; type is one of ${allowedTypes.replaceAll("|", ", ")} and scope is lowercase words joined by hyphens`,
+  );
 }
 
 if (errors.length > 0) {

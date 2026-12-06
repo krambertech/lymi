@@ -6,9 +6,10 @@ The evidence behind the weights in [ADR 0019](../../../docs/adr/0019-the-review-
 | --- | --- | --- |
 | `intervals.ts` | Interval ladders, grade outcomes, forgetting curves and fuzz ranges from the scheduler parameters | Every site build |
 | `day.ts` | One simulated day at the goal, the same day stopped partway, and the next morning | Every site build |
+| `returns.ts` | A year and short sittings under each same-day return rule ADR 0024 weighed | `pnpm --filter @lymi/core simulate` |
 | `year.ts` | A year under each review order and each new-card rule ADR 0019 weighed | `pnpm --filter @lymi/core simulate` |
 
-The year-long studies take about 20 seconds, so their output is committed as `results.json`. `src/simulation.test.ts` fails when `draw.ts`, `fsrs.ts`, `learner.ts`, `year.ts` or the ts-fsrs version change without a rerun, and when the numbers stop saying what the docs page says about them.
+The year-long studies take about 20 seconds, so their output is committed as `results.json`. `src/simulation.test.ts` fails when `draw.ts`, `fsrs.ts`, `learner.ts`, `returns.ts`, `year.ts` or the ts-fsrs version change without a rerun, and when the numbers stop saying what the docs page says about them.
 
 Which cards a scheduler change moves is a separate check, `src/fsrs.differential.test.ts`; [testing.md](../../../docs/testing.md#which-schedules-a-scheduler-change-moves) has it.
 

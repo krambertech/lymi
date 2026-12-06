@@ -135,6 +135,7 @@ test("reads section titles and labels after an emoji", () => {
   ].join("\n\n");
   assert.deepEqual(rules(withEmoji, [SCREEN, SERVICE]), []);
   assert.deepEqual(rules(withEmoji.replace("Archive now shows Undo.", ""), [SCREEN]), ["summary"]);
+  assert.deepEqual(rules(body({ screenshots: "🖼️ No visible change: copy only." }), [SCREEN]), []);
 });
 
 test("reads the description from the environment, fails a person and only warns a bot", () => {

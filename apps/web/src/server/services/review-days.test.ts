@@ -506,7 +506,6 @@ describe("a grade that lands while the day is being settled", () => {
 
   it("moves today's goal when a visit confirms nothing due during the goal change", async () => {
     const { ctx } = await setup(10, []);
-    // The welcome's visit opened the row; its settle lands while the new goal is being applied.
     await db
       .insert(schema.reviewDays)
       .values({ id: newId(), userId: ctx.userId, date: today(), goal: 10, timezone: "UTC" });

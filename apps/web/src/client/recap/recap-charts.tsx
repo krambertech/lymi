@@ -41,11 +41,12 @@ function useAppear() {
 
 export function Piles({ added }: { added: YearRecapOut["cardsAdded"] }) {
   const appear = useAppear();
-  const tones = ["bg-amber", "bg-amber/60", "bg-amber/30"];
+  const tones = ["bg-amber", "bg-amber/60", "bg-amber/30", "bg-amber/20"];
   const byOrigin = [
     { label: "You wrote", n: added.wrote },
     { label: "From assistants", n: added.assistant },
     { label: "Imported", n: added.imported },
+    { label: "Other ways", n: added.other },
   ].filter((p) => p.n > 0);
   const piles = (
     byOrigin.length > 1 ? byOrigin : added.decks.map((d) => ({ label: d.name, n: d.count }))

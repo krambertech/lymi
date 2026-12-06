@@ -45,11 +45,14 @@ Counts leave out imported reviews and undone reviews, and days and hours fall in
 
 ## Removing it
 
-Everything sits in `apps/web/src/client/recap/`, `routes/design_.recap.tsx`, `services/recap.ts` with its test, `packages/core/src/responses/recap.ts` and the `/recap` route in `routes/dev.ts`. Deleting those and the export lines removes it.
+Everything sits in `apps/web/src/client/recap/`, `routes/design_.recap.tsx`, `services/recap.ts` with its test, `packages/core/src/responses/recap.ts` with its test, `longestStreakRun` in `packages/core/src/streak.ts`, the `/recap` route in `routes/dev.ts`, `devApi.recap`, and the `/design/recap` line in `scripts/check-agent-docs.mjs`. Deleting those, the export line in `responses/index.ts` and the `export` on `collection` in `stats.ts` removes it.
 
 ## If it ships
 
 - A real endpoint under the learner's own API, cached per learner and year, since the heavy test learner takes about 1.5 seconds.
+- Known, Learning and New, and the stubborn card's stage, are today's counts, not the year's end; a past year needs them as of 31 December.
+- Days and the streak use the zone each day was recorded in, while totals and hours use today's zone; a learner who moved can see the two disagree near New Year.
+- One state for slide, pause and hold, and an offline read that shows an error with a retry instead of waiting.
 - An entry point on Today for December and early January, a push notification and an email, each opened once.
 - Events: recap opened (from Today, push or email), reached the share slide, and shared. Add them to [the analytics catalogue](../analytics.md) with the build.
 - The same story on the phone app.

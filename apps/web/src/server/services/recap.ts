@@ -1,15 +1,8 @@
-import {
-  recapTypeOf,
-  runDates,
-  type StreakDay,
-  startOfLocalDay,
-  summariseStreak,
-  type YearRecapOut,
-} from "@lymi/core";
+import { longestStreakRun, recapTypeOf, startOfLocalDay, type YearRecapOut } from "@lymi/core";
 import { and, asc, eq, gte, isNull, lt, ne, sql } from "@lymi/core/db";
 import { schema } from "../db";
 import type { ServiceContext } from "./context";
-import { addDays, dateFormatter } from "./days";
+import { dateFormatter } from "./days";
 import { asked } from "./decks";
 import { reviewZone, streakDays } from "./review-days";
 import { collection } from "./stats";
@@ -35,20 +28,6 @@ function hourFormatter(zone: string) {
 function daysInMonth(month: string): number {
   const [y, m] = month.split("-").map(Number);
   return new Date(Date.UTC(y ?? 1970, m ?? 1, 0)).getUTCDate();
-}
-
-export function longestRunIn(days: StreakDay[]): YearRecapOut["streak"] {
-  let best: YearRecapOut["streak"] = null;
-  for (const [i, end] of days.entries()) {
-    if (!end.satisfied) continue;
-    const upTo = days.slice(0, i + 1);
-    const after = addDays(end.date, 1);
-    const run = summariseStreak(upTo, after);
-    if (run.current < 2 || (best && run.current <= best.longest)) continue;
-    const dates = [...runDates(upTo, run.restDays, { date: after, outcome: null })].sort();
-    best = { longest: run.current, from: dates[0] ?? end.date, to: end.date };
-  }
-  return best;
 }
 
 async function stageOf(
@@ -133,12 +112,13 @@ export async function yearRecap(
 
   const first = addedRows[0];
   const addedByDeck = new Map<string, number>();
-  const counts = { wrote: 0, assistant: 0, imported: 0 };
+  const counts = { wrote: 0, assistant: 0, imported: 0, other: 0 };
   for (const c of addedRows) {
     addedByDeck.set(c.deck, (addedByDeck.get(c.deck) ?? 0) + 1);
     if (c.importId) counts.imported++;
     else if (c.createdBy === "user") counts.wrote++;
-    else counts.assistant++;
+    else if (c.createdBy === "mcp") counts.assistant++;
+    else counts.other++;
   }
   const cardsAdded = {
     total: addedRows.length,
@@ -242,7 +222,7 @@ export async function yearRecap(
     hours,
     peakHour,
     type: peakHour === null ? null : recapTypeOf(peakHour),
-    streak: longestRunIn(yearDays),
+    streak: longestStreakRun(yearDays),
     stubborn,
     busiestDay,
     decks: [...byDeck.values()].sort((a, b) => b.reviews - a.reviews).slice(0, TOP_DECKS),

@@ -1,59 +1,93 @@
-import { recapTypeOf, type StreakDay } from "@lymi/core";
-import { describe, expect, it } from "vitest";
-import { longestRunIn } from "./recap";
+import { eq } from "@lymi/core/db";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { type Db, schema } from "../db";
+import { addCards } from "./cards";
+import type { ServiceContext } from "./context";
+import { createDeck } from "./decks";
+import { yearRecap } from "./recap";
+import { gradeCard } from "./review";
+import { setReviewTimezone, undoReview } from "./review-days";
+import { holdNoon } from "./test-clock";
+import { learner, testDb } from "./test-db";
 
-const met = (date: string): StreakDay => ({
-  date,
-  attempts: 20,
-  goal: 20,
-  satisfied: true,
-  outcome: "goal_met",
-});
-const short = (date: string): StreakDay => ({
-  date,
-  attempts: 3,
-  goal: 20,
-  satisfied: false,
-  outcome: "open",
-});
+let db: Db;
+let dispose: () => Promise<void>;
+let people = 0;
 
-describe("longestRunIn", () => {
-  it("names the dates of the longest run, not the latest one", () => {
-    const days = [
-      met("2026-03-01"),
-      met("2026-03-02"),
-      met("2026-03-03"),
-      short("2026-03-04"),
-      short("2026-03-05"),
-      met("2026-03-06"),
-      met("2026-03-07"),
-    ];
+beforeAll(async () => {
+  holdNoon();
+  ({ db, dispose } = await testDb());
+}, 60_000);
 
-    expect(longestRunIn(days)).toEqual({ longest: 3, from: "2026-03-01", to: "2026-03-03" });
-  });
-
-  it("draws a run across its rest day without counting it", () => {
-    const days = [met("2026-05-01"), met("2026-05-02"), short("2026-05-03"), met("2026-05-04")];
-
-    expect(longestRunIn(days)).toEqual({ longest: 3, from: "2026-05-01", to: "2026-05-04" });
-  });
-
-  it("has no streak to tell when no two days ran together", () => {
-    expect(longestRunIn([met("2026-06-01"), short("2026-06-02"), short("2026-06-03")])).toBeNull();
-  });
+afterAll(async () => {
+  vi.useRealTimers();
+  await dispose();
 });
 
-describe("recapTypeOf", () => {
-  it.each([
-    [6, "early-bird"],
-    [10, "daylight"],
-    [12, "lunch-break"],
-    [15, "daylight"],
-    [18, "golden-hour"],
-    [21, "evening"],
-    [22, "night-owl"],
-    [2, "night-owl"],
-  ] as const)("calls a learner busiest at %i:00 %s", (hour, type) => {
-    expect(recapTypeOf(hour)).toBe(type);
+async function setup(timezone: string, terms: string[]) {
+  people += 1;
+  const ctx = await learner(db, `recap-${people}`, `Recap ${people}`);
+  await setReviewTimezone(ctx, { mode: "manual", timezone });
+  const deck = await createDeck(ctx, { name: "Lesson", defaultLanguage: "et" });
+  const outcomes = await addCards(
+    ctx,
+    terms.map((term) => ({ deckId: deck.id, term })),
+  );
+  const cards = outcomes.flatMap((o) => (o.status === "added" ? [o.card] : []));
+  return { ctx, deck, cards };
+}
+
+const grade = (ctx: ServiceContext, cardId: string) =>
+  gradeCard(ctx, { cardId, direction: "recognition", rating: 3, reviewedAt: new Date() });
+
+const thisYear = () => new Date().getUTCFullYear();
+
+describe("yearRecap", () => {
+  it("counts only the reviews the learner made and kept", async () => {
+    const { ctx, cards } = await setup("UTC", ["maja", "koer", "kass"]);
+    const [kept, undone, imported] = cards;
+    if (!kept || !undone || !imported) throw new Error("cards were not added");
+    await grade(ctx, kept.id);
+    const { reviewId } = await grade(ctx, undone.id);
+    if (!reviewId) throw new Error("the grade was not recorded");
+    await undoReview(ctx, reviewId);
+    await grade(ctx, imported.id);
+    await db
+      .update(schema.reviews)
+      .set({ source: "import" })
+      .where(eq(schema.reviews.cardId, imported.id));
+
+    const recap = await yearRecap(ctx, { year: thisYear() });
+
+    expect(recap.reviews.total).toBe(1);
+    expect(recap.grades).toEqual({ forgot: 0, hard: 0, good: 1, easy: 0 });
+  });
+
+  it("puts a review in the hour of the learner's own time zone", async () => {
+    const { ctx, cards } = await setup("Asia/Tokyo", ["vesi"]);
+    const card = cards[0];
+    if (!card) throw new Error("card was not added");
+    await grade(ctx, card.id);
+
+    const recap = await yearRecap(ctx, { year: thisYear() });
+
+    expect(recap.peakHour).toBe(21);
+    expect(recap.type).toBe("evening");
+  });
+
+  it("tells apart cards the learner wrote, an assistant added and other ways", async () => {
+    const { ctx, deck } = await setup("UTC", ["üks", "kaks"]);
+    await addCards({ ...ctx, actor: "mcp" }, [{ deckId: deck.id, term: "kolm" }]);
+    await addCards({ ...ctx, actor: "system" }, [{ deckId: deck.id, term: "neli" }]);
+
+    const recap = await yearRecap(ctx, { year: thisYear() });
+
+    expect(recap.cardsAdded).toMatchObject({
+      total: 4,
+      wrote: 2,
+      assistant: 1,
+      imported: 0,
+      other: 1,
+    });
   });
 });

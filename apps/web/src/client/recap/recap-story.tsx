@@ -12,6 +12,7 @@ import { slidesFor } from "./recap-slides";
 
 const SLIDE_MS = 7000;
 const HOLD_MS = 220;
+const MAX_FRAME_MS = 100;
 const LAND_EMBERS = 6;
 
 function shareYear(data: YearRecapOut) {
@@ -45,7 +46,7 @@ function Progress({
     let frame = 0;
     let last = performance.now();
     const step = (now: number) => {
-      elapsed.current += now - last;
+      elapsed.current += Math.min(MAX_FRAME_MS, now - last);
       last = now;
       const p = Math.min(1, elapsed.current / SLIDE_MS);
       if (fill.current) fill.current.style.transform = `scaleX(${p})`;
@@ -77,7 +78,7 @@ function Progress({
 export function RecapStory({ data, onClose }: { data: YearRecapOut; onClose: () => void }) {
   const reduce = useReduceMotion();
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [pausedBy, setPausedBy] = useState<"hold" | "key" | null>(null);
   const [fed, setFed] = useState(0);
   const held = useRef<{ timer: number; holding: boolean } | null>(null);
 
@@ -99,13 +100,13 @@ export function RecapStory({ data, onClose }: { data: YearRecapOut; onClose: () 
 
   useShortcut({ key: "ArrowRight" }, () => go(1));
   useShortcut({ key: "ArrowLeft" }, () => go(-1));
-  useShortcut({ key: " " }, () => setPaused((p) => !p));
+  useShortcut({ key: " " }, () => setPausedBy((p) => (p === "key" ? null : "key")));
   useShortcut({ key: "Escape" }, onClose);
 
   const down = () => {
     const timer = window.setTimeout(() => {
       if (held.current) held.current.holding = true;
-      setPaused(true);
+      setPausedBy((p) => p ?? "hold");
     }, HOLD_MS);
     held.current = { timer, holding: false };
   };
@@ -115,7 +116,7 @@ export function RecapStory({ data, onClose }: { data: YearRecapOut; onClose: () 
     if (!h) return;
     window.clearTimeout(h.timer);
     if (h.holding) {
-      setPaused(false);
+      setPausedBy((p) => (p === "hold" ? null : p));
       return;
     }
     if ((e.target as HTMLElement).closest("button")) return;
@@ -132,7 +133,15 @@ export function RecapStory({ data, onClose }: { data: YearRecapOut; onClose: () 
       aria-label={`${RECAP_NAME}: your ${data.year}`}
       className="relative isolate h-full w-full overflow-hidden bg-canvas text-ink select-none"
     >
-      <Progress count={slides.length} index={index} paused={paused || last} onEnd={() => go(1)} />
+      <Progress
+        count={slides.length}
+        index={index}
+        paused={pausedBy !== null || last}
+        onEnd={() => go(1)}
+      />
+      {pausedBy === "key" && (
+        <p className="absolute start-3.5 top-7 z-20 text-xs text-ink-muted">Paused</p>
+      )}
       <button
         type="button"
         onClick={onClose}
@@ -162,7 +171,7 @@ export function RecapStory({ data, onClose }: { data: YearRecapOut; onClose: () 
         onPointerCancel={() => {
           if (held.current) window.clearTimeout(held.current.timer);
           held.current = null;
-          setPaused(false);
+          setPausedBy((p) => (p === "hold" ? null : p));
         }}
       >
         <AnimatePresence mode="wait" initial={false}>

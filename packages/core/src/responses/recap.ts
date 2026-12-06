@@ -38,6 +38,7 @@ export const YearRecapOut = z.object({
     wrote: z.number().int(),
     assistant: z.number().int(),
     imported: z.number().int(),
+    other: z.number().int(),
     decks: z.array(z.object({ name: z.string(), count: z.number().int() })),
   }),
   reviews: z.object({

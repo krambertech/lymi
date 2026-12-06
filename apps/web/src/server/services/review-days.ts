@@ -253,8 +253,7 @@ export async function applyGoalToToday(ctx: ServiceContext, goal: number) {
     .from(schema.reviewDays)
     .where(and(eq(schema.reviewDays.userId, ctx.userId), eq(schema.reviewDays.date, date)));
   if (!day || daySatisfied(day.outcome) || day.goal === goal) return;
-  // A grade that completed the day since it was read keeps the goal it was measured against;
-  // a visit that only confirmed nothing due does not, or the day would keep the old goal.
+  // A grade that completed the day since it was read keeps the goal it was measured against.
   const [moved] = await ctx.db
     .update(schema.reviewDays)
     .set({ goal, updatedAt: new Date() })

@@ -56,6 +56,8 @@ describe("parseFieldNotation", () => {
       "$x $",
       "costs $5, sells for $7.50",
       "$x$5",
+      "R$ 10 or US$5",
+      "Symbol: R$, as in R$ 10",
     ]) {
       expect(parseFieldNotation(field)).toEqual([text(field)]);
     }
@@ -78,7 +80,7 @@ describe("parseFieldNotation", () => {
   });
 
   it("lets the next dollar open a span after one fails on a digit", () => {
-    expect(parseFieldNotation("$x$5 and y$")).toEqual([text("$x"), math("5 and y", "$5 and y$")]);
+    expect(parseFieldNotation("$x$5 and $y$")).toEqual([text("$x$5 and "), math("y", "$y$")]);
   });
 
   it("keeps \\$ and \\` as a literal dollar and backtick", () => {

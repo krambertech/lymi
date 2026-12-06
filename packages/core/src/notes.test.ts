@@ -221,6 +221,12 @@ describe("parseNotes with notation", () => {
     for (const source of ["$5 and $10", "$HOME and $PATH", "$x$5", "$ x$"]) {
       expect(notation(source)).toEqual([literal(source)]);
     }
+    expect(notation("Symbol: *R$*, as in *R$ 10*")).toEqual([
+      paragraph(text("Symbol: "), { type: "emphasis", children: [text("R$")] }, text(", as in "), {
+        type: "emphasis",
+        children: [text("R$ 10")],
+      }),
+    ]);
     expect(notation("\\$5 and \\$x\\$")).toEqual([paragraph(text("$5 and $x$"))]);
     expect(notation("It costs $5 and the area is $x^2$.")).toEqual([
       paragraph(text("It costs $5 and the area is "), math("x^2", "$x^2$"), text(".")),

@@ -24,6 +24,7 @@ function dollar(src: string, pos: number, max: number): Scan | undefined {
   const after = run(src, pos, max, "$");
   if (after - pos > 1) return { literal: src.slice(pos, after), end: after };
   if (after >= max || isSpace(src[after])) return undefined;
+  if (isLetter(src[pos - 1]) || isDigit(src[pos - 1])) return undefined;
   for (let i = after; i < max; i++) {
     if (src[i] === "\\") i++;
     else if (src[i] === "$") {

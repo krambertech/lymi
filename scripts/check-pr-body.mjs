@@ -58,14 +58,15 @@ function countWords(text) {
   return text.split(/\s+/).filter((token) => /[\p{L}\p{N}]/u.test(token)).length;
 }
 
+const LEADING_EMOJI = /^[^\p{L}\p{N}]+/u;
+
 function sectionsOf(text) {
   const [, ...parts] = `\n${text}`.split("\n## ");
   return parts.map((part) => {
     const [name, ...rest] = part.split("\n");
     const content = rest.join("\n");
-    // A title may open with its emoji: "## 📝 Summary" is the Summary.
     return {
-      name: name.replace(/^[^\p{L}\p{N}]+/u, "").trim(),
+      name: name.replace(LEADING_EMOJI, "").trim(),
       content,
       words: countWords(content),
     };

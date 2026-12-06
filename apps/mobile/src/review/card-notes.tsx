@@ -6,6 +6,7 @@ import { Text } from "../ui/primitives";
 function Inlines({ nodes }: { nodes: readonly NoteInline[] }): ReactNode {
   return nodes.map((node, i) => {
     if (node.type === "text") return node.value;
+    if (node.type === "math" || node.type === "code") return node.source;
     if (node.type === "break") return "\n";
     if (node.type === "link") {
       return (
@@ -42,6 +43,14 @@ function Blocks({ blocks, className }: { blocks: readonly NoteBlock[]; className
         // oxlint-disable-next-line react/no-array-index-key -- a note part has no identity beyond its order
         <Text key={i} className={className}>
           <Inlines nodes={block.children} />
+        </Text>
+      );
+    }
+    if (block.type === "displayMath" || block.type === "codeBlock") {
+      return (
+        // oxlint-disable-next-line react/no-array-index-key -- a note part has no identity beyond its order
+        <Text key={i} className={className}>
+          {block.source}
         </Text>
       );
     }

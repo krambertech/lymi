@@ -8,7 +8,7 @@ decision: Inline math, chemistry and code in every card field, display blocks in
 
 A learner studying for a physics, chemistry or programming exam writes `$E = mc^2$`, `$\ce{H2SO4}$` or `` `map()` `` on a card. Review and the card page should show a formula, a chemical formula or code, on the web and the phone. Today every field shows the source as typed. An Anki deck written with MathJax arrives with its `\(…\)` delimiters as literal text.
 
-Not decided yet: the phone renderer, what speech does with a formula, and two parser details. They are listed under [Open questions](#open-questions).
+Not decided yet: what speech does with a formula. It is listed under [Open questions](#open-questions).
 
 ## Evidence
 
@@ -49,9 +49,12 @@ Notation makes long derivations tempting. These rules keep a card to one fact:
 
 ## Open questions
 
-- **Phone renderer.** KaTeX needs a DOM, and React Native has none. The candidates are MathJax to SVG through `react-native-svg` (already a dependency), RaTeX through `ratex-react-native` (v0.0.x), and a WebView. [Issue #1187](https://github.com/krambertech/lymi/issues/1187) picks one by scroll speed on a long card list, fidelity against KaTeX on one formula set, mhchem support and bundle size.
 - **Speech.** The voice could skip a formula, read its plain words, or the card could offer no audio when its term is mostly notation.
-- **Parser.** Inline code may use single backticks only. Term, meaning and example may go through `parseNotes` or through a smaller reader that knows only inline notation.
+
+## Decided since
+
+- **Phone renderer.** MathJax converting TeX to SVG in JavaScript, drawn by `react-native-svg`. It ships over the air with the web and sits inside our own `Text`. The comparison is on [issue #1187](https://github.com/krambertech/lymi/issues/1187).
+- **Parser.** Inline code uses single backticks only; a longer backtick run stays text, so a stray fence never swallows a field. A backtick pair with a letter or a stress mark on both outer sides stays text too, because Ukrainian is often typed with a backtick for the apostrophe: `` м`ясо, п`ять `` is two words. A single `$` follows Pandoc's rule: no space after the opening `$`, none before the closing one, no digit after it, and the first unescaped `$` decides, so `$5 and $x$` keeps `$5 and ` as text. Unlike Pandoc, a `$` straight after a letter or digit never opens math, because it is a currency sign: `R$` and `US$`. The production dry run on 6 December 2026 found one card in 51,020 that would change, a note writing the Brazilian real as `R$`, and this rule keeps it as typed. That rule also reads `$a.$b` and `${HOME}/${USER}` as math, as Pandoc does, so check code decks in the dry-run sample. Term, meaning, example and hint go through `parseFieldNotation` in `@lymi/core/notation`, a small reader with no Markdown, where `\$` and `` \` `` are the only escapes. Notes read the same inline notation through `parseNotes(source, { notation: true })`, which shares that scanner and runs before Markdown's escape rule, so `\(` opens math; an unclosed `\(` or `\[` is still an ordinary escape. Display math and fenced code must start at a line start and must close: an unclosed `$$`, `\[` or fence stays text instead of swallowing the rest of the note. A block inside a list item closes even when it interrupts the item's lazy continuation line. Until the web and the phone both render notation, their renderers show every notation node as its source. `pnpm --filter @lymi/web notation:dry-run --remote` counts the cards that would show differently and saves a sample outside the repository. It prints counts only, because the sample holds learners' own words.
 
 ## Delivery
 

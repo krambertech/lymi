@@ -295,6 +295,36 @@ describe("longestStreakRun", () => {
     expect(longestStreakRun(days)).toEqual({ longest: 3, from: "2026-05-01", to: "2026-05-04" });
   });
 
+  it("keeps a rest day taken before the window, so the window grants no second one", () => {
+    const days = [
+      met("2025-12-22"),
+      met("2025-12-23"),
+      met("2025-12-24"),
+      met("2025-12-25"),
+      met("2025-12-26"),
+      met("2025-12-27"),
+      met("2025-12-28"),
+      short("2025-12-29"),
+      met("2025-12-30"),
+      met("2025-12-31"),
+      met("2026-01-01"),
+      short("2026-01-02"),
+      met("2026-01-03"),
+    ];
+
+    expect(longestStreakRun(days, { from: "2026-01-01", to: "2026-12-31" })).toBeNull();
+  });
+
+  it("counts only the window's days of a run that began before it", () => {
+    const days = [met("2025-12-30"), met("2025-12-31"), met("2026-01-01"), met("2026-01-02")];
+
+    expect(longestStreakRun(days, { from: "2026-01-01", to: "2026-12-31" })).toEqual({
+      longest: 2,
+      from: "2026-01-01",
+      to: "2026-01-02",
+    });
+  });
+
   it("has no run to tell when no two days ran together", () => {
     expect(
       longestStreakRun([met("2026-06-01"), short("2026-06-02"), short("2026-06-03")]),

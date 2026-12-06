@@ -222,7 +222,7 @@ export async function yearRecap(
     hours,
     peakHour,
     type: peakHour === null ? null : recapTypeOf(peakHour),
-    streak: longestStreakRun(yearDays),
+    streak: longestStreakRun(allDays, { from: `${year}-01-01`, to: `${year}-12-31` }),
     stubborn,
     busiestDay,
     decks: [...byDeck.values()].sort((a, b) => b.reviews - a.reviews).slice(0, TOP_DECKS),

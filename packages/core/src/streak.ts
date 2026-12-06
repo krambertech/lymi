@@ -125,16 +125,22 @@ export function runDates(
 
 export function longestStreakRun(
   days: StreakDay[],
+  within?: { from: string; to: string },
 ): { longest: number; from: string; to: string } | null {
   let best: { longest: number; from: string; to: string } | null = null;
   for (const [i, end] of days.entries()) {
-    if (!end.satisfied) continue;
+    const outside = within && (end.date < within.from || end.date > within.to);
+    if (!end.satisfied || outside) continue;
     const upTo = days.slice(0, i + 1);
     const after = nextDay(end.date);
     const run = summariseStreak(upTo, after);
-    if (run.current < 2 || (best && run.current <= best.longest)) continue;
-    const dates = [...runDates(upTo, run.restDays, { date: after, outcome: null })].sort();
-    best = { longest: run.current, from: dates[0] ?? end.date, to: end.date };
+    const rest = new Set(run.restDays);
+    const dates = [...runDates(upTo, run.restDays, { date: after, outcome: null })]
+      .filter((d) => !within || d >= within.from)
+      .sort();
+    const longest = dates.filter((d) => !rest.has(d)).length;
+    if (longest < 2 || (best && longest <= best.longest)) continue;
+    best = { longest, from: dates[0] ?? end.date, to: end.date };
   }
   return best;
 }

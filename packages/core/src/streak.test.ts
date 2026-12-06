@@ -286,13 +286,23 @@ describe("longestStreakRun", () => {
       met("2026-03-07"),
     ];
 
-    expect(longestStreakRun(days)).toEqual({ longest: 3, from: "2026-03-01", to: "2026-03-03" });
+    expect(longestStreakRun(days)).toEqual({
+      longest: 3,
+      from: "2026-03-01",
+      to: "2026-03-03",
+      rest: [],
+    });
   });
 
   it("draws a run across its rest day without counting it", () => {
     const days = [met("2026-05-01"), met("2026-05-02"), short("2026-05-03"), met("2026-05-04")];
 
-    expect(longestStreakRun(days)).toEqual({ longest: 3, from: "2026-05-01", to: "2026-05-04" });
+    expect(longestStreakRun(days)).toEqual({
+      longest: 3,
+      from: "2026-05-01",
+      to: "2026-05-04",
+      rest: ["2026-05-03"],
+    });
   });
 
   it("keeps a rest day taken before the window, so the window grants no second one", () => {
@@ -322,6 +332,7 @@ describe("longestStreakRun", () => {
       longest: 2,
       from: "2026-01-01",
       to: "2026-01-02",
+      rest: [],
     });
   });
 

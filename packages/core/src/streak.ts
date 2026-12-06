@@ -126,8 +126,8 @@ export function runDates(
 export function longestStreakRun(
   days: StreakDay[],
   within?: { from: string; to: string },
-): { longest: number; from: string; to: string } | null {
-  let best: { longest: number; from: string; to: string } | null = null;
+): { longest: number; from: string; to: string; rest: string[] } | null {
+  let best: { longest: number; from: string; to: string; rest: string[] } | null = null;
   for (const [i, end] of days.entries()) {
     const outside = within && (end.date < within.from || end.date > within.to);
     if (!end.satisfied || outside) continue;
@@ -140,7 +140,12 @@ export function longestStreakRun(
       .sort();
     const longest = dates.filter((d) => !rest.has(d)).length;
     if (longest < 2 || (best && longest <= best.longest)) continue;
-    best = { longest, from: dates[0] ?? end.date, to: end.date };
+    best = {
+      longest,
+      from: dates[0] ?? end.date,
+      to: end.date,
+      rest: dates.filter((d) => rest.has(d)),
+    };
   }
   return best;
 }

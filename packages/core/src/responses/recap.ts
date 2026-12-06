@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ReviewDayOutcome } from "./review";
 
 const LocalDate = z.string().meta({ description: "Local YYYY-MM-DD in the learner's timezone" });
 
@@ -26,6 +27,7 @@ const RecapCard = z.object({
   term: z.string(),
   meaning: z.string().nullable(),
   example: z.string().nullable(),
+  language: z.string().nullable(),
   deck: z.string(),
 });
 
@@ -65,7 +67,22 @@ export const YearRecapOut = z.object({
   hours: z.array(z.number().int()).length(24),
   peakHour: z.number().int().nullable(),
   type: RecapType.nullable(),
-  streak: z.object({ longest: z.number().int(), from: LocalDate, to: LocalDate }).nullable(),
+  streak: z
+    .object({
+      longest: z.number().int(),
+      from: LocalDate,
+      to: LocalDate,
+      rest: z.array(LocalDate),
+      days: z.array(
+        z.object({
+          date: LocalDate,
+          attempts: z.number().int(),
+          satisfied: z.boolean(),
+          outcome: ReviewDayOutcome.nullable(),
+        }),
+      ),
+    })
+    .nullable(),
   stubborn: RecapCard.extend({
     forgot: z.number().int(),
     lastForgot: LocalDate,

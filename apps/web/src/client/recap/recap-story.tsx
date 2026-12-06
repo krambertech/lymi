@@ -1,16 +1,18 @@
 import type { YearRecapOut } from "@lymi/core";
 import { endEmbers } from "@lymi/design";
 import { clsx } from "clsx";
+import { X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { type PointerEvent, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { Button, IconButton } from "../components/button";
 import { Lantern } from "../components/lantern";
-import { Embers, LanternLight } from "../components/lantern-light";
+import { Embers, LanternLight, RoomLight } from "../components/lantern-light";
 import { useReduceMotion } from "../lib/use-reduce-motion";
 import { useShortcut } from "../lib/use-shortcut";
 import { formatNumber, RECAP_NAME } from "./recap-format";
 import { slidesFor } from "./recap-slides";
 
-const SLIDE_MS = 7000;
+const SLIDE_MS = 8000;
 const HOLD_MS = 220;
 const MAX_FRAME_MS = 100;
 const LAND_EMBERS = 6;
@@ -58,15 +60,12 @@ function Progress({
   }, [paused, index]);
 
   return (
-    <div className="absolute inset-x-3.5 top-3.5 z-20 flex gap-1" aria-hidden="true">
+    <div className="flex flex-1 gap-1" aria-hidden="true">
       {Array.from({ length: count }, (_, i) => (
-        <span
-          key={`bar-${i + 1}`}
-          className="h-[3px] flex-1 overflow-hidden rounded-full bg-ink/20"
-        >
+        <span key={`bar-${i + 1}`} className="well h-1 flex-1 overflow-hidden rounded-full">
           <i
             ref={i === index ? fill : undefined}
-            className="block h-full origin-left bg-ink rtl:origin-right"
+            className="block h-full origin-left rounded-full bg-ink rtl:origin-right"
             style={{ transform: `scaleX(${i < index ? 1 : 0})` }}
           />
         </span>
@@ -75,17 +74,23 @@ function Progress({
   );
 }
 
-export function RecapStory({ data, onClose }: { data: YearRecapOut; onClose: () => void }) {
+export function RecapStory({
+  data,
+  today,
+  onClose,
+}: {
+  data: YearRecapOut;
+  today: string;
+  onClose: () => void;
+}) {
   const reduce = useReduceMotion();
   const [index, setIndex] = useState(0);
   const [pausedBy, setPausedBy] = useState<"hold" | "key" | null>(null);
   const [fed, setFed] = useState(0);
   const held = useRef<{ timer: number; holding: boolean } | null>(null);
+  const lanternPlace = useRef<HTMLDivElement>(null);
 
-  const slides = useMemo(
-    () => slidesFor(data, { share: () => shareYear(data), close: onClose }),
-    [data, onClose],
-  );
+  const slides = useMemo(() => slidesFor(data, today), [data, today]);
   const slide = slides[index] ?? slides[0];
   const last = index === slides.length - 1;
 
@@ -94,7 +99,7 @@ export function RecapStory({ data, onClose }: { data: YearRecapOut; onClose: () 
 
   useEffect(() => {
     if (!slide || slide.counts) return;
-    const timer = window.setTimeout(() => setFed((n) => n + 1), 800);
+    const timer = window.setTimeout(() => setFed((n) => n + 1), 600);
     return () => window.clearTimeout(timer);
   }, [slide]);
 
@@ -103,7 +108,8 @@ export function RecapStory({ data, onClose }: { data: YearRecapOut; onClose: () 
   useShortcut({ key: " " }, () => setPausedBy((p) => (p === "key" ? null : "key")));
   useShortcut({ key: "Escape" }, onClose);
 
-  const down = () => {
+  const down = (e: PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest("button, a")) return;
     const timer = window.setTimeout(() => {
       if (held.current) held.current.holding = true;
       setPausedBy((p) => p ?? "hold");
@@ -119,45 +125,50 @@ export function RecapStory({ data, onClose }: { data: YearRecapOut; onClose: () 
       setPausedBy((p) => (p === "hold" ? null : p));
       return;
     }
-    if ((e.target as HTMLElement).closest("button")) return;
     const box = e.currentTarget.getBoundingClientRect();
     const fromStart = document.dir === "rtl" ? box.right - e.clientX : e.clientX - box.left;
     go(fromStart < box.width / 3 ? -1 : 1);
   };
+  const cancel = () => {
+    if (held.current) window.clearTimeout(held.current.timer);
+    held.current = null;
+    setPausedBy((p) => (p === "hold" ? null : p));
+  };
 
   if (!slide) return null;
-  const embers = !reduce && fed > 0 ? endEmbers(slide.id === "end" ? 14 : LAND_EMBERS) : [];
+  const embers = !reduce && fed > 0 ? endEmbers(LAND_EMBERS) : [];
 
   return (
     <section
       aria-label={`${RECAP_NAME}: your ${data.year}`}
-      className="relative isolate h-full w-full overflow-hidden bg-canvas text-ink select-none"
+      className="relative isolate flex h-full w-full flex-col overflow-hidden bg-canvas text-ink select-none"
     >
-      <Progress
-        count={slides.length}
-        index={index}
-        paused={pausedBy !== null || last}
-        onEnd={() => go(1)}
-      />
-      {pausedBy === "key" && (
-        <p className="absolute start-3.5 top-7 z-20 text-xs text-ink-muted">Paused</p>
-      )}
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label="Close"
-        className="absolute end-3 top-6 z-20 grid size-9 place-items-center rounded-full text-ink-muted"
-      >
-        ✕
-      </button>
+      <RoomLight anchor={lanternPlace} dim={slide.ownLantern} />
+
+      <header className="relative z-20 flex items-center gap-3 ps-5 pe-3 pt-3">
+        <Progress
+          count={slides.length}
+          index={index}
+          paused={pausedBy !== null || last}
+          onEnd={() => go(1)}
+        />
+        <IconButton label="Close" variant="ghost" size="sm" onClick={onClose}>
+          <X aria-hidden="true" />
+        </IconButton>
+      </header>
+      <p className="relative z-20 h-5 px-5 text-sm text-ink-muted" aria-live="polite">
+        {pausedBy === "key" ? "Paused" : ""}
+        <span className="sr-only">{`Slide ${index + 1} of ${slides.length}`}</span>
+      </p>
 
       <motion.div
-        className="absolute start-1/2 top-16 z-10 size-16 -translate-x-1/2 rtl:translate-x-1/2"
+        ref={lanternPlace}
+        className="relative mx-auto size-24 shrink-0"
         animate={{ opacity: slide.ownLantern ? 0 : 1 }}
-        transition={{ duration: 0.4 }}
+        transition={{ duration: 0.3 }}
       >
         <div className="relative isolate size-full">
-          <LanternLight poolAt={0}>
+          <LanternLight dim={slide.ownLantern}>
             <Lantern className="size-full" progress={1} from="out" fed={fed} flicker glow />
           </LanternLight>
           <Embers key={fed} embers={embers} at={0} />
@@ -165,35 +176,48 @@ export function RecapStory({ data, onClose }: { data: YearRecapOut; onClose: () 
       </motion.div>
 
       <div
-        className="absolute inset-0"
+        className="relative min-h-0 flex-1"
         onPointerDown={down}
         onPointerUp={up}
-        onPointerCancel={() => {
-          if (held.current) window.clearTimeout(held.current.timer);
-          held.current = null;
-          setPausedBy((p) => (p === "hold" ? null : p));
-        }}
+        onPointerCancel={cancel}
       >
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={slide.id}
             className={clsx(
-              "absolute inset-0 flex flex-col items-center justify-center px-6 pb-7 text-center",
-              slide.ownLantern ? "pt-14" : "pt-36",
+              "absolute inset-0 flex flex-col items-center overflow-y-auto px-6 text-center",
+              slide.ownLantern
+                ? "-mt-24 justify-center pb-4"
+                : slide.center
+                  ? "justify-center pb-24"
+                  : "pt-4 pb-4",
             )}
             initial={reduce ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={reduce ? { opacity: 1 } : { opacity: 0 }}
-            transition={{ duration: 0.25 }}
+            exit={reduce ? { opacity: 1 } : { opacity: 0, transition: { duration: 0.14 } }}
+            transition={{ duration: 0.2 }}
           >
             {slide.render(land)}
           </motion.div>
         </AnimatePresence>
       </div>
 
-      <p className="sr-only" aria-live="polite">
-        {`Slide ${index + 1} of ${slides.length}`}
-      </p>
+      <footer className="relative z-20 grid gap-2 px-5 pt-2 pb-5">
+        {last ? (
+          <>
+            <Button variant="primary" size="xl" className="w-full" onClick={() => shareYear(data)}>
+              Share your year
+            </Button>
+            <Button variant="ghost" size="lg" className="w-full" onClick={onClose}>
+              Done
+            </Button>
+          </>
+        ) : (
+          <Button size="xl" className="w-full" onClick={() => go(1)}>
+            Next
+          </Button>
+        )}
+      </footer>
     </section>
   );
 }

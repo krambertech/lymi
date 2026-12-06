@@ -5,6 +5,7 @@ export const DEV_PERSONA_KEY = "lymi-dev-persona";
 export const LAST_DECK_KEY = "lymi-last-deck";
 export const CREATE_MORE_KEY = "lymi-create-more";
 export const REST_DISMISSED_KEY = "lymi-rest-dismissed";
+export const RECAP_ENTRY_KEY = "lymi-dev-recap-entry";
 export const ASSISTANT_OFFER_KEY = "lymi-assistant-offer-dismissed";
 /** In sessionStorage: the first review under way in this tab and its cards. */
 export const FIRST_REVIEW_KEY = "lymi-first-review";

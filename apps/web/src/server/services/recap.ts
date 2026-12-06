@@ -69,6 +69,7 @@ export async function yearRecap(
         term: schema.cards.term,
         meaning: schema.cards.meaning,
         example: schema.cards.example,
+        language: schema.cards.language,
         deckId: schema.cards.deckId,
         deck: schema.decks.name,
       })
@@ -91,6 +92,7 @@ export async function yearRecap(
         term: schema.cards.term,
         meaning: schema.cards.meaning,
         example: schema.cards.example,
+        language: schema.cards.language,
         deck: schema.decks.name,
         createdAt: schema.cards.createdAt,
         createdBy: schema.cards.createdBy,
@@ -195,12 +197,21 @@ export async function yearRecap(
           term: most[1].row.term,
           meaning: most[1].row.meaning,
           example: most[1].row.example,
+          language: most[1].row.language,
           deck: most[1].row.deck,
           forgot: most[1].count,
           lastForgot: most[1].last,
           stage: await stageOf(ctx, most[0]),
         }
       : null;
+
+  const run = longestStreakRun(allDays, { from: `${year}-01-01`, to: `${year}-12-31` });
+  const streak = run && {
+    ...run,
+    days: allDays
+      .filter((d) => d.date >= `${run.from.slice(0, 7)}-01` && d.date <= `${run.to.slice(0, 7)}-31`)
+      .map(({ date, attempts, satisfied, outcome }) => ({ date, attempts, satisfied, outcome })),
+  };
 
   return {
     year: opts.year,
@@ -210,6 +221,7 @@ export async function yearRecap(
           term: first.term,
           meaning: first.meaning,
           example: first.example,
+          language: first.language,
           deck: first.deck,
           addedOn: fmt.format(first.createdAt),
         }
@@ -222,7 +234,7 @@ export async function yearRecap(
     hours,
     peakHour,
     type: peakHour === null ? null : recapTypeOf(peakHour),
-    streak: longestStreakRun(allDays, { from: `${year}-01-01`, to: `${year}-12-31` }),
+    streak,
     stubborn,
     busiestDay,
     decks: [...byDeck.values()].sort((a, b) => b.reviews - a.reviews).slice(0, TOP_DECKS),

@@ -28,6 +28,7 @@ import { StateIcon } from "../components/state-mark";
 import { restedYesterday, type StreakSummary } from "../components/streak";
 import type { DeckSummary, Series } from "../lib/api";
 import { isGuiding } from "../lib/first-run";
+import { RecapBanner, RecapPlate, useRecapEntry } from "../recap/recap-entry";
 
 export interface TodayProps {
   decks: DeckSummary[] | undefined;
@@ -121,6 +122,7 @@ export function TodayView({
   const play = useFirstArrival();
   const [onlyDeck] = decks?.length === 1 ? decks : [];
   const todayRef = useRef<HTMLElement>(null);
+  const [recapEntry] = useRecapEntry();
 
   return (
     <Screen kind="tab" title={<Trans>Today</Trans>}>
@@ -162,6 +164,7 @@ export function TodayView({
         <div className="grid gap-8 @3xl:gap-10">
           {/* The banner sits at the cards' own gap, because it is about the streak card below it. */}
           <div className="grid gap-3 @3xl:gap-4">
+            {!loading && recapEntry === "banner" && <RecapBanner />}
             {!loading && streak && restedYesterday(streak) && !restDismissed && (
               <RestDayBanner
                 current={streak.current}
@@ -246,6 +249,7 @@ export function TodayView({
             </section>
           </div>
 
+          {!loading && recapEntry === "plate" && <RecapPlate />}
           {!loading && !nothingYet && rounds && <Rounds rounds={rounds} onAdd={onAdd} />}
 
           {!loading && decks && decks.length > 1 && rows.length > 0 && (

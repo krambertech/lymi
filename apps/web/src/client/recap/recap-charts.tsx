@@ -1,108 +1,120 @@
-import type { YearRecapOut } from "@lymi/core";
+import type { ReviewDayOutcome, YearRecapOut } from "@lymi/core";
+import { EASE_OUT } from "@lymi/design";
 import { clsx } from "clsx";
 import { motion } from "motion/react";
+import { type ReactNode, useState } from "react";
+import { Chip } from "../components/chip";
+import { GradeMark } from "../components/grade";
+import { StateIcon, type StateKey } from "../components/state-mark";
+import { StreakCalendar } from "../components/streak-calendar";
+import { TermText } from "../components/term-text";
 import { useReduceMotion } from "../lib/use-reduce-motion";
-import {
-  daysInMonth,
-  formatDay,
-  formatHour,
-  formatMonth,
-  formatMonthShort,
-  formatNumber,
-  previousMonth,
-  weekday,
-} from "./recap-format";
+import { daysInMonth, formatMonthShort, formatNumber } from "./recap-format";
 
-const EASE = [0.2, 0.8, 0.2, 1] as const;
-
-function useGrow(axis: "x" | "y") {
+function useGrow() {
   const reduce = useReduceMotion();
   return (delay: number) =>
     reduce
       ? {}
       : {
-          initial: axis === "y" ? { scaleY: 0 } : { scaleX: 0 },
-          animate: axis === "y" ? { scaleY: 1 } : { scaleX: 1 },
-          transition: { duration: 0.8, delay, ease: EASE },
+          initial: { scaleY: 0 },
+          animate: { scaleY: 1 },
+          transition: { duration: 0.5, delay, ease: EASE_OUT },
         };
 }
 
-function useAppear() {
+function useFill() {
   const reduce = useReduceMotion();
   return (delay: number) =>
     reduce
       ? {}
       : {
-          initial: { opacity: 0, y: 12 },
-          animate: { opacity: 1, y: 0 },
-          transition: { duration: 0.6, delay, ease: EASE },
+          initial: { scaleX: 0 },
+          animate: { scaleX: 1 },
+          transition: { duration: 0.5, delay, ease: EASE_OUT },
         };
 }
 
-export function Piles({ added }: { added: YearRecapOut["cardsAdded"] }) {
-  const appear = useAppear();
-  const tones = ["bg-amber", "bg-amber/60", "bg-amber/30", "bg-amber/20"];
-  const byOrigin = [
-    { label: "You wrote", n: added.wrote },
-    { label: "From assistants", n: added.assistant },
-    { label: "Imported", n: added.imported },
-    { label: "Other ways", n: added.other },
-  ].filter((p) => p.n > 0);
-  const piles = (
-    byOrigin.length > 1 ? byOrigin : added.decks.map((d) => ({ label: d.name, n: d.count }))
-  ).map((p, i) => ({ ...p, tone: tones[i] ?? "bg-amber/30" }));
-  const most = Math.max(1, ...piles.map((p) => p.n));
+const percent = (n: number, total: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
+
+export function Rows({ children }: { children: ReactNode }) {
   return (
-    <div className="flex w-full items-end justify-center gap-6">
-      {piles.map((p, i) => {
-        const layers = Math.max(2, Math.round((p.n / most) * 11));
-        return (
-          <div key={p.label} className="flex w-20 flex-col items-center gap-1">
-            <div className="relative w-16" style={{ height: (layers - 1) * 8 + 44 }}>
-              {Array.from({ length: layers }, (_, k) => (
-                <motion.i
-                  key={k}
-                  {...appear(0.4 + (i * layers + k) * 0.035)}
-                  className={clsx(
-                    "absolute inset-x-0 block h-11 rounded-md border border-edge-strong",
-                    k === layers - 1 ? clsx(p.tone, "border-transparent") : "bg-plate",
-                  )}
-                  style={{ bottom: k * 8 }}
-                />
-              ))}
-            </div>
-            <b className="mt-2 text-xl font-semibold">{formatNumber(p.n)}</b>
-            <span className="w-full truncate text-center text-xs text-ink-muted">{p.label}</span>
-          </div>
-        );
-      })}
-    </div>
+    <ul className="edge w-full divide-y divide-edge overflow-hidden rounded-xl bg-plate text-start">
+      {children}
+    </ul>
   );
 }
 
-export function MonthBars({ reviews }: { reviews: YearRecapOut["reviews"] }) {
-  const grow = useGrow("y");
-  const active = reviews.months.filter((m) => m.count > 0);
-  const first = reviews.months.findIndex((m) => m.count > 0);
-  const last = reviews.months.findLastIndex((m) => m.count > 0);
-  const shown = reviews.months.slice(Math.max(0, Math.min(first, last - 2)), last + 1);
-  const most = Math.max(1, ...active.map((m) => m.count));
+export function Row({
+  lead,
+  label,
+  value,
+  note,
+}: {
+  lead?: ReactNode;
+  label: ReactNode;
+  value: string;
+  note?: string | undefined;
+}) {
   return (
-    <div className="flex h-44 w-full items-end justify-center gap-2">
-      {shown.map((m, i) => (
-        <div key={m.month} className="flex min-w-0 flex-1 flex-col items-center gap-1.5 text-xs">
-          <span className="h-4 font-semibold whitespace-nowrap text-ink">
-            {m.month === reviews.busiestMonth ? formatNumber(m.count) : ""}
-          </span>
-          <motion.i
-            {...grow(0.4 + i * 0.08)}
+    <li className="flex items-center gap-3 px-4 py-3">
+      {lead}
+      <span className="min-w-0 flex-1 truncate text-md text-ink">{label}</span>
+      <span className="text-md font-medium text-ink">{value}</span>
+      {note !== undefined && <span className="w-11 text-end text-sm text-ink-muted">{note}</span>}
+    </li>
+  );
+}
+
+export function OriginRows({ added }: { added: YearRecapOut["cardsAdded"] }) {
+  const byOrigin = [
+    { label: "You wrote", n: added.wrote },
+    { label: "From an assistant", n: added.assistant },
+    { label: "Imported", n: added.imported },
+    { label: "Other ways", n: added.other },
+  ].filter((p) => p.n > 0);
+  const rows =
+    byOrigin.length > 1 ? byOrigin : added.decks.map((d) => ({ label: d.name, n: d.count }));
+  return (
+    <Rows>
+      {rows.map((r) => (
+        <Row key={r.label} label={r.label} value={formatNumber(r.n)} />
+      ))}
+    </Rows>
+  );
+}
+
+export function MonthBars({
+  months,
+  busiest,
+}: {
+  months: YearRecapOut["reviews"]["months"];
+  busiest: string | null;
+}) {
+  const grow = useGrow();
+  const most = Math.max(1, ...months.map((m) => m.count));
+  return (
+    <div className="grid w-full grid-cols-12 items-end gap-1.5" aria-hidden="true">
+      {months.map((m, i) => (
+        <div key={m.month} className="flex flex-col items-center gap-2">
+          <div className="flex h-28 w-full items-end justify-center">
+            <motion.div
+              {...grow(0.3 + i * 0.03)}
+              className={clsx(
+                "w-full max-w-4 origin-bottom rounded-xs",
+                m.month === busiest ? "bg-ink" : "bg-edge-strong",
+              )}
+              style={{ height: `${Math.max(4, (m.count / most) * 100)}%` }}
+            />
+          </div>
+          <span
             className={clsx(
-              "block w-full max-w-10 origin-bottom rounded-t-md rounded-b-sm",
-              m.month === reviews.busiestMonth ? "bg-amber" : "bg-amber/40",
+              "text-sm",
+              m.month === busiest ? "font-medium text-ink" : "text-ink-muted",
             )}
-            style={{ height: Math.max(3, (m.count / most) * 120) }}
-          />
-          <span className="text-ink-muted">{formatMonthShort(m.month)}</span>
+          >
+            {formatMonthShort(m.month).slice(0, 1)}
+          </span>
         </div>
       ))}
     </div>
@@ -110,251 +122,116 @@ export function MonthBars({ reviews }: { reviews: YearRecapOut["reviews"] }) {
 }
 
 export function GradeRows({ grades }: { grades: YearRecapOut["grades"] }) {
-  const grow = useGrow("x");
-  const total = Math.max(1, grades.forgot + grades.hard + grades.good + grades.easy);
+  const total = grades.forgot + grades.hard + grades.good + grades.easy;
   const rows = [
-    { label: "Forgot", n: grades.forgot, tone: "bg-ink/20" },
-    { label: "Hard", n: grades.hard, tone: "bg-amber/35" },
-    { label: "Good", n: grades.good, tone: "bg-amber/70" },
-    { label: "Easy", n: grades.easy, tone: "bg-amber" },
+    { rating: 1, label: "Forgot", n: grades.forgot },
+    { rating: 2, label: "Hard", n: grades.hard },
+    { rating: 3, label: "Good", n: grades.good },
+    { rating: 4, label: "Easy", n: grades.easy },
   ];
-  const most = Math.max(1, ...rows.map((r) => r.n));
   return (
-    <div className="flex w-full flex-col gap-4">
-      {rows.map((r, i) => (
-        <div
+    <Rows>
+      {rows.map((r) => (
+        <Row
           key={r.label}
-          className="grid grid-cols-[3.25rem_minmax(0,1fr)_2.75rem] items-center gap-3 text-sm text-ink-muted"
-        >
-          <span>{r.label}</span>
-          <div className="flex h-8 rounded-md bg-veil">
-            <motion.i
-              {...grow(0.5 + i * 0.12)}
-              className={clsx("block h-full origin-left rounded-md rtl:origin-right", r.tone)}
-              style={{ width: `${Math.max(2, (r.n / most) * 100)}%` }}
-            />
-          </div>
-          <b className="text-end text-base font-semibold text-ink">
-            {Math.round((r.n / total) * 100)}%
-          </b>
-        </div>
+          lead={<GradeMark rating={r.rating} />}
+          label={r.label}
+          value={formatNumber(r.n)}
+          note={`${percent(r.n, total)}%`}
+        />
       ))}
-    </div>
+    </Rows>
   );
 }
 
-export function StateCards({ learned }: { learned: YearRecapOut["learned"] }) {
-  const appear = useAppear();
-  const states = [
-    {
-      label: "Known",
-      n: learned.known,
-      card: "bg-amber shadow-[0_0_18px_2px_var(--lantern-glow)]",
-    },
-    {
-      label: "Learning",
-      n: learned.learning,
-      card: "bg-amber/15 ring-[1.5px] ring-inset ring-amber/70",
-    },
-    { label: "New", n: learned.new, card: "ring-[1.5px] ring-inset ring-edge-strong" },
+export function StateRows({ learned }: { learned: YearRecapOut["learned"] }) {
+  const rows: { state: StateKey; label: string; n: number }[] = [
+    { state: "known", label: "Known", n: learned.known },
+    { state: "learning", label: "Learning", n: learned.learning },
+    { state: "new", label: "New", n: learned.new },
   ];
   return (
-    <div className="grid w-full grid-cols-3 gap-3">
-      {states.map((s, i) => (
-        <motion.div
-          key={s.label}
-          {...appear(0.4 + i * 0.12)}
-          className="flex flex-col items-center gap-1"
-        >
-          <div className={clsx("mb-2 h-[74px] w-[54px] rounded-lg", s.card)} />
-          <b className="text-2xl font-semibold">{formatNumber(s.n)}</b>
-          <span className="text-sm text-ink-muted">{s.label}</span>
-        </motion.div>
+    <Rows>
+      {rows.map((r) => (
+        <Row
+          key={r.state}
+          lead={<StateIcon state={r.state} className="size-5" />}
+          label={r.label}
+          value={formatNumber(r.n)}
+        />
       ))}
-    </div>
+    </Rows>
   );
 }
 
-export function LitYear({ days }: { days: YearRecapOut["days"] }) {
-  const reduce = useReduceMotion();
-  const lit = new Set(days.lit);
-  const firstMonth = Number((days.since ?? days.lit[0] ?? "").slice(5, 7));
-  const lastMonth = Number((days.lit.at(-1) ?? "").slice(5, 7));
-  const year = (days.lit[0] ?? "").slice(0, 4);
-  const from = Math.max(1, Math.min(firstMonth, lastMonth - 2));
-  const months = Array.from(
-    { length: lastMonth - from + 1 },
-    (_, i) => `${year}-${String(from + i).padStart(2, "0")}`,
-  );
-  let order = 0;
-  return (
-    <div className="grid w-full gap-[3px]">
-      {months.map((month) => (
-        <div
-          key={month}
-          className="grid grid-cols-[2rem_repeat(31,minmax(0,1fr))] items-center gap-[2px]"
-        >
-          <span className="text-start text-[10px] text-ink-muted">{formatMonthShort(month)}</span>
-          {Array.from({ length: daysInMonth(month) }, (_, d) => {
-            const date = `${month}-${String(d + 1).padStart(2, "0")}`;
-            const on = lit.has(date);
-            const delay = on ? 0.4 + order++ * (1.2 / Math.max(1, days.count)) : 0;
-            return (
-              <motion.i
-                key={date}
-                initial={reduce || !on ? false : { opacity: 0.15 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay, duration: 0.3 }}
-                className={clsx("block aspect-square rounded-[2px]", on ? "bg-amber" : "bg-veil")}
-              />
-            );
-          })}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-export function HourBars({ hours, peak }: { hours: number[]; peak: number }) {
-  const grow = useGrow("y");
-  const most = Math.max(1, ...hours);
-  return (
-    <div className="w-full">
-      <div className="relative flex h-40 items-end gap-[3px]">
-        {hours.map((n, h) => (
-          <motion.i
-            key={formatHour(h)}
-            {...grow(0.4 + h * 0.03)}
-            className={clsx(
-              "block min-w-0 flex-1 origin-bottom rounded-t-sm",
-              h === peak ? "bg-amber" : "bg-ink/25",
-            )}
-            style={{ height: Math.max(n > 0 ? 3 : 1, (n / most) * 140) }}
-          />
-        ))}
-        <span
-          className="absolute -top-1 -translate-x-1/2 text-[11px] font-semibold text-amber-text rtl:translate-x-1/2"
-          style={{ insetInlineStart: `${((peak + 0.5) / 24) * 100}%` }}
-        >
-          {formatHour(peak)}
-        </span>
-      </div>
-      <div className="mt-1.5 flex justify-between text-[11px] text-ink-faint">
-        <span>0:00</span>
-        <span>6:00</span>
-        <span>12:00</span>
-        <span>18:00</span>
-        <span>24:00</span>
-      </div>
-    </div>
-  );
-}
-
-function MonthGrid({
-  month,
-  from,
-  to,
+export function MonthDays({
+  year,
+  lit,
+  since,
+  today,
 }: {
-  month: string;
-  from?: string | undefined;
-  to?: string | undefined;
+  year: number;
+  lit: string[];
+  since: string;
+  today: string;
 }) {
-  const reduce = useReduceMotion();
-  const count = daysInMonth(month);
-  const lead = weekday(`${month}-01`);
-  const inRun = (date: string) => !!from && !!to && date >= from && date <= to;
-  let order = 0;
+  const fill = useFill();
+  const byMonth = new Map<string, number>();
+  for (const d of lit) byMonth.set(d.slice(0, 7), (byMonth.get(d.slice(0, 7)) ?? 0) + 1);
+  const months = Array.from(
+    { length: 12 },
+    (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`,
+  ).filter((m) => m >= since.slice(0, 7));
   return (
-    <div className="grid grid-cols-7 gap-y-1">
-      {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((d) => (
-        <span key={d} className="pb-1 text-center text-[10px] text-ink-faint">
-          {d.slice(0, 1)}
-        </span>
-      ))}
-      {lead > 0 && <span style={{ gridColumn: `span ${lead}` }} />}
-      {Array.from({ length: count }, (_, i) => {
-        const day = i + 1;
-        const date = `${month}-${String(day).padStart(2, "0")}`;
-        const col = (lead + i) % 7;
-        const on = inRun(date);
-        const starts = on && (date === from || col === 0 || day === 1);
-        const ends = on && (date === to || col === 6 || day === count);
-        const delay = on ? 1 + order++ * 0.045 : 0;
+    <div className="grid w-full grid-cols-2 gap-x-6 gap-y-3" aria-hidden="true">
+      {months.map((month, i) => {
+        const days = month > today.slice(0, 7) ? 0 : daysInMonth(month);
+        const n = byMonth.get(month) ?? 0;
         return (
-          <motion.b
-            key={date}
-            initial={reduce || !on ? false : { backgroundColor: "var(--veil)" }}
-            animate={on ? { backgroundColor: "var(--amber)" } : {}}
-            transition={{ delay, duration: 0.35 }}
-            className={clsx(
-              "grid h-6 place-items-center text-xs font-medium tabular-nums",
-              on ? "bg-amber text-amber-ink" : "text-ink-muted",
-              starts && "rounded-s-full",
-              ends && "rounded-e-full",
-            )}
-          >
-            {day}
-          </motion.b>
+          <div key={month} className="grid grid-cols-[2.25rem_1fr_1.5rem] items-center gap-2">
+            <span className="text-start text-sm text-ink-secondary">{formatMonthShort(month)}</span>
+            <span className="well h-2 overflow-hidden rounded-full">
+              <motion.span
+                {...fill(0.3 + i * 0.03)}
+                className="lit block h-full origin-left rounded-full bg-amber rtl:origin-right"
+                style={{ width: `${days > 0 ? (n / days) * 100 : 0}%` }}
+              />
+            </span>
+            <span className="text-end text-sm text-ink-muted">{n || "–"}</span>
+          </div>
         );
       })}
     </div>
   );
 }
 
-function Sheet({
-  month,
-  from,
-  to,
-  className,
-}: {
-  month: string;
-  from?: string | undefined;
-  to?: string | undefined;
-  className?: string | undefined;
-}) {
-  return (
-    <div
-      className={clsx(
-        "rounded-2xl bg-plate px-3 pt-3.5 pb-2.5 ring-1 ring-inset ring-edge",
-        className,
-      )}
-    >
-      <div className="mb-1.5 flex justify-between border-b border-edge px-1 pb-2 text-[13px]">
-        <span className="font-semibold">{formatMonth(month)}</span>
-        <span className="text-ink-faint">{month.slice(0, 4)}</span>
-      </div>
-      <MonthGrid month={month} from={from} to={to} />
-    </div>
-  );
-}
+type CalendarDay = { attempts: number; satisfied: boolean; outcome: ReviewDayOutcome | null };
 
-export function WallCalendar({ streak }: { streak: NonNullable<YearRecapOut["streak"]> }) {
-  const reduce = useReduceMotion();
-  const month = streak.to.slice(0, 7);
+export function StreakSheet({
+  streak,
+  today,
+}: {
+  streak: NonNullable<YearRecapOut["streak"]>;
+  today: string;
+}) {
+  const last = streak.to.slice(0, 7);
+  const first = streak.from.slice(0, 7);
+  const [month, setMonth] = useState(last);
+  const days = new Map<string, CalendarDay>(streak.days.map((d) => [d.date, d]));
+  const run = new Set<string>();
+  for (const d of streak.days) if (d.date >= streak.from && d.date <= streak.to) run.add(d.date);
+  for (const d of streak.rest) run.add(d);
   return (
-    <div className="relative mx-auto w-[241px] perspective-[1100px]">
-      <i className="absolute inset-x-3 -bottom-2.5 h-8 rounded-b-2xl bg-plate-nested/50" />
-      <i className="absolute inset-x-1.5 -bottom-1.5 h-8 rounded-b-2xl bg-plate-nested" />
-      <Sheet month={month} from={streak.from} to={streak.to} className="relative" />
-      {!reduce && (
-        <motion.div
-          className="absolute inset-0 origin-top backface-hidden"
-          initial={{ rotateX: 0, opacity: 1 }}
-          animate={{ rotateX: 115, opacity: 0 }}
-          transition={{ delay: 0.55, duration: 0.55, ease: [0.45, 0, 0.75, 1] }}
-        >
-          <Sheet month={previousMonth(month)} className="h-full [&_b]:text-ink-faint" />
-        </motion.div>
-      )}
-      {["start-14", "end-14"].map((side) => (
-        <i
-          key={side}
-          className={clsx(
-            "absolute -top-2 z-10 block h-[18px] w-2 rounded-full bg-ink-faint",
-            side,
-          )}
-        />
-      ))}
+    <div className="edge w-full rounded-xl bg-plate p-4 text-start">
+      <StreakCalendar
+        days={days}
+        today={today}
+        month={month}
+        onMonth={(m) => setMonth(m < first ? first : m > last ? last : m)}
+        firstMonth={first}
+        run={run}
+        rest={new Set(streak.rest)}
+      />
     </div>
   );
 }
@@ -362,104 +239,47 @@ export function WallCalendar({ streak }: { streak: NonNullable<YearRecapOut["str
 export function CardFace({
   card,
   badge,
-  meta,
-  large = false,
 }: {
-  card: { term: string; meaning: string | null; example: string | null; deck: string };
-  badge?: string | undefined;
-  meta?: string | undefined;
-  large?: boolean | undefined;
+  card: { term: string; meaning: string | null; language: string | null; deck: string };
+  badge?: ReactNode;
 }) {
-  const appear = useAppear();
   return (
-    <motion.div {...appear(0.25)} className="relative w-full">
-      <div className="absolute inset-0 translate-x-1.5 translate-y-1.5 rotate-[3deg] rounded-2xl bg-plate-nested/60 ring-1 ring-inset ring-edge rtl:-translate-x-1.5 rtl:-rotate-[3deg]" />
-      <div className="relative rounded-2xl bg-plate p-5 text-start ring-1 ring-inset ring-edge">
-        <div className="flex items-center justify-between text-xs text-ink-muted">
-          <span>{card.deck}</span>
-          {badge ? (
-            <span className="rounded-full bg-amber px-2 py-px text-[11px] font-semibold text-amber-ink">
-              {badge}
-            </span>
-          ) : (
-            meta && <span>{meta}</span>
-          )}
-        </div>
-        <div
-          className={clsx(
-            "mt-3 font-bold leading-tight break-words",
-            large ? "text-[34px]" : "text-3xl",
-          )}
-        >
-          {card.term}
-        </div>
-        {card.meaning && <div className="mt-1 text-base text-ink-secondary">{card.meaning}</div>}
-        {card.example && (
-          <div className="mt-4 border-t border-edge pt-3 text-sm text-ink-muted">
-            {card.example}
-          </div>
-        )}
+    <div className="edge w-full rounded-xl bg-plate p-5 text-start">
+      <div className="flex items-center justify-between gap-3">
+        <Chip size="sm" className="min-w-0">
+          <span className="truncate">{card.deck}</span>
+        </Chip>
+        {badge}
       </div>
-    </motion.div>
-  );
-}
-
-export function DayBars({ day }: { day: NonNullable<YearRecapOut["busiestDay"]> }) {
-  const grow = useGrow("y");
-  const most = Math.max(1, ...day.month);
-  const peak = Number(day.date.slice(8, 10)) - 1;
-  const month = day.date.slice(0, 7);
-  return (
-    <div className="w-full">
-      <div className="relative flex h-36 items-end gap-[2px]">
-        {day.month.map((n, d) => (
-          <motion.i
-            key={`${month}-${d + 1}`}
-            {...grow(0.4 + d * 0.02)}
-            className={clsx(
-              "block min-w-0 flex-1 origin-bottom rounded-t-sm",
-              d === peak ? "bg-amber" : "bg-ink/25",
-            )}
-            style={{ height: Math.max(n > 0 ? 3 : 1, (n / most) * 120) }}
-          />
-        ))}
-      </div>
-      <div className="mt-1.5 flex justify-between text-[11px] text-ink-faint">
-        <span>{formatDay(`${month}-01`)}</span>
-        <span>Every day in {formatMonth(month)}</span>
-        <span>{formatDay(`${month}-${String(day.month.length).padStart(2, "0")}`)}</span>
-      </div>
+      <p className="mt-6 text-4xl font-medium tracking-[-0.02em] text-ink [overflow-wrap:anywhere]">
+        <TermText card={{ term: card.term, language: card.language }} />
+      </p>
+      {card.meaning && <p className="mt-2 text-md text-ink-secondary">{card.meaning}</p>}
     </div>
   );
 }
 
-export function DeckBars({ decks, total }: { decks: YearRecapOut["decks"]; total: number }) {
-  const grow = useGrow("x");
+export function StageChip({ stage }: { stage: StateKey }) {
+  const label = stage === "known" ? "Known" : stage === "learning" ? "Learning" : "New";
   return (
-    <div className="flex w-full flex-col gap-3.5 text-start">
-      {decks.map((d, i) => (
-        <div key={d.name}>
-          <div className="mb-1.5 flex justify-between gap-3 text-sm">
-            <span className="truncate">{d.name}</span>
-            <span className="text-ink-muted tabular-nums">
-              {Math.round((d.reviews / Math.max(1, total)) * 100)}%
-            </span>
-          </div>
-          <div className="h-1.5 rounded-full bg-veil">
-            <motion.i
-              {...grow(0.4 + i * 0.12)}
-              className={clsx(
-                "block h-full origin-left rounded-full rtl:origin-right",
-                i === 0 ? "bg-amber" : "bg-amber/40",
-              )}
-              style={{ width: `${(d.reviews / Math.max(1, total)) * 100}%` }}
-            />
-          </div>
-        </div>
+    <Chip size="sm">
+      <StateIcon state={stage} className="size-3" />
+      {label}
+    </Chip>
+  );
+}
+
+export function DeckRows({ decks, total }: { decks: YearRecapOut["decks"]; total: number }) {
+  return (
+    <Rows>
+      {decks.map((d) => (
+        <Row
+          key={d.name}
+          label={d.name}
+          value={formatNumber(d.reviews)}
+          note={`${percent(d.reviews, total)}%`}
+        />
       ))}
-      <span className="text-center text-xs text-ink-faint">
-        Share of your {formatNumber(total)} reviews
-      </span>
-    </div>
+    </Rows>
   );
 }

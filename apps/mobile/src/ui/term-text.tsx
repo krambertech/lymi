@@ -11,7 +11,14 @@ import { type ComponentProps, type ReactNode, useMemo } from "react";
 import { StyleSheet } from "react-native";
 import { textStart } from "../theme/type";
 import { Furigana } from "./furigana";
-import { FieldInlines, notationLabel, useFieldNotation, useTextLook } from "./notation";
+import {
+  CodeChip,
+  codeOnly,
+  FieldInlines,
+  notationLabel,
+  useFieldNotation,
+  useTextLook,
+} from "./notation";
 import { Text } from "./primitives";
 
 type FuriganaProps = Omit<ComponentProps<typeof Furigana>, "segments" | "room">;
@@ -43,6 +50,11 @@ export function TermText({
   );
   const text = marked !== null && !props.hidden ? marked : term;
   if (notation && plain !== undefined) return plain(term);
+  const code = codeOnly(notation);
+  if (code !== undefined && !props.after)
+    return (
+      <CodeChip value={code} look={look} block lines={props.lines} role={props.accessibilityRole} />
+    );
   if (notation) {
     return (
       <Text

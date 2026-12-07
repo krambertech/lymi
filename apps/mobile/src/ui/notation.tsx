@@ -1,6 +1,7 @@
 import { type FieldInline, notationText, parseFieldNotation } from "@lymi/core/notation";
 import { type ComponentProps, type ReactNode, useMemo } from "react";
 import {
+  type AccessibilityRole,
   Platform,
   ScrollView,
   type StyleProp,
@@ -94,9 +95,50 @@ export function InlineCode({ value, size }: { value: string; size: number }) {
     </Text>
   );
 }
+export function CodeChip({
+  value,
+  look,
+  block = false,
+  lines,
+  role,
+}: {
+  value: string;
+  look: TextLook;
+  block?: boolean;
+  lines?: number | undefined;
+  role?: AccessibilityRole | undefined;
+}) {
+  const p = usePalette();
+  const size = look.drawn * CODE_SCALE;
+  return (
+    <View
+      style={{
+        backgroundColor: p["plate-nested"],
+        borderRadius: 6,
+        paddingHorizontal: size * 0.35,
+        paddingVertical: size * 0.1,
+        ...(block ? { alignSelf: "flex-start" } : { marginBottom: -size * 0.465 }),
+      }}
+    >
+      <Text
+        maxFontSizeMultiplier={1}
+        numberOfLines={lines}
+        accessibilityRole={role}
+        style={{
+          fontFamily: MONO,
+          fontSize: size,
+          lineHeight: size * 1.25,
+          color: look.color ?? p.ink,
+        }}
+      >
+        {value}
+      </Text>
+    </View>
+  );
+}
 export function CodeBlock({ value, size }: { value: string; size: number }) {
   return (
-    <View className="rounded-[10px] bg-plate-nested">
+    <View className="bg-plate-nested" style={{ borderRadius: 10, borderCurve: "continuous" }}>
       <ScrollView
         horizontal
         keyboardShouldPersistTaps="handled"
@@ -118,6 +160,8 @@ export function FieldInlines({
   nodes: readonly FieldInline[];
   look: TextLook;
 }): ReactNode {
+  const code = codeOnly(nodes);
+  if (code !== undefined) return <CodeChip value={code} look={look} />;
   return nodes.map((node, i) => {
     if (node.type === "text") return node.value;
     if (node.type === "code")
@@ -137,9 +181,24 @@ type FieldTextProps = Omit<ComponentProps<typeof Text>, "children" | "className"
   text: string | null | undefined;
   className: string;
 };
+export function codeOnly(nodes: readonly FieldInline[] | null): string | undefined {
+  const only = nodes?.length === 1 ? nodes[0] : undefined;
+  return only?.type === "code" ? only.value : undefined;
+}
 export function FieldText({ text, className, ...props }: FieldTextProps) {
   const nodes = useFieldNotation(text ?? "");
   const look = useTextLook(className, props.style);
+  const code = codeOnly(nodes);
+  if (code !== undefined)
+    return (
+      <CodeChip
+        value={code}
+        look={look}
+        block
+        lines={props.numberOfLines}
+        role={props.accessibilityRole}
+      />
+    );
   return (
     <Text
       className={className}

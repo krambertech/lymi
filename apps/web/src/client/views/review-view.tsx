@@ -69,7 +69,7 @@ import {
 import { Kbd } from "../components/kbd";
 import { Lantern } from "../components/lantern";
 import { Embers, embersEnd, LanternLight, RoomLight } from "../components/lantern-light";
-import { FieldText } from "../components/notation";
+import { FieldText, useFormulasReady } from "../components/notation";
 import { PitchChart } from "../components/pitch-chart";
 import { Progress } from "../components/progress";
 import {
@@ -544,6 +544,13 @@ export function ReviewCard({
         : t`Picture card`;
 
   const [fit, setFit] = useState<Fit>(UNMEASURED);
+  const formulasReady = useFormulasReady([frontField, backField, card.example]);
+  const formulasMeasured = useRef(formulasReady);
+  useEffect(() => {
+    if (!formulasReady || formulasMeasured.current) return;
+    formulasMeasured.current = true;
+    setFit(UNMEASURED);
+  }, [formulasReady]);
   const sectionRef = useRef<HTMLElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
@@ -631,9 +638,12 @@ export function ReviewCard({
     if (document.fonts?.status === "loading") {
       void document.fonts.ready.then(() => live && setFit(UNMEASURED));
     }
+    const refit = () => setFit(UNMEASURED);
+    document.fonts?.addEventListener("loadingdone", refit);
     return () => {
       live = false;
       observer.disconnect();
+      document.fonts?.removeEventListener("loadingdone", refit);
     };
   }, []);
 

@@ -56,3 +56,13 @@ name: Formulas and code on cards
 - assertVisible: "^Good.*"
 - assertVisible: ".*\\[1, 2, 3\\]\\.map.*"
 - takeScreenshot: 05-code-revealed
+- tapOn: "End review"
+- extendedWaitUntil:
+    visible: ".*Returns a new array.*"
+    timeout: 20000
+- tapOn: ".*Returns a new array.*"
+- extendedWaitUntil:
+    visible: ".*never changes the array.*"
+    timeout: 20000
+- assertNotVisible: ".*`Array.*"
+- takeScreenshot: 06-code-card-page

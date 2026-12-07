@@ -121,7 +121,6 @@ import { fitType } from "../theme/type";
 import { alert } from "../ui/alert";
 import { Chip, StateChip } from "../ui/chip";
 import { ExampleLines } from "../ui/example-lines";
-import { Furigana } from "../ui/furigana";
 import { GRADES } from "../ui/grade";
 import { FieldText } from "../ui/notation";
 import { PitchChart } from "../ui/pitch-chart";
@@ -607,7 +606,7 @@ function Run({
       </View>
       {/* The card's menu, after the reveal: a tap on the card, never a primary action of review. */}
       <Sheet
-        title={card.term}
+        title={notationText(card.term)}
         open={menuOpen}
         onOpenChange={setMenuOpen}
         onDismiss={() => {
@@ -1234,16 +1233,16 @@ function CardPlate({
                             <View className="shrink">
                               {mode.target === "term" ? (
                                 separate ? (
-                                  <Furigana
-                                    segments={[{ text: card.term }]}
+                                  <FieldText
+                                    text={card.term}
                                     className="text-2xl font-medium text-ink"
                                   />
                                 ) : (
                                   <TermText card={card} className="text-2xl font-medium text-ink" />
                                 )
                               ) : (
-                                <Furigana
-                                  segments={[{ text: back }]}
+                                <FieldText
+                                  text={back}
                                   className="text-2xl font-medium text-ink"
                                   style={back === noMeaning ? { color: p["ink-muted"] } : undefined}
                                 />
@@ -1281,10 +1280,7 @@ function CardPlate({
                                 className="text-lg text-ink-secondary"
                               />
                             ) : separate ? (
-                              <Furigana
-                                segments={[{ text: card.term }]}
-                                className="text-lg text-ink-secondary"
-                              />
+                              <FieldText text={card.term} className="text-lg text-ink-secondary" />
                             ) : (
                               <TermText card={card} className="text-lg text-ink-secondary" />
                             )}

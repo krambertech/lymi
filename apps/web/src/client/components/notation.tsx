@@ -16,10 +16,10 @@ function loadKatex(): Promise<Katex> {
   return loading;
 }
 
-function useKatex(): Katex | undefined {
+function useKatex(needed = true): Katex | undefined {
   const [katex, setKatex] = useState(loaded);
   useEffect(() => {
-    if (katex) return;
+    if (katex || !needed) return;
     let live = true;
     void loadKatex().then((module) => {
       if (live) setKatex(() => module);
@@ -27,8 +27,17 @@ function useKatex(): Katex | undefined {
     return () => {
       live = false;
     };
-  }, [katex]);
+  }, [katex, needed]);
   return katex;
+}
+
+export function useFormulasReady(fields: readonly (string | null | undefined)[]): boolean {
+  const text = fields.map((field) => field ?? "").join("\n");
+  const needed = useMemo(
+    () => notationRenders && parseFieldNotation(text).some((node) => node.type === "math"),
+    [text],
+  );
+  return useKatex(needed) !== undefined || !needed;
 }
 
 interface FormulaProps {
@@ -52,6 +61,9 @@ export function Formula({ tex, source, display = false }: FormulaProps) {
         output: "htmlAndMathml",
         maxSize: 20,
         maxExpand: 200,
+        strict: "ignore",
+        trust: false,
+        errorColor: "var(--color-ink-muted)",
       });
     } catch {
       element.textContent = "";

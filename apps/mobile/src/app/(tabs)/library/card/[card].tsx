@@ -14,6 +14,7 @@ import {
   sourceLink,
   termShowsPronunciation,
 } from "@lymi/core";
+import { notationText } from "@lymi/core/notation";
 import { ARRIVE } from "@lymi/design";
 import { useQuery } from "@tanstack/react-query";
 import { type Href, useLocalSearchParams, useRouter } from "expo-router";
@@ -46,7 +47,7 @@ import { ExampleLines } from "../../../../ui/example-lines";
 import { GRADES, GradeMark } from "../../../../ui/grade";
 import { Icon, type IconName } from "../../../../ui/icons";
 import { LoadFailed, useLoadFailed } from "../../../../ui/load-failed";
-import { FieldText } from "../../../../ui/notation";
+import { FieldText, notationLabel } from "../../../../ui/notation";
 import { PitchChart } from "../../../../ui/pitch-chart";
 import { Plate, Press, Text } from "../../../../ui/primitives";
 import { useAccessibilitySizes } from "../../../../ui/row";
@@ -500,11 +501,11 @@ export default function CardPage() {
 
   return (
     <Screen
-      title={card.term}
+      title={notationText(card.term)}
       titleLang={card.language}
       // The page holds the term with its furigana or stress, and the bar takes it plain once it scrolls under.
       header={
-        reading ? (
+        reading || notationLabel(card.term) ? (
           <TermText
             card={card}
             className="text-3xl font-medium tracking-tight text-ink"

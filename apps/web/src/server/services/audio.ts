@@ -65,7 +65,7 @@ export async function pronunciationAudio(
   if (!canSpeakTerm(card)) {
     throw new ServiceError(
       "invalid",
-      `Pronunciation audio is only available for terms of up to ${SPOKEN_TERM_MAX} characters`,
+      `Pronunciation audio is only available for terms of up to ${SPOKEN_TERM_MAX} characters with words outside their formulas and code`,
     );
   }
 

@@ -8,11 +8,11 @@ No persona on the phone has notation, so [`notation.mjs`](notation.mjs) adds thr
 
 ## Drive
 
-[`notation.yaml`](notation.yaml): open Physics and then Kinetic energy. Review Electricity and reveal. Review JavaScript, check the cue has no speaker, and reveal.
+[`notation.yaml`](notation.yaml): open Physics and then Kinetic energy. Review Electricity and reveal. Review JavaScript, check the cue has no speaker, reveal, end the review and open the card.
 
 ## End state
 
-`01-deck-rows` draws the formula meaning, shows the price as typed and the broken formula as muted source. `02-card-page` draws the meaning, the example's inline formula, the notes' start-aligned display formula and the `J` chip. `03-review-formula` draws `V = IR` after the reveal. `04-code-cue` shows the code term on a chip with no speaker, and `05-code-revealed` shows the code block on its tray. Check every shot in light and dark.
+`01-deck-rows` draws the formula meaning, shows the price as typed and the broken formula as muted source. `02-card-page` draws the meaning, the example's inline formula, the notes' start-aligned display formula and the `J` chip. `03-review-formula` draws `V = IR` after the reveal. `04-code-cue` shows the code term on a chip with no speaker, `05-code-revealed` shows the code block on its tray, and `06-code-card-page` draws the term as code in the page's heading. Check every shot in light and dark.
 
 ## Gotchas
 

@@ -169,7 +169,7 @@ test("Stop in the beat after the scan finishes stays on the lesson", async () =>
 test("Enter adds the link, but not while an input method is confirming a word", async () => {
   await open();
   await userEvent.click(page.getByRole("button", { name: /^Link/ }));
-  const field = page.getByRole("textbox", { name: "Article link" });
+  const field = page.getByRole("textbox", { name: "Article or episode link" });
   await userEvent.fill(field, "https://news.example.org/a");
   const enter = (init: KeyboardEventInit) =>
     field
@@ -225,7 +225,7 @@ test("a declined YouTube link keeps the video for its pasted transcript, and eac
   const add = vi.spyOn(api, "addCards").mockResolvedValue({ results: [] } as never);
   await open();
   await userEvent.click(page.getByRole("button", { name: /^Link/ }));
-  await userEvent.fill(page.getByRole("textbox", { name: "Article link" }), video);
+  await userEvent.fill(page.getByRole("textbox", { name: "Article or episode link" }), video);
   await userEvent.click(page.getByRole("button", { name: "Add link" }));
   await userEvent.click(findTerms());
   await userEvent.click(page.getByRole("button", { name: "Paste the transcript" }));
@@ -245,5 +245,76 @@ test("a declined YouTube link keeps the video for its pasted transcript, and eac
     term: "garaaž",
     example: "Näiteks garaaž.",
     source: "https://youtu.be/4dCSAMpbsbU?t=69",
+  });
+});
+
+const EPISODE =
+  "https://podcasts.apple.com/us/podcast/the-rose-city-of-petra-in-easy-german/id6815201722?i=1000806077301";
+
+async function readEpisode() {
+  await open();
+  await userEvent.click(page.getByRole("button", { name: /^Link/ }));
+  await userEvent.fill(page.getByRole("textbox", { name: "Article or episode link" }), EPISODE);
+  await userEvent.click(page.getByRole("button", { name: "Add link" }));
+  await userEvent.click(findTerms());
+}
+
+test("an episode without a transcript adds nothing and says so", async () => {
+  vi.spyOn(api, "readLesson").mockImplementationOnce(async () => {
+    throw new ApiError(
+      400,
+      "This episode doesn't publish a transcript, so Smart add can't read it.",
+      { refused: "no_transcript", title: "The Rose City of Petra in Easy German" },
+      "link_refused",
+    );
+  });
+  const add = vi.spyOn(api, "addCards").mockResolvedValue({ results: [] } as never);
+  await readEpisode();
+
+  await expect
+    .element(page.getByRole("alert"))
+    .toHaveTextContent(
+      "“The Rose City of Petra in Easy German” doesn’t publish a transcript, so Smart add can’t read it. Try another episode.",
+    );
+  expect(page.getByRole("button", { name: "Paste the transcript" }).query()).toBeNull();
+  expect(add).not.toHaveBeenCalled();
+});
+
+test("an episode with a transcript opens each card at its moment", async () => {
+  vi.spyOn(api, "readLesson").mockImplementationOnce(async (_form, onEvent) => {
+    onEvent({ type: "deck", deckId: deck.id, deckName: deck.name, guessed: false });
+    onEvent({ type: "source", title: "The Rose City of Petra in Easy German", url: EPISODE });
+    onEvent({
+      type: "term",
+      term: {
+        id: "t1",
+        term: "unerträglich",
+        kind: "word",
+        gloss: "unbearable",
+        meaning: null,
+        pronunciation: null,
+        handwritten: false,
+        heading: null,
+        seen: "Ja, und es ist unerträglich heiß.",
+        example: "Ja, und es ist unerträglich heiß.",
+        at: 26,
+        keep: null,
+        ticked: true,
+        existing: null,
+        formOf: null,
+      },
+    });
+    onEvent({ type: "questions", questions: [] });
+  });
+  const add = vi.spyOn(api, "addCards").mockResolvedValue({ results: [] } as never);
+  await readEpisode();
+
+  await expect.element(page.getByText("0:26", { exact: true })).toBeVisible();
+  await expect.element(page.getByText(/a link to the moment in the episode/)).toBeVisible();
+  await userEvent.click(page.getByRole("button", { name: "Add 1 card" }));
+  expect(add.mock.calls[0]?.[0].cards[0]).toMatchObject({
+    term: "unerträglich",
+    example: "Ja, und es ist unerträglich heiß.",
+    source: `${EPISODE}&r=26`,
   });
 });

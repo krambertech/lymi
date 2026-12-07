@@ -246,6 +246,11 @@ export default function SmartAdd() {
             ? t`YouTube doesn’t let apps read the captions of “${refusal.title}”. Paste its transcript instead.`
             : t`YouTube doesn’t let apps read its captions. Paste the video’s transcript instead.`;
         }
+        if (refusal.refused === "no_transcript") {
+          return refusal.title
+            ? t`“${refusal.title}” doesn’t publish a transcript, so Smart add can’t read it. Try another episode.`
+            : t`This episode doesn’t publish a transcript, so Smart add can’t read it. Try another episode.`;
+        }
         if (refusal.refused === "drm") {
           const service = refusal.service ?? t`This service`;
           return t`${service} doesn’t let apps read what it plays. Paste the text instead.`;

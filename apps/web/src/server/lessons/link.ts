@@ -23,7 +23,48 @@ const YOUTUBE_SITES = new Set(["youtube.com", "youtu.be", "youtube-nocookie.com"
 export type LinkKind =
   | { kind: "article"; url: URL }
   | { kind: "youtube"; url: URL }
+  | { kind: "podcast"; episode: ApplePodcastEpisode | null }
   | { kind: "drm"; service: string };
+
+export type ApplePodcastEpisode = {
+  show: string;
+  episode: string;
+  slug: string | null;
+  country: string | null;
+  link: string;
+};
+
+const APPLE_LINK_LENGTH_BEFORE_MOMENT = 180;
+
+const APPLE_PODCAST_HOSTS = new Set(["podcasts.apple.com", "itunes.apple.com"]);
+
+function applePodcast(url: URL): { episode: ApplePodcastEpisode | null } | null {
+  if (!APPLE_PODCAST_HOSTS.has(url.hostname.toLowerCase())) return null;
+  const path = url.pathname.split("/").filter(Boolean);
+  const at = path.indexOf("podcast");
+  const id = path.slice(at + 1).find((part) => /^id\d+$/.test(part));
+  if (at < 0 || !id) return null;
+  const episode = url.searchParams.get("i");
+  if (!episode || !/^\d+$/.test(episode)) return { episode: null };
+  const named = path[at + 1];
+  const slug = named && named !== id ? named : null;
+  const store =
+    at > 0 && /^[a-z]{2}$/i.test(path[0] ?? "") ? (path[0]?.toLowerCase() ?? null) : null;
+  const country = store ? `${store}/` : "";
+  const namedLink = `https://podcasts.apple.com/${country}podcast/${slug}/${id}?i=${episode}`;
+  return {
+    episode: {
+      show: id.slice(2),
+      episode,
+      slug,
+      country: store,
+      link:
+        slug && namedLink.length <= APPLE_LINK_LENGTH_BEFORE_MOMENT
+          ? namedLink
+          : `https://podcasts.apple.com/${country}podcast/${id}?i=${episode}`,
+    },
+  };
+}
 
 export class LinkInvalid extends Error {
   constructor(message: string) {
@@ -70,6 +111,8 @@ export function classifyLink(raw: string): LinkKind {
   const service = REFUSED_SITES[name];
   if (service) return { kind: "drm", service };
   if (YOUTUBE_SITES.has(name)) return { kind: "youtube", url };
+  const podcast = applePodcast(url);
+  if (podcast) return { kind: "podcast", ...podcast };
   return { kind: "article", url };
 }
 
@@ -234,9 +277,26 @@ export type FetchedPage = {
   title: string;
 };
 
-export async function fetchArticle(start: URL, request: Fetch = fetch): Promise<FetchedPage> {
+export type RobotsCache = Map<string, Rule[] | null>;
+
+export function robotsCache(): RobotsCache {
+  return new Map();
+}
+
+export type FetchedFile = { url: URL; bytes: Uint8Array; type: string };
+
+export async function fetchAllowed(
+  start: URL,
+  options: {
+    accept: string;
+    limit: number;
+    readable?: (type: string) => boolean;
+    robots?: RobotsCache;
+  },
+  request: Fetch = fetch,
+): Promise<FetchedFile> {
   const signal = AbortSignal.timeout(TIMEOUT_MS);
-  const robots = new Map<string, Rule[] | null>();
+  const robots = options.robots ?? robotsCache();
   const allowed = async (url: URL) => {
     if (!robots.has(url.origin)) robots.set(url.origin, await robotsFor(request, url, signal));
     const rules = robots.get(url.origin);
@@ -249,13 +309,7 @@ export async function fetchArticle(start: URL, request: Fetch = fetch): Promise<
     ({ response, url } = await follow(
       request,
       start,
-      {
-        headers: {
-          "user-agent": LYMI_BOT,
-          accept: "text/html,application/xhtml+xml;q=0.9",
-        },
-        signal,
-      },
+      { headers: { "user-agent": LYMI_BOT, accept: options.accept }, signal },
       allowed,
     ));
   } catch (error) {
@@ -274,27 +328,43 @@ export async function fetchArticle(start: URL, request: Fetch = fetch): Promise<
     throw new LinkUnreadable("Smart add couldn't open this page.");
   }
   const type = response.headers.get("content-type")?.toLowerCase() ?? "";
-  if (!type.includes("text/html") && !type.includes("application/xhtml+xml")) {
+  if (options.readable && !options.readable(type)) {
     await response.body?.cancel();
     throw new LinkUnreadable("This link isn't a web page Smart add can read.");
   }
   let bytes: Uint8Array | null;
   try {
-    bytes = await bounded(response, MAX_PAGE_BYTES);
+    bytes = await bounded(response, options.limit);
   } catch (error) {
     throw new LinkUnreadable("This page took too long to answer.", { cause: error });
   }
   if (!bytes) throw new LinkUnreadable("This page is too large for Smart add to read.");
+  return { url, bytes, type };
+}
+
+export async function fetchArticle(start: URL, request: Fetch = fetch): Promise<FetchedPage> {
+  const { url, bytes, type } = await fetchAllowed(
+    start,
+    {
+      accept: "text/html,application/xhtml+xml;q=0.9",
+      limit: MAX_PAGE_BYTES,
+      readable: (type) => type.includes("text/html") || type.includes("application/xhtml+xml"),
+    },
+    request,
+  );
   const html = decode(bytes, type);
-  if (
-    /<meta[^>]+name=["']?tdm-reservation["']?[^>]+content=["']?1["']?/i.test(html) ||
-    /<meta[^>]+content=["']?1["']?[^>]+name=["']?tdm-reservation["']?/i.test(html)
-  )
-    throw new LinkRefused("tdm");
+  if (tdmReserved(html)) throw new LinkRefused("tdm");
   return { url, html, title: pageTitle(html) ?? url.hostname.replace(/^www\./, "") };
 }
 
-function decode(bytes: Uint8Array, contentType: string): string {
+export function tdmReserved(html: string): boolean {
+  return (
+    /<meta[^>]+name=["']?tdm-reservation["']?[^>]+content=["']?1["']?/i.test(html) ||
+    /<meta[^>]+content=["']?1["']?[^>]+name=["']?tdm-reservation["']?/i.test(html)
+  );
+}
+
+export function decode(bytes: Uint8Array, contentType: string): string {
   try {
     const declared =
       /charset=["']?([\w-]+)/i.exec(contentType)?.[1] ??
@@ -317,7 +387,7 @@ const ENTITIES: Record<string, string> = {
   nbsp: " ",
 };
 
-function unescapeHtml(text: string): string {
+export function unescapeHtml(text: string): string {
   return text.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (whole, name: string) => {
     if (name[0] === "#") {
       const code =

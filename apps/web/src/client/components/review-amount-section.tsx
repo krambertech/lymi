@@ -77,6 +77,11 @@ export function ReviewAmountSection() {
             <Outlook level={level} forecast={ahead} />
           </p>
         )}
+        {forecast.isError && !forecast.data && (
+          <InlineError>
+            <Trans>Couldn’t work out reviews a day. Check your connection and try again.</Trans>
+          </InlineError>
+        )}
         {save.isError && (
           <InlineError>
             <Trans>Couldn’t save the choice. Check your connection and try again.</Trans>

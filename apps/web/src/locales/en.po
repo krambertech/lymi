@@ -2237,6 +2237,9 @@ msgstr "Couldn’t turn them off. Check your connection and try again."
 msgid "Couldn’t use that image. Choose a still JPEG, PNG or WebP image."
 msgstr "Couldn’t use that image. Choose a still JPEG, PNG or WebP image."
 
+msgid "Couldn’t work out reviews a day. Check your connection and try again."
+msgstr "Couldn’t work out reviews a day. Check your connection and try again."
+
 msgid "Couldn’t write the file. Try again."
 msgstr "Couldn’t write the file. Try again."
 

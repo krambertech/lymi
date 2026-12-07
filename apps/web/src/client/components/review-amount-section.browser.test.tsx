@@ -12,6 +12,7 @@ i18n.activate("en");
 const { server } = vi.hoisted(() => ({
   server: {
     settings: { recallLevel: 0.9 as number | undefined },
+    forecastFails: false,
     forecast: {
       start: "2026-12-07",
       days: 4,
@@ -33,7 +34,13 @@ vi.mock("../lib/queries", async (original) => {
   return {
     ...(await original<typeof import("../lib/queries")>()),
     settingsQuery: queryOptions({ queryKey: ["settings"], queryFn: () => server.settings }),
-    forecastQuery: queryOptions({ queryKey: ["forecast"], queryFn: () => server.forecast }),
+    forecastQuery: queryOptions({
+      queryKey: ["forecast"],
+      queryFn: () => {
+        if (server.forecastFails) throw new TypeError("offline");
+        return server.forecast;
+      },
+    }),
   };
 });
 vi.mock("../lib/api", async (original) => ({
@@ -93,4 +100,16 @@ test("a learner with nothing to review sees the levels without numbers", async (
   await expect.element(page.getByText("You’ll remember about 90% of cards.")).toBeVisible();
   await expect.element(page.getByText(/a day$/)).not.toBeInTheDocument();
   server.forecast.levels = before;
+});
+
+test("a forecast that can't load says so rather than looking like nothing to review", async () => {
+  server.forecastFails = true;
+  await renderSection();
+  await expect
+    .element(
+      page.getByText("Couldn’t work out reviews a day. Check your connection and try again."),
+    )
+    .toBeVisible();
+  await expect.element(page.getByRole("radio", { name: /Balanced/ })).toBeChecked();
+  server.forecastFails = false;
 });

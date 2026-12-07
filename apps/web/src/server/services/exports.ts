@@ -17,6 +17,7 @@ import {
   modesFromDirections,
   newId,
   type Rating,
+  RecallLevel,
   translationStale,
 } from "@lymi/core";
 import { and, asc, desc, eq, getTableColumns, isNotNull, lt, sql } from "@lymi/core/db";
@@ -554,6 +555,7 @@ async function manifest(
       createdAt: deck.createdAt.getTime(),
     })),
     counts,
+    recallLevel: RecallLevel.safeParse(settings.recallLevel).data,
   };
 }
 

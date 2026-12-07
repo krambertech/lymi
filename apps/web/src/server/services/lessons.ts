@@ -28,10 +28,12 @@ import {
   markdownSentences,
   youtubeTitle,
 } from "../lessons/link";
+import { EpisodeWithoutTranscript, type EpisodeTranscript, readEpisode } from "../lessons/podcast";
 import {
   ARTICLE_RULES,
   type DeckCandidate,
   decksBrief,
+  PODCAST_RULES,
   questionLimit,
   Reply,
   replySchema,
@@ -205,11 +207,16 @@ export async function readLink(
   read: { client: "web" | "phone"; deck: "fixed" | "guessed" },
   pasted = "",
 ): Promise<Transcript> {
-  const refuse = (refused: LinkRefusal, message: string, details: Record<string, string> = {}) => {
+  const refuse = (
+    refused: LinkRefusal,
+    message: string,
+    details: Record<string, string> = {},
+    material: "article" | "podcast" = "article",
+  ) => {
     track(ctx.analytics, {
       name: "lesson_read",
       client: read.client,
-      material: "article",
+      material,
       reads: 0,
       refused,
       pages: 0,
@@ -250,6 +257,31 @@ export async function readLink(
       "YouTube doesn't let apps read its captions. Paste the video's transcript instead.",
       title ? { title } : {},
     );
+  }
+  if (kind.kind === "podcast") {
+    if (!kind.episode)
+      throw unreadable("This is a podcast's page. Share one of its episodes instead.");
+    let episode: EpisodeTranscript;
+    try {
+      episode = await readEpisode(kind.episode, deps.request);
+    } catch (error) {
+      if (error instanceof EpisodeWithoutTranscript)
+        throw refuse(
+          "no_transcript",
+          error.message,
+          error.title ? { title: error.title } : {},
+          "podcast",
+        );
+      if (error instanceof LinkRefused) throw refuse(error.refused, error.message, {}, "podcast");
+      if (error instanceof LinkUnreadable) throw unreadable(error.message);
+      throw error;
+    }
+    return {
+      kind: "podcast",
+      title: episode.title,
+      url: kind.episode.link,
+      sentences: episode.sentences,
+    };
   }
 
   let page: FetchedPage;
@@ -314,6 +346,8 @@ export function pdfPages(bytes: Uint8Array): number {
 function materialLine(material: LessonMaterial, words: number): string {
   if (material.transcript?.kind === "article")
     return `Material: an article of ${words} words.\n${ARTICLE_RULES}`;
+  if (material.transcript?.kind === "podcast")
+    return `Material: a podcast episode's transcript of ${words} words.\n${PODCAST_RULES}`;
   if (material.transcript)
     return `Material: a video's transcript of ${words} words.\n${VIDEO_RULES}`;
   const parts = [
@@ -458,7 +492,9 @@ export async function prepareLesson(
   if (reads > LESSON_READS_PER_DAY || characters > MAX_ARTICLE_CHARACTERS) {
     throw new ServiceError(
       "invalid",
-      "This article is too long for Smart add. Paste the part you want to learn from.",
+      material.transcript?.kind === "podcast"
+        ? "This episode is too long for Smart add. Try a shorter one."
+        : "This article is too long for Smart add. Paste the part you want to learn from.",
       undefined,
       "too_long",
     );
@@ -467,7 +503,7 @@ export async function prepareLesson(
     const { daily } = await lessonAccess(ctx, deps.operators);
     throw new ServiceError(
       "conflict",
-      `This ${material.transcript?.kind === "article" ? "article" : "transcript"} is about ${words} words, so it counts as ${reads} reads.`,
+      `This ${material.transcript?.kind === "article" ? "article" : material.transcript?.kind === "podcast" ? "episode" : "transcript"} is about ${words} words, so it counts as ${reads} reads.`,
       {
         reads: String(reads),
         words: String(words),
@@ -505,7 +541,10 @@ export async function prepareLesson(
     transcript: material.transcript,
     reads,
     analytics: ctx.analytics,
-    pasted: material.transcript?.kind !== "article" && words > 0,
+    pasted:
+      material.transcript?.kind !== "article" &&
+      material.transcript?.kind !== "podcast" &&
+      words > 0,
     client: choice.client ?? "web",
   };
 }
@@ -726,9 +765,9 @@ async function readInto(
     client: lesson.client,
     material: !lesson.transcript
       ? "lesson"
-      : lesson.transcript.kind === "article"
-        ? "article"
-        : "transcript",
+      : lesson.transcript.kind === "video"
+        ? "transcript"
+        : lesson.transcript.kind,
     reads: lesson.reads,
     pages: lesson.pages,
     pasted: lesson.pasted,

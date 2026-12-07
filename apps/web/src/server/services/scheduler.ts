@@ -289,9 +289,24 @@ export async function reviewsUntilTuned(db: Db, userId: string): Promise<number>
   return Math.max(0, MIN_TARGETS - (counted?.targets ?? 0));
 }
 
+export function profileFor(retention: number, weights: number[] | null): SchedulingProfile {
+  if (weights) return { retention, weights };
+  return retention === DESIRED_RETENTION ? STANDARD_PROFILE : { retention };
+}
+
 export async function learnerProfile(db: Db, userId: string): Promise<SchedulingProfile> {
-  const weights = await tunedWeights(db, userId);
-  return weights ? { retention: DESIRED_RETENTION, weights } : STANDARD_PROFILE;
+  const [row] = await db
+    .select({
+      retention: schema.userSettings.recallLevel,
+      tuned: schema.userSettings.tunedSchedule,
+      weights: schema.learnerSchedulers.weights,
+    })
+    .from(schema.user)
+    .leftJoin(schema.userSettings, eq(schema.userSettings.userId, schema.user.id))
+    .leftJoin(schema.learnerSchedulers, eq(schema.learnerSchedulers.userId, schema.user.id))
+    .where(eq(schema.user.id, userId));
+  const weights = row?.tuned === false ? null : weightsFrom(row?.weights);
+  return profileFor(row?.retention ?? DESIRED_RETENTION, weights);
 }
 
 export function noteImportedLog(db: Db, userId: string, candidates: number[][], at: Date) {

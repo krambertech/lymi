@@ -67,3 +67,20 @@ describe("PUT /api/settings/onboarding", () => {
     expect(response.status).toBe(403);
   });
 });
+
+describe("PATCH /api/settings with a recall level", () => {
+  it("sets one of the three levels and refuses any other", async () => {
+    const refused = await app.fetch("/api/settings", {
+      ...json({ recallLevel: 0.8 }, { method: "PATCH" }),
+      as: learner,
+    });
+    expect(refused.status).toBe(400);
+
+    const response = await app.fetch("/api/settings", {
+      ...json({ recallLevel: 0.95 }, { method: "PATCH" }),
+      as: learner,
+    });
+    expect(response.status).toBe(200);
+    expect(SettingsOut.parse(await response.json()).recallLevel).toBe(0.95);
+  });
+});

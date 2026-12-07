@@ -85,6 +85,7 @@ type AccountAction =
   | "replay.choice"
   | "email.learning_choice"
   | "schedule.tuned_choice"
+  | "recall_level.set"
   | "analytics.review_start"
   | "rename"
   | "avatar.upload"

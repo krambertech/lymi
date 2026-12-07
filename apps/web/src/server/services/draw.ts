@@ -116,6 +116,38 @@ function toDrawMode(
   return mode;
 }
 
+export async function dayLog({ db, userId }: ServiceContext, day: DayWindow) {
+  const rows = await db
+    .select({
+      cardId: schema.reviews.cardId,
+      direction: schema.reviews.direction,
+      mode: schema.reviews.mode,
+      rating: schema.reviews.rating,
+      state: schema.reviews.state,
+      reviewedAt: schema.reviews.reviewedAt,
+    })
+    .from(schema.reviews)
+    .leftJoin(schema.reviewUndos, eq(schema.reviewUndos.reviewId, schema.reviews.id))
+    .where(
+      and(
+        eq(schema.reviews.userId, userId),
+        gte(schema.reviews.reviewedAt, day.start),
+        lt(schema.reviews.reviewedAt, day.end),
+        isNull(schema.reviewUndos.reviewId),
+        // Recalls imported from another app are history, not today's attempts.
+        ne(schema.reviews.source, "import"),
+      ),
+    )
+    .orderBy(asc(schema.reviews.reviewedAt), asc(schema.reviews.id));
+  return rows.map((r): DrawLogEntry => ({
+    cardId: r.cardId,
+    mode: stateMode(r),
+    rating: r.rating as Rating,
+    stateBefore: r.state,
+    at: r.reviewedAt,
+  }));
+}
+
 /**
  * The modes the rules read: every asked state due before the day ends, plus every state
  * reviewed today, since a return is due by attempts rather than by the clock. Each brings the
@@ -208,28 +240,7 @@ export async function drawInputs(ctx: ServiceContext, opts: DrawOptions): Promis
 
   const [candidates, log, profile] = await Promise.all([
     candidateRows,
-    db
-      .select({
-        cardId: schema.reviews.cardId,
-        direction: schema.reviews.direction,
-        mode: schema.reviews.mode,
-        rating: schema.reviews.rating,
-        state: schema.reviews.state,
-        reviewedAt: schema.reviews.reviewedAt,
-      })
-      .from(schema.reviews)
-      .leftJoin(schema.reviewUndos, eq(schema.reviewUndos.reviewId, schema.reviews.id))
-      .where(
-        and(
-          eq(schema.reviews.userId, userId),
-          gte(schema.reviews.reviewedAt, day.start),
-          lt(schema.reviews.reviewedAt, day.end),
-          isNull(schema.reviewUndos.reviewId),
-          // Recalls imported from another app are history, not today's attempts.
-          ne(schema.reviews.source, "import"),
-        ),
-      )
-      .orderBy(asc(schema.reviews.reviewedAt), asc(schema.reviews.id)),
+    dayLog(ctx, day),
     learnerProfile(db, userId),
   ]);
 
@@ -280,13 +291,7 @@ export async function drawInputs(ctx: ServiceContext, opts: DrawOptions): Promis
         .filter((key, i, all) => all.indexOf(key) === i)
         .flatMap((key) => byMode.get(key) ?? []),
     })),
-    log: log.map((r) => ({
-      cardId: r.cardId,
-      mode: stateMode(r),
-      rating: r.rating as Rating,
-      stateBefore: r.state,
-      at: r.reviewedAt,
-    })),
+    log,
     states,
     slipping,
     profile,

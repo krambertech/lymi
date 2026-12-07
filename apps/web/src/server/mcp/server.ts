@@ -941,7 +941,7 @@ export function buildMcpServer(principal: McpPrincipal): McpServer {
     {
       title: "Get settings",
       description:
-        "The learner's settings: the language meanings are written in, and the daily goal in recall attempts, where every accepted grade counts, Forgot and repeated cards included.",
+        "The learner's settings: the language meanings are written in, the daily goal in recall attempts, where every accepted grade counts, Forgot and repeated cards included, and the recall level each grade schedules for.",
       inputSchema: z.object({}),
       outputSchema: SettingsOut,
       ...readTool,
@@ -961,9 +961,9 @@ export function buildMcpServer(principal: McpPrincipal): McpServer {
     {
       title: "Change settings",
       description:
-        "Change the app language, which also sets the language meanings are written in, or turn scheduling fitted to the learner's own grades on or off. Cards already written are not translated, and no due date moves when the schedule changes. Needs write.",
+        "Change the app language, which also sets the language meanings are written in; the recall level: 0.85 for fewer reviews, 0.9 for the standard schedule, 0.95 to remember more; or whether scheduling is fitted to the learner's own grades. Cards already written are not translated; a new recall level reaches each card at its next grade, and neither scheduling change moves a due date at once. Needs write.",
       // The daily goal is the learner's own: a write grant covers cards, not how much they study.
-      inputSchema: SettingsPatch.pick({ appLanguage: true, tunedSchedule: true }),
+      inputSchema: SettingsPatch.pick({ appLanguage: true, recallLevel: true, tunedSchedule: true }),
       outputSchema: SettingsOut,
       ...writeTool({ idempotent: true }),
     },
@@ -1317,6 +1317,11 @@ const SettingsOut = z.object({
     .number()
     .int()
     .describe("Recall attempts that satisfy a day's streak goal. Only the learner changes it."),
+  recallLevel: z
+    .number()
+    .describe(
+      "The chance of recalling a card when it comes up that each grade schedules for: 0.85 (fewer reviews), 0.9 (the standard schedule) or 0.95 (remember more).",
+    ),
   tunedSchedule: z
     .boolean()
     .describe(
@@ -1336,6 +1341,7 @@ function settingsOut(settings: Awaited<ReturnType<typeof getSettings>>, reviewsU
     appLanguage: settings.appLanguage,
     meaningLanguage: settings.meaningLanguage,
     dailyGoal: settings.dailyGoal,
+    recallLevel: settings.recallLevel,
     tunedSchedule: settings.tunedSchedule,
     reviewsUntilTuned: reviewsUntil,
   };

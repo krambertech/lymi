@@ -261,8 +261,37 @@ describe("Lymi MCP server", () => {
 
     expect(Object.keys(update?.inputSchema.properties ?? {})).toEqual([
       "appLanguage",
+      "recallLevel",
       "tunedSchedule",
     ]);
+  });
+
+  it("reads and sets the recall level, one of the three", async () => {
+    const stored = {
+      userId: "user-1",
+      appLanguage: null,
+      meaningLanguage: "en",
+      dailyGoal: 25,
+      recallLevel: 0.95,
+    };
+    services.getSettings.mockResolvedValue(stored as never);
+    services.updateSettings.mockResolvedValue(stored as never);
+    const client = await connect("write");
+
+    const read = await client.callTool({ name: "get_settings", arguments: {} });
+    expect(read.structuredContent).toMatchObject({ recallLevel: 0.95 });
+    const set = await client.callTool({
+      name: "update_settings",
+      arguments: { recallLevel: 0.95 },
+    });
+    expect(set.isError).toBeFalsy();
+    expect(services.updateSettings).toHaveBeenCalledWith(expect.anything(), { recallLevel: 0.95 });
+    const refused = await client.callTool({
+      name: "update_settings",
+      arguments: { recallLevel: 0.8 },
+    });
+    expect(refused.isError).toBe(true);
+    expect(services.updateSettings).toHaveBeenCalledTimes(1);
   });
 
   it("lists decks with the learner's meaning language, so an assistant knows what to write", async () => {
@@ -301,6 +330,8 @@ describe("Lymi MCP server", () => {
       learningEmails: null,
       tunedSchedule: true,
       dailyGoalChosenAt: null,
+      recallLevel: 0.9,
+      recallLevelChosenAt: null,
       reviewTimezone: null,
       reviewTimezoneMode: "automatic",
       reviewTimezoneUpdatedAt: null,
@@ -378,6 +409,8 @@ describe("Lymi MCP server", () => {
       learningEmails: null,
       tunedSchedule: true,
       dailyGoalChosenAt: null,
+      recallLevel: 0.9,
+      recallLevelChosenAt: null,
       reviewTimezone: null,
       reviewTimezoneMode: "automatic",
       reviewTimezoneUpdatedAt: null,
@@ -439,6 +472,8 @@ describe("Lymi MCP server", () => {
       learningEmails: null,
       tunedSchedule: true,
       dailyGoalChosenAt: null,
+      recallLevel: 0.9,
+      recallLevelChosenAt: null,
       reviewTimezone: null,
       reviewTimezoneMode: "automatic",
       reviewTimezoneUpdatedAt: null,

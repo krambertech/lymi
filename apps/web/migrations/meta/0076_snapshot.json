@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "af38f5ea-5692-4556-9ef0-f7d95c1dd336",
+  "id": "4b725e5d-a02a-4ee3-804d-06f1f5159b05",
   "prevId": "76dba0f0-338b-4ea7-8554-1c1b3711a453",
   "tables": {
     "account_deletions": {
@@ -3380,118 +3380,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "learner_schedulers": {
-      "name": "learner_schedulers",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "weights": {
-          "name": "weights",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "adopted_at": {
-          "name": "adopted_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "candidates": {
-          "name": "candidates",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "imported_at": {
-          "name": "imported_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "queued_at": {
-          "name": "queued_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "fitted_at": {
-          "name": "fitted_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "fitted_reviews": {
-          "name": "fitted_reviews",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
-        },
-        "retry_at_reviews": {
-          "name": "retry_at_reviews",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(unixepoch() * 1000)"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(unixepoch() * 1000)"
-        }
-      },
-      "indexes": {
-        "learner_schedulers_queued_idx": {
-          "name": "learner_schedulers_queued_idx",
-          "columns": [
-            "queued_at"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "learner_schedulers_user_id_user_id_fk": {
-          "name": "learner_schedulers_user_id_user_id_fk",
-          "tableFrom": "learner_schedulers",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "learning_emails": {
       "name": "learning_emails",
       "columns": {
@@ -5203,6 +5091,21 @@
           "notNull": false,
           "autoincrement": false
         },
+        "recall_level": {
+          "name": "recall_level",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0.9
+        },
+        "recall_level_chosen_at": {
+          "name": "recall_level_chosen_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "review_timezone": {
           "name": "review_timezone",
           "type": "text",
@@ -5245,14 +5148,6 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
-        },
-        "tuned_schedule": {
-          "name": "tuned_schedule",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": true
         },
         "created_at": {
           "name": "created_at",

@@ -100,6 +100,8 @@ Lymi is a flashcard app for learning any subject with spaced repetition. Cards c
 
 **Review day**: One learner-local date measured against its goal. It is open until satisfied, then goal met or exhausted; a day Lymi confirms had nothing eligible is nothing due. The day boundary follows the review timezone. _Avoid_: Session, day (in the API)
 
+**Recall level**: The chance of recalling a card when it comes up that Lymi schedules every card for, which FSRS calls desired retention: 85% for fewer reviews, 90% by default, or 95% to remember more. A higher level brings cards back sooner, so it asks for more reviews a day. It is the learner's own, across every deck, and a new level reaches each card at its next grade: no due date moves when it changes. Going back to 90% is using the standard schedule. _Avoid_: Retention, desired retention, target, difficulty
+
 **Daily goal**: How many recall attempts satisfy a learner-local day's streak goal: 25 for a new account from its first visit to Today or a skipped Welcome, the learner's choice at Welcome on the phone, and 50 for an account from before either. Every accepted grade counts, Forgot and a card seen again included; completing every eligible review below the goal also satisfies the day. Changed afterwards only in the streak modal. _Avoid_: Target, quota, XP, cards per day
 
 ### Integrations and oversight

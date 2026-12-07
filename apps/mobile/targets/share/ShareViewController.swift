@@ -43,7 +43,7 @@ final class ShareViewController: UIViewController {
   /// Selected text without a link is one card, as before, with the page's title as its source when
   /// the app sends one. A shared link, or text around one as YouTube and Spotify share, opens the
   /// pick list. Safari sends a page as a link with its title as the item's text, and a selection as
-  /// text alone, so an item's text counts only when the item carries no link.
+  /// text alone, so an item's text, attached or not, counts only when the item carries no link.
   private func shared() async -> Shared {
     let items = extensionContext?.inputItems.compactMap { $0 as? NSExtensionItem } ?? []
     var text = ""
@@ -52,6 +52,7 @@ final class ShareViewController: UIViewController {
     for item in items {
       if source.isEmpty, let title = item.attributedTitle?.string { source = title }
       var carriesLink = false
+      var itemText = ""
       for provider in item.attachments ?? [] {
         if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier),
           let url = try? await provider.loadItem(forTypeIdentifier: UTType.url.identifier) as? URL,
@@ -61,16 +62,15 @@ final class ShareViewController: UIViewController {
           if link == nil { link = url }
           continue
         }
-        if text.isEmpty, provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier),
+        if itemText.isEmpty, provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier),
           let shared = try? await provider.loadItem(
             forTypeIdentifier: UTType.plainText.identifier) as? String
         {
-          text = shared
+          itemText = shared
         }
       }
-      if text.isEmpty, !carriesLink, let content = item.attributedContentText?.string {
-        text = content
-      }
+      if itemText.isEmpty, let content = item.attributedContentText?.string { itemText = content }
+      if text.isEmpty, !carriesLink { text = itemText }
     }
     let inText = webLink(in: text)
     let term = clean(text, limit: 500)

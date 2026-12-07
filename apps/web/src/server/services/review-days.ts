@@ -1,4 +1,4 @@
-import type { DeviceTimezoneInput, ReviewTimezoneInput } from "@lymi/core";
+import type { Break, DeviceTimezoneInput, ReviewTimezoneInput } from "@lymi/core";
 import {
   type DayChange,
   daySatisfied,
@@ -7,7 +7,7 @@ import {
   type StreakDay,
   summariseStreak,
 } from "@lymi/core";
-import { and, eq, isNotNull, isNull, ne, notInArray, sql } from "@lymi/core/db";
+import { and, asc, eq, isNotNull, isNull, ne, notInArray, sql } from "@lymi/core/db";
 import type { ReviewDay } from "@lymi/core/schema";
 import { schema } from "../db";
 import { log } from "../log";
@@ -396,12 +396,16 @@ export async function undoReview(ctx: ServiceContext, reviewId: string): Promise
 function recordStreakChange(ctx: ServiceContext, today: string, zone: string): void {
   ctx.analytics?.later?.(async () => {
     try {
-      const before = (await streakDays(ctx, dateFormatter(zone))).filter((d) => d.date < today);
+      const [all, breaks] = await Promise.all([
+        streakDays(ctx, dateFormatter(zone)),
+        breaksOf(ctx),
+      ]);
+      const before = all.filter((d) => d.date < today);
       const last = before.at(-1);
       if (!last) return;
       // The run as the last active day left it, which the days since then kept or ended.
-      const was = summariseStreak(before, last.date).current;
-      const now = summariseStreak(before, today);
+      const was = summariseStreak(before, last.date, breaks).current;
+      const now = summariseStreak(before, today, breaks);
       for (const date of now.restDays) {
         if (date >= last.date) track(ctx.analytics, { name: "rest_day_used", streak_days: was });
       }
@@ -424,8 +428,11 @@ export async function streak(
 ) {
   const zone = await reviewZone(ctx, opts.zone);
   const fmt = dateFormatter(zone);
-  const settings = await getSettings(ctx);
-  const list = await streakDays(ctx, fmt);
+  const [settings, list, breaks] = await Promise.all([
+    getSettings(ctx),
+    streakDays(ctx, fmt),
+    breaksOf(ctx),
+  ]);
   const today = fmt.format(opts.now ?? new Date());
   const todayDay = list.find((d) => d.date === today);
 
@@ -437,9 +444,19 @@ export async function streak(
       outcome: todayDay?.outcome ?? ("open" as const),
     },
     goal: settings.dailyGoal,
-    ...summariseStreak(list, today),
+    ...summariseStreak(list, today, breaks),
     days: list,
+    breaks,
   };
+}
+
+export async function breaksOf(ctx: ServiceContext): Promise<Break[]> {
+  const rows = await ctx.db
+    .select({ start: schema.breaks.startsOn, end: schema.breaks.endsOn })
+    .from(schema.breaks)
+    .where(eq(schema.breaks.userId, ctx.userId))
+    .orderBy(asc(schema.breaks.startsOn));
+  return rows;
 }
 
 /**

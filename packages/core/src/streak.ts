@@ -1,4 +1,5 @@
 import type { ReviewDayOutcome } from "./responses/review";
+import type { Break } from "./responses/stats";
 
 /** How many of the last `n` days had a review. Reads under the seven lights. */
 export function daysReviewed(days: number[], n = 7): number {
@@ -67,15 +68,30 @@ export const keepsRun = (day: Pick<StreakDay, "satisfied" | "outcome"> | undefin
 /** A rest day is allowed once the run has gone this many days without one. */
 const REST_EVERY = 7;
 
+export const inBreak = (breaks: readonly Break[] | undefined, date: string) =>
+  !!breaks?.some((b) => b.start <= date && date <= b.end);
+
+export function currentBreak(breaks: readonly Break[] | undefined, today: string): Break | null {
+  return (
+    (breaks ?? [])
+      .filter((b) => b.end >= today)
+      .sort((a, b) => a.start.localeCompare(b.start))[0] ?? null
+  );
+}
+
 /**
- * The current run, the longest, and the rest days. Today adds once satisfied and is otherwise
- * skipped, so an unfinished morning shows yesterday's run; a nothing-due day keeps a run without
- * adding to it. A past day that falls short, with reviews or none, is a rest day when the run
- * before it is live and has had no other rest day in the six days before it; a rest day keeps the
- * run without adding, and any other short day breaks it. Rest is derived on every read, never
- * stored, so the rule reaches all history.
+ * The current run, the longest, and the rest days. Today adds once satisfied, else is skipped; a
+ * nothing-due day or a short day inside a break keeps a run without adding, and a break day is never
+ * a rest day. Another past day that falls short is a rest day when the run before it is live and
+ * has had no other rest day in the six days before it; a rest day keeps the run without adding,
+ * and any other short day breaks it. Rest is derived on every read, never stored, so the rule
+ * reaches all history.
  */
-export function summariseStreak(days: StreakDay[], today: string) {
+export function summariseStreak(
+  days: StreakDay[],
+  today: string,
+  breaks: readonly Break[] | undefined = [],
+) {
   const byDate = new Map(days.map((d) => [d.date, d]));
   const restDays: string[] = [];
 
@@ -87,6 +103,8 @@ export function summariseStreak(days: StreakDay[], today: string) {
     const d = byDate.get(date);
     if (keepsRun(d)) {
       if (d?.satisfied) run++;
+    } else if (inBreak(breaks, date)) {
+      continue;
     } else if (run > 0 && (!lastRest || daysBetween(lastRest, date) >= REST_EVERY)) {
       restDays.push(date);
       lastRest = date;
@@ -107,18 +125,26 @@ export function summariseStreak(days: StreakDay[], today: string) {
   };
 }
 
-/** The days the current run is drawn across, today's included once it counts. */
+/** The days the current run is drawn across, today's, rest days and break days included. */
 export function runDates(
   days: StreakDay[],
   restDays: string[],
   today: { date: string; outcome: ReviewDayOutcome | null },
+  breaks: readonly Break[] | undefined = [],
 ): Set<string> {
   const byDate = new Map(days.map((d) => [d.date, d]));
   const rest = new Set(restDays);
   const dates = new Set<string>();
+  let counted = daySatisfied(today.outcome);
   let day = daySatisfied(today.outcome) ? today.date : shiftDay(today.date, -1);
-  for (; rest.has(day) || keepsRun(byDate.get(day)); day = shiftDay(day, -1)) {
-    if (byDate.get(day)?.satisfied || rest.has(day)) dates.add(day);
+  for (
+    ;
+    rest.has(day) || keepsRun(byDate.get(day)) || inBreak(breaks, day);
+    day = shiftDay(day, -1)
+  ) {
+    const satisfied = !!byDate.get(day)?.satisfied;
+    if (satisfied || rest.has(day) || inBreak(breaks, day)) dates.add(day);
+    counted ||= satisfied;
   }
-  return dates;
+  return counted ? dates : new Set();
 }

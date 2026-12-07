@@ -133,6 +133,33 @@ describe("the daily reminder", () => {
     expect(await dispatch(who)).toHaveLength(1);
   });
 
+  it("stays silent on a day inside a break", async () => {
+    const who = await seed(3, [3]);
+    const today = now().toISOString().slice(0, 10);
+    const planned = await app.fetch("/api/break", {
+      ...json({ start: today, end: today }, { method: "PUT" }),
+      as: who,
+    });
+    expect(planned.status).toBe(200);
+    expect(await dispatch(who)).toEqual([]);
+  });
+
+  it("reminds the morning after a break longer than the quiet week", async () => {
+    const who = await seed(3, [25]);
+    const away = new Date(Date.now() - 25 * DAY);
+    await app.db
+      .insert(schema.learnerOpenings)
+      .values({ userId: who.userId, openedAt: away })
+      .onConflictDoUpdate({ target: schema.learnerOpenings.userId, set: { openedAt: away } });
+    await app.db.insert(schema.breaks).values({
+      id: `break-${who.userId}`,
+      userId: who.userId,
+      startsOn: new Date(Date.now() - 24 * DAY).toISOString().slice(0, 10),
+      endsOn: new Date(Date.now() - DAY).toISOString().slice(0, 10),
+    });
+    expect(await dispatch(who)).toEqual([{ message: "ready", count: expect.any(Number) }]);
+  });
+
   it("counts the week from opting in until the learner has opened Lymi", async () => {
     const who = await seed(3, []);
     expect(await dispatch(who)).toHaveLength(1);

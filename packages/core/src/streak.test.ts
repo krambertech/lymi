@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  currentBreak,
   daySatisfied,
   daysReviewed,
   keepsRun,
@@ -150,6 +151,50 @@ describe("summariseStreak", () => {
     });
   });
 
+  it("keeps the run through a break without growing it", () => {
+    const days = met("2026-09-01", "2026-09-05");
+    const away = [{ start: "2026-09-06", end: "2026-09-25" }];
+
+    expect(summariseStreak(days, "2026-09-26", away)).toMatchObject({
+      current: 5,
+      longest: 5,
+      restDays: [],
+    });
+    expect(summariseStreak(days, "2026-09-26").current).toBe(0);
+  });
+
+  it("grows the run on a day inside a break that met its goal", () => {
+    const days = [...met("2026-09-01", "2026-09-03"), day("2026-09-06", "met")];
+    const away = [{ start: "2026-09-04", end: "2026-09-10" }];
+
+    expect(summariseStreak(days, "2026-09-11", away).current).toBe(4);
+  });
+
+  it("leaves the weekly rest day free across a break", () => {
+    const days = met("2026-09-01", "2026-09-20", {
+      "2026-09-05": null,
+      "2026-09-06": null,
+      "2026-09-07": null,
+      "2026-09-09": short("2026-09-09", 4),
+    });
+    const away = [{ start: "2026-09-05", end: "2026-09-07" }];
+
+    expect(summariseStreak(days, "2026-09-21", away)).toMatchObject({
+      current: 16,
+      restDays: ["2026-09-09"],
+    });
+  });
+
+  it("ends the run on the second short day after a break, as without one", () => {
+    const days = met("2026-09-01", "2026-09-04");
+    const away = [{ start: "2026-09-05", end: "2026-09-06" }];
+
+    expect(summariseStreak(days, "2026-09-09", away)).toMatchObject({
+      current: 0,
+      restDays: ["2026-09-07"],
+    });
+  });
+
   it("bridges days from before goals the same way", () => {
     const legacy = (date: string): StreakDay => ({
       date,
@@ -207,6 +252,20 @@ describe("the day rule", () => {
     ]);
   });
 
+  it("draws the run across a break's days, and nothing for a break with no run behind it", () => {
+    const days = [day("2026-03-01", "goal_met", true), day("2026-03-02", "goal_met", true)];
+    const away = [{ start: "2026-03-03", end: "2026-03-10" }];
+    const today = { date: "2026-03-05", outcome: "open" as const };
+
+    expect([...runDates(days, [], today, away)]).toEqual([
+      "2026-03-04",
+      "2026-03-03",
+      "2026-03-02",
+      "2026-03-01",
+    ]);
+    expect([...runDates([], [], today, away)]).toEqual([]);
+  });
+
   it("starts from today once today counts, across a month's end", () => {
     const days = [day("2026-02-28", "goal_met", true), day("2026-03-01", "exhausted", true)];
     expect([...runDates(days, [], { date: "2026-03-01", outcome: "exhausted" })]).toEqual([
@@ -255,5 +314,17 @@ describe("nextOutcome", () => {
     expect(
       nextOutcome(day({ outcome: "goal_met", attempts: 0, zeroDueConfirmed: true }), "undo"),
     ).toBe("nothing_due");
+  });
+});
+
+describe("currentBreak", () => {
+  const past = { start: "2026-08-01", end: "2026-08-10" };
+  const next = { start: "2026-09-20", end: "2026-09-25" };
+
+  it("finds the break still to come or running, never a past one", () => {
+    expect(currentBreak([past, next], "2026-09-01")).toEqual(next);
+    expect(currentBreak([past, next], "2026-09-25")).toEqual(next);
+    expect(currentBreak([past, next], "2026-09-26")).toBeNull();
+    expect(currentBreak(undefined, "2026-09-01")).toBeNull();
   });
 });

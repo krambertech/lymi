@@ -1,6 +1,6 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { keepsRun, type ReviewDayOutcome } from "@lymi/core";
+import { type Break, keepsRun, MAX_BREAK_DAYS, type ReviewDayOutcome } from "@lymi/core";
 import { clsx } from "clsx";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { CSSProperties } from "react";
@@ -44,7 +44,19 @@ interface Props {
   run?: Set<string> | undefined;
   /** Past days that fell short but kept the run. */
   rest?: Set<string> | undefined;
+  breaks?: readonly Break[] | undefined;
+  picking?: Picking | undefined;
 }
+
+export interface Picking {
+  start: string | null;
+  end: string | null;
+  onPick: (date: string) => void;
+}
+
+const KEY_LINE = "flex items-center gap-3 ps-[calc(100%/14-1rem)] pt-1 text-sm text-ink-secondary";
+
+const PICK_MONTHS_AHEAD = 12;
 
 /**
  * A month of days, Monday first. A day that counted toward a streak is ringed in amber, and a
@@ -53,7 +65,17 @@ interface Props {
  * rest day carries it too, lighter and between dashed edges, and an end with nothing beside it
  * rounds off in a dashed cap.
  */
-export function StreakCalendar({ days, today, month, onMonth, firstMonth, run, rest }: Props) {
+export function StreakCalendar({
+  days,
+  today,
+  month,
+  onMonth,
+  firstMonth,
+  run,
+  rest,
+  breaks = [],
+  picking,
+}: Props) {
   const { t, i18n } = useLingui();
   const utc = { timeZone: "UTC" } as const;
   const first = `${month}-01`;
@@ -78,13 +100,23 @@ export function StreakCalendar({ days, today, month, onMonth, firstMonth, run, r
   const title = i18n.date(asDate(first), { month: "long", year: "numeric", ...utc });
   const dayLabel = new Intl.DateTimeFormat(i18n.locale, { day: "numeric", month: "long", ...utc });
   const thisMonth = today.slice(0, 7);
-  const atStart = month <= firstMonth;
-  const atEnd = month >= thisMonth;
-  const keeps = (date: string | null | undefined) => {
-    if (date && rest?.has(date)) return true;
-    return !!date && keepsRun(days.get(date));
-  };
+  const lastBreakMonth = breaks.reduce(
+    (m, b) => (b.end.slice(0, 7) > m ? b.end.slice(0, 7) : m),
+    thisMonth,
+  );
+  const lastMonth = picking ? addMonths(thisMonth, PICK_MONTHS_AHEAD) : lastBreakMonth;
+  const atStart = month <= (picking ? thisMonth : firstMonth);
+  const atEnd = month >= lastMonth;
+  const inBreak = (date: string | null | undefined) =>
+    !!date && breaks.some((b) => date >= b.start && date <= b.end);
+  const quiet = (date: string | null | undefined) =>
+    !!date && (!!rest?.has(date) || (inBreak(date) && !days.get(date)?.satisfied));
+  const keeps = (date: string | null | undefined) =>
+    !!date && (quiet(date) || keepsRun(days.get(date)));
   const restInMonth = !!rest && [...rest].some((d) => d.startsWith(month));
+  const breakInMonth = breaks.some((b) => b.start <= `${month}-31` && b.end >= `${month}-01`);
+  const latest =
+    picking?.start && !picking.end ? addDays(picking.start, MAX_BREAK_DAYS - 1) : undefined;
   const runOrder = run ? [...run].sort() : [];
 
   return (
@@ -141,11 +173,14 @@ export function StreakCalendar({ days, today, month, onMonth, firstMonth, run, r
                 const kept = keeps(date);
                 const isToday = date === today;
                 const future = date > today;
-                const resting = !!rest?.has(date);
+                const away = inBreak(date);
+                const resting = quiet(date);
                 const joinsBefore = kept && keeps(week[i - 1]?.date);
                 const joinsAfter = kept && keeps(week[i + 1]?.date);
-                const restBefore = joinsBefore && !!rest?.has(week[i - 1]?.date ?? "");
-                const restAfter = joinsAfter && !!rest?.has(week[i + 1]?.date ?? "");
+                const restBefore = joinsBefore && quiet(week[i - 1]?.date);
+                const restAfter = joinsAfter && quiet(week[i + 1]?.date);
+                const ends = !!picking && (date === picking.start || date === picking.end);
+                const pickable = !!picking && date >= today && (!latest || date <= latest);
                 const drawAt = run?.has(date) ? runOrder.indexOf(date) : -1;
                 const delay =
                   drawAt >= 0
@@ -154,35 +189,42 @@ export function StreakCalendar({ days, today, month, onMonth, firstMonth, run, r
                 const day = dayLabel.format(asDate(date));
                 const reviews = plural(count, { one: "# review", other: "# reviews" });
                 // Each way a day can end has its own sentence: only one of them met a goal.
-                const label = future
-                  ? t`${day}: not yet`
-                  : resting
-                    ? count === 0
-                      ? t`${day}: rest day`
-                      : t`${day}: rest day, ${reviews}`
-                    : entry?.outcome === "nothing_due"
-                      ? isToday
-                        ? t`Today, ${day}: nothing due`
-                        : t`${day}: nothing due`
+                const label =
+                  away && !on
+                    ? isToday
+                      ? t`Today, ${day}: on a break`
                       : count === 0
-                        ? isToday
-                          ? t`Today, ${day}: no reviews yet`
-                          : t`${day}: no reviews`
-                        : entry?.outcome === "goal_met"
+                        ? t`${day}: on a break`
+                        : t`${day}: on a break, ${reviews}`
+                    : future
+                      ? t`${day}: not yet`
+                      : resting
+                        ? count === 0
+                          ? t`${day}: rest day`
+                          : t`${day}: rest day, ${reviews}`
+                        : entry?.outcome === "nothing_due"
                           ? isToday
-                            ? t`Today, ${day}: goal reached, ${reviews}`
-                            : t`${day}: goal reached, ${reviews}`
-                          : entry?.outcome === "exhausted"
+                            ? t`Today, ${day}: nothing due`
+                            : t`${day}: nothing due`
+                          : count === 0
                             ? isToday
-                              ? t`Today, ${day}: all due cards reviewed, ${reviews}`
-                              : t`${day}: all due cards reviewed, ${reviews}`
-                            : isToday
-                              ? t`Today, ${day}: ${reviews}`
-                              : on
-                                ? t`${day}: ${reviews}`
-                                : t`${day}: ${reviews}, goal missed`;
-                return (
-                  <td key={key} className="relative h-10 p-0 text-center">
+                              ? t`Today, ${day}: no reviews yet`
+                              : t`${day}: no reviews`
+                            : entry?.outcome === "goal_met"
+                              ? isToday
+                                ? t`Today, ${day}: goal reached, ${reviews}`
+                                : t`${day}: goal reached, ${reviews}`
+                              : entry?.outcome === "exhausted"
+                                ? isToday
+                                  ? t`Today, ${day}: all due cards reviewed, ${reviews}`
+                                  : t`${day}: all due cards reviewed, ${reviews}`
+                                : isToday
+                                  ? t`Today, ${day}: ${reviews}`
+                                  : on
+                                    ? t`${day}: ${reviews}`
+                                    : t`${day}: ${reviews}, goal missed`;
+                const marks = (
+                  <>
                     {resting ? (
                       // Ends with no kept day beside them, such as yesterday before an open today, round off.
                       <i
@@ -238,6 +280,12 @@ export function StreakCalendar({ days, today, month, onMonth, firstMonth, run, r
                         style={delay}
                       />
                     )}
+                    {ends && (
+                      <i
+                        aria-hidden="true"
+                        className="absolute top-1/2 left-1/2 block size-8 -translate-1/2 rounded-full bg-plate shadow-[inset_0_0_0_2px_var(--amber)]"
+                      />
+                    )}
                     {isToday && !on && (
                       <i
                         aria-hidden="true"
@@ -245,8 +293,8 @@ export function StreakCalendar({ days, today, month, onMonth, firstMonth, run, r
                       />
                     )}
                     {/* Dashed is this system's mark for "not here yet", so a day still to come cannot
-                        be read as a day that was missed, in any palette or in none. */}
-                    {future && (
+                          be read as a day that was missed, in any palette or in none. */}
+                    {future && !away && (
                       <i
                         aria-hidden="true"
                         className="absolute top-1/2 left-1/2 block size-8 -translate-1/2 rounded-full border border-dashed border-edge-strong"
@@ -258,11 +306,32 @@ export function StreakCalendar({ days, today, month, onMonth, firstMonth, run, r
                         "relative text-sm tabular-nums",
                         on ? "font-medium text-ink" : "text-ink-muted",
                         isToday && "font-semibold",
+                        picking && !pickable && "opacity-40",
                       )}
                     >
                       {asDate(date).getUTCDate()}
                     </span>
-                    <span className="sr-only">{label}</span>
+                  </>
+                );
+                return (
+                  <td key={key} className="relative h-10 p-0 text-center">
+                    {picking ? (
+                      <button
+                        type="button"
+                        aria-label={label}
+                        aria-pressed={ends}
+                        aria-disabled={!pickable || undefined}
+                        onClick={() => pickable && picking.onPick(date)}
+                        className="relative grid h-10 w-full place-items-center rounded-full outline-offset-[-2px]"
+                      >
+                        {marks}
+                      </button>
+                    ) : (
+                      <>
+                        {marks}
+                        <span className="sr-only">{label}</span>
+                      </>
+                    )}
                   </td>
                 );
               })}
@@ -270,8 +339,20 @@ export function StreakCalendar({ days, today, month, onMonth, firstMonth, run, r
           ))}
         </tbody>
       </table>
-      {restInMonth && (
-        <p className="flex items-center gap-3 pt-1 text-sm text-ink-secondary">
+      {!picking && restInMonth && breakInMonth && (
+        <p className={KEY_LINE}>
+          <RestGlyph />
+          <Trans>A rest day or a break keeps your streak going.</Trans>
+        </p>
+      )}
+      {!picking && breakInMonth && !restInMonth && (
+        <p className={KEY_LINE}>
+          <RestGlyph />
+          <Trans>A break keeps your streak while you’re away.</Trans>
+        </p>
+      )}
+      {!picking && restInMonth && !breakInMonth && (
+        <p className={KEY_LINE}>
           <RestGlyph />
           <Trans>A rest day keeps the streak through one missed day a week.</Trans>
         </p>

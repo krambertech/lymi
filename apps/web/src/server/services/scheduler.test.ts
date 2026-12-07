@@ -271,7 +271,8 @@ describe("a failed fit", () => {
       .where(eq(schema.learnerSchedulers.userId, who.userId));
     expect(row).toMatchObject({ fittedReviews: 0, retryAtReviews: 160 });
     const tomorrow = new Date(NOW.getTime() + DAY);
-    expect(dueTrigger({ ...row!, reviews: 90 }, tomorrow)).toBeNull();
+    expect(dueTrigger({ ...row!, reviews: 159 }, tomorrow)).toBeNull();
+    expect(dueTrigger({ ...row!, reviews: 160 }, tomorrow)).toBe("doubled");
   });
 });
 

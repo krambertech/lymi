@@ -12,6 +12,7 @@ import {
   translationStale,
 } from "@lymi/core";
 import { and, eq } from "@lymi/core/db";
+import { default_w } from "ts-fsrs";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { type Db, schema } from "../db";
 import { anki } from "../imports/anki";
@@ -49,6 +50,7 @@ import {
 } from "./imports";
 import { join } from "./members";
 import { gradeCard } from "./review";
+import { fitInputs, recordFit } from "./scheduler";
 import { learner, type TestBindings, testDb } from "./test-db";
 import { batchRacedBy, gate, racedBy } from "./test-race";
 
@@ -394,6 +396,33 @@ const shared = () => {
   library$ ??= buildShared();
   return library$;
 };
+
+describe("exporting tuned weights", () => {
+  it("carries them into the importing account as weights to score, not to use", async () => {
+    const owner = await fresh("Tuned");
+    const deck = await createDeck(owner, { name: "Tuned", reviewModes: [both[0]!] });
+    const [added] = await addCards(owner, [{ deckId: deck.id, term: "il cane", meaning: "dog" }]);
+    if (added?.status !== "added") throw new Error("card not added");
+    await gradeCard(owner, { cardId: added.card.id, mode: both[0]!, rating: 3 });
+    const weights = [...default_w].map((w) => Math.round(w * 10_000) / 10_000);
+    weights[0] = 0.15;
+    await recordFit(
+      owner.db,
+      owner.userId,
+      { outcome: "adopted", reviews: 900, change: -0.01, weights },
+      new Date(),
+    );
+    const { bytes } = await runExport(owner, { format: "lymi" });
+
+    const copy = await fresh("Copy");
+    await runImport(copy, "tuned.zip", bytes);
+    expect(await fitInputs(copy.db, copy.userId)).toEqual({
+      tuned: true,
+      current: null,
+      candidates: [weights],
+    });
+  });
+});
 
 describe("exporting the library as a Lymi zip", () => {
   it("imports into an empty account with every deck, card, tag, picture, mode, due date and review", async () => {

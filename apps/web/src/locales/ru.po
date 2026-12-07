@@ -908,6 +908,9 @@ msgstr "{total, plural, one {Снята отметка «важная» с {save
 msgid "{total, plural, one {Tags for # card} other {Tags for # cards}}"
 msgstr "{total, plural, one {Теги для # карточки} few {Теги для # карточек} many {Теги для # карточек} other {Теги для # карточки}}"
 
+msgid "{waiting, plural, one {Starts after about # more review.} other {Starts after about # more reviews.}}"
+msgstr "{waiting, plural, one {Начнётся примерно ещё через # повторение.} few {Начнётся примерно ещё через # повторения.} many {Начнётся примерно ещё через # повторений.} other {Начнётся примерно ещё через # повторения.}}"
+
 msgid "{weekday, select, sun {See you on Sunday} mon {See you on Monday} tue {See you on Tuesday} wed {See you on Wednesday} thu {See you on Thursday} fri {See you on Friday} sat {See you on Saturday} other {See you soon}}"
 msgstr "{weekday, select, sun {До встречи в воскресенье} mon {До встречи в понедельник} tue {До встречи во вторник} wed {До встречи в среду} thu {До встречи в четверг} fri {До встречи в пятницу} sat {До встречи в субботу} other {До скорой встречи}}"
 
@@ -1053,6 +1056,9 @@ msgstr "Действия"
 
 msgid "Activity"
 msgstr "Активность"
+
+msgid "Adapt to my memory"
+msgstr "Подстраиваться под мою память"
 
 msgid "Adaptive pronunciation"
 msgstr "Адаптивное произношение"
@@ -4074,6 +4080,9 @@ msgstr "Сейчас в «{elsewhere}»"
 msgid "Off for mobile and web. Existing card text and saved audio stay."
 msgstr "Выключено в мобильном приложении и веб-версии. Текст карточек и сохранённое аудио остаются."
 
+msgid "Off. Cards use the standard timing."
+msgstr "Отключено. Карточки идут по стандартному расписанию."
+
 msgid "Off. We don’t see how you move through Lymi."
 msgstr "Выключено. Мы не видим, как ты пользуешься Lymi."
 
@@ -5734,6 +5743,9 @@ msgstr "Время"
 
 msgid "Time each day"
 msgstr "Время каждый день"
+
+msgid "Times each card to how fast you forget."
+msgstr "Подбирает время каждой карточки под то, как быстро ты забываешь."
 
 #. placeholder {0}: field("Update last card")
 msgid "To add them to the word you just looked up, set asbplayer’s mining button to {0}."

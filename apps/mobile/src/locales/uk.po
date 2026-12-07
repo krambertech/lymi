@@ -7,6 +7,7 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: uk\n"
 
+#. placeholder {0}: isolate(title)
 #. placeholder {0}: refusal.title
 msgid "“{0}” doesn’t publish a transcript, so Smart add can’t read it. Try another episode."
 msgstr "«{0}» не публікує транскрипт, тож Розумне додавання не може його прочитати. Спробуй інший епізод."
@@ -262,6 +263,7 @@ msgstr "{0, plural, one {# термін трапляється більше од
 msgid "{0, plural, one {# to goal} other {# to goal}}"
 msgstr "{0, plural, one {ще # до мети} few {ще # до мети} many {ще # до мети} other {ще # до мети}}"
 
+#. placeholder {0}: c.n
 #. placeholder {0}: ticked.size
 msgid "{0, plural, one {Add # card} other {Add # cards}}"
 msgstr "{0, plural, one {Додати # картку} few {Додати # картки} many {Додати # карток} other {Додати # картки}}"
@@ -315,6 +317,7 @@ msgstr "{0, plural, one {через # місяць} few {через # місяц
 msgid "{0, plural, one {In # month} other {In # months}}"
 msgstr "{0, plural, one {Через # місяць} few {Через # місяці} many {Через # місяців} other {Через # місяця}}"
 
+#. placeholder {0}: c.n
 #. placeholder {0}: longRead.words
 msgid "{0, plural, one {It’s about # word long, and one lesson covers up to 15,000.} other {It’s about # words long, and one lesson covers up to 15,000.}}"
 msgstr "{0, plural, one {У ній близько # слова, а один урок охоплює до 15 000.} few {У ній близько # слів, а один урок охоплює до 15 000.} many {У ній близько # слів, а один урок охоплює до 15 000.} other {У ній близько # слова, а один урок охоплює до 15 000.}}"
@@ -327,6 +330,7 @@ msgstr "{0, plural, one {Найбільше днів поспіль: #.} few {Н
 msgid "{0, plural, one {Marked # card important} other {Marked # cards important}}"
 msgstr "{0, plural, one {# картку позначено важливою} few {# картки позначено важливими} many {# карток позначено важливими} other {# картки позначено важливими}}"
 
+#. placeholder {0}: c.n
 #. placeholder {0}: longRead.reads
 msgid "{0, plural, one {Read as # lesson} other {Read as # lessons}}"
 msgstr "{0, plural, one {Прочитати як # урок} few {Прочитати як # уроки} many {Прочитати як # уроків} other {Прочитати як # уроку}}"
@@ -355,6 +359,7 @@ msgstr "{0, plural, one {Показати ще # старіший запис} fe
 msgid "{0, plural, one {Start section} other {Start # sections}}"
 msgstr "{0, plural, =1 {Почати розділ} one {Почати # розділ} few {Почати # розділи} many {Почати # розділів} other {Почати # розділу}}"
 
+#. placeholder {0}: c.n
 #. placeholder {0}: longRead.reads
 msgid "{0, plural, one {This article counts as # lesson} other {This article counts as # lessons}}"
 msgstr "{0, plural, one {Ця стаття рахується як # урок} few {Ця стаття рахується як # уроки} many {Ця стаття рахується як # уроків} other {Ця стаття рахується як # уроку}}"
@@ -371,6 +376,7 @@ msgstr "{0, plural, one {Оновити # картку} few {Оновити # к
 msgid "{0, plural, one {What language is this deck in?} other {What language are these decks in?}}"
 msgstr "{0, plural, one {Якою мовою ця колода?} few {Якою мовою ці колоди?} many {Якою мовою ці колоди?} other {Якою мовою ці колоди?}}"
 
+#. placeholder {0}: c.n
 #. placeholder {0}: longRead.left
 msgid "{0, plural, one {You have # lesson left today.} other {You have # lessons left today.}}"
 msgstr "{0, plural, one {На сьогодні в тебе лишився # урок.} few {На сьогодні в тебе лишилося # уроки.} many {На сьогодні в тебе лишилося # уроків.} other {На сьогодні в тебе лишилося # уроку.}}"
@@ -426,7 +432,9 @@ msgstr "{0} КБ"
 msgid "{0} MB"
 msgstr "{0} МБ"
 
+#. placeholder {0}: chosen.n
 #. placeholder {0}: ticked.size
+#. placeholder {1}: chosen.total
 #. placeholder {1}: fresh.length
 msgid "{0} of {1} chosen"
 msgstr "Обрано {0} з {1}"
@@ -1173,7 +1181,9 @@ msgstr "Адреса сервера AnkiConnect"
 msgid "Another draft"
 msgstr "Інша чернетка"
 
+#. placeholder {0}: isolate(term)
 #. placeholder {0}: isolate(term.formOf.term)
+#. placeholder {1}: isolate(deck)
 #. placeholder {1}: isolate(term.formOf.deckName)
 msgid "Another form of {0}, in {1}"
 msgstr "Інша форма {0}, у «{1}»"
@@ -1801,6 +1811,9 @@ msgstr "Базова лексика"
 msgid "Couldn’t add the card. Try again."
 msgstr "Не вдалося додати картку. Спробуй ще раз."
 
+msgid "Couldn’t add the cards. Try again."
+msgstr "Не вдалося додати картки. Спробуй ще раз."
+
 msgid "Couldn’t add the deck. Check your connection and try again."
 msgstr "Не вдалося додати колоду. Перевір з’єднання й повтори спробу."
 
@@ -1971,6 +1984,9 @@ msgstr "Не вдалося зв’язатися з Readwise. Спробуй щ
 
 msgid "Couldn’t reach the sign-in service. Check your connection and try again."
 msgstr "Не вдалося зв’язатися із сервісом входу. Перевір з’єднання й повтори спробу."
+
+msgid "Couldn’t read the article. Try again."
+msgstr "Не вдалося прочитати статтю. Спробуй ще раз."
 
 msgid "Couldn’t read the lesson. Try again."
 msgstr "Не вдалося прочитати урок. Спробуй ще раз."
@@ -2832,6 +2848,7 @@ msgstr "Імпорт із {source}"
 msgid "Importing your cards"
 msgstr "Імпортуємо твої картки"
 
+#. placeholder {0}: isolate(deck)
 #. placeholder {0}: isolate(term.existing?.deckName ?? "")
 msgid "In {0}"
 msgstr "У «{0}»"
@@ -3750,6 +3767,9 @@ msgstr "Відкрий Lymi й увійди, щоб додавати слова 
 msgid "Open Lymi and sign in to see what’s due."
 msgstr "Відкрий Lymi й увійди, щоб побачити, що повторювати."
 
+msgid "Open Lymi and turn on AI to read links here."
+msgstr "Відкрий Lymi й увімкни AI, щоб читати посилання тут."
+
 msgid "Open Noji’s email on this phone within 24 hours, save the file to Files, then choose it here."
 msgstr "Відкрий лист від Noji на цьому телефоні протягом 24 годин, збережи файл у Файли і вибери його тут."
 
@@ -4445,6 +4465,9 @@ msgstr "Сексуальний вміст"
 
 msgid "Share"
 msgstr "Поділитися"
+
+msgid "Share a link to a public web page. It starts with https://."
+msgstr "Поділися посиланням на відкриту вебсторінку. Воно починається з https://."
 
 msgid "Share deck"
 msgstr "Поділитися колодою"
@@ -5433,6 +5456,9 @@ msgstr "Ти досі в колоді."
 msgid "You’ve asked for several codes today. Try again tomorrow."
 msgstr "Сьогодні вже надіслано кілька кодів. Спробуй завтра."
 
+msgid "You’ve used today’s lessons."
+msgstr "На сьогодні всі уроки використано."
+
 msgid "Your apps need a connection"
 msgstr "Для застосунків потрібне з’єднання"
 
@@ -5496,6 +5522,13 @@ msgstr "Твої ненадіслані повторення й картки з�
 msgid "YouTube doesn’t let apps read its captions. Paste the video’s transcript instead."
 msgstr "YouTube не дозволяє застосункам читати субтитри. Встав транскрипт відео."
 
+msgid "YouTube doesn’t let apps read its captions. To learn from a video, paste its transcript into Smart add."
+msgstr "YouTube не дозволяє застосункам читати субтитри. Щоб вчитися з відео, встав його транскрипт у Розумне додавання."
+
 #. placeholder {0}: refusal.title
 msgid "YouTube doesn’t let apps read the captions of “{0}”. Paste its transcript instead."
 msgstr "YouTube не дозволяє застосункам читати субтитри відео «{0}». Встав його транскрипт."
+
+#. placeholder {0}: isolate(title)
+msgid "YouTube doesn’t let apps read the captions of “{0}”. To learn from it, paste its transcript into Smart add."
+msgstr "YouTube не дозволяє застосункам читати субтитри відео «{0}». Щоб вчитися з нього, встав його транскрипт у Розумне додавання."

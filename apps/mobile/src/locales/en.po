@@ -7,6 +7,7 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#. placeholder {0}: isolate(title)
 #. placeholder {0}: refusal.title
 msgid "“{0}” doesn’t publish a transcript, so Smart add can’t read it. Try another episode."
 msgstr "“{0}” doesn’t publish a transcript, so Smart add can’t read it. Try another episode."
@@ -262,6 +263,7 @@ msgstr "{0, plural, one {# term appears more than once. Every card is imported.}
 msgid "{0, plural, one {# to goal} other {# to goal}}"
 msgstr "{0, plural, one {# to goal} other {# to goal}}"
 
+#. placeholder {0}: c.n
 #. placeholder {0}: ticked.size
 msgid "{0, plural, one {Add # card} other {Add # cards}}"
 msgstr "{0, plural, one {Add # card} other {Add # cards}}"
@@ -315,6 +317,7 @@ msgstr "{0, plural, one {in # month} other {in # months}}"
 msgid "{0, plural, one {In # month} other {In # months}}"
 msgstr "{0, plural, one {In # month} other {In # months}}"
 
+#. placeholder {0}: c.n
 #. placeholder {0}: longRead.words
 msgid "{0, plural, one {It’s about # word long, and one lesson covers up to 15,000.} other {It’s about # words long, and one lesson covers up to 15,000.}}"
 msgstr "{0, plural, one {It’s about # word long, and one lesson covers up to 15,000.} other {It’s about # words long, and one lesson covers up to 15,000.}}"
@@ -327,6 +330,7 @@ msgstr "{0, plural, one {Longest stretch: # day in a row.} other {Longest stretc
 msgid "{0, plural, one {Marked # card important} other {Marked # cards important}}"
 msgstr "{0, plural, one {Marked # card important} other {Marked # cards important}}"
 
+#. placeholder {0}: c.n
 #. placeholder {0}: longRead.reads
 msgid "{0, plural, one {Read as # lesson} other {Read as # lessons}}"
 msgstr "{0, plural, one {Read as # lesson} other {Read as # lessons}}"
@@ -355,6 +359,7 @@ msgstr "{0, plural, one {Show # older entry} other {Show # older entries}}"
 msgid "{0, plural, one {Start section} other {Start # sections}}"
 msgstr "{0, plural, one {Start section} other {Start # sections}}"
 
+#. placeholder {0}: c.n
 #. placeholder {0}: longRead.reads
 msgid "{0, plural, one {This article counts as # lesson} other {This article counts as # lessons}}"
 msgstr "{0, plural, one {This article counts as # lesson} other {This article counts as # lessons}}"
@@ -371,6 +376,7 @@ msgstr "{0, plural, one {Update # card} other {Update # cards}}"
 msgid "{0, plural, one {What language is this deck in?} other {What language are these decks in?}}"
 msgstr "{0, plural, one {What language is this deck in?} other {What language are these decks in?}}"
 
+#. placeholder {0}: c.n
 #. placeholder {0}: longRead.left
 msgid "{0, plural, one {You have # lesson left today.} other {You have # lessons left today.}}"
 msgstr "{0, plural, one {You have # lesson left today.} other {You have # lessons left today.}}"
@@ -426,7 +432,9 @@ msgstr "{0} KB"
 msgid "{0} MB"
 msgstr "{0} MB"
 
+#. placeholder {0}: chosen.n
 #. placeholder {0}: ticked.size
+#. placeholder {1}: chosen.total
 #. placeholder {1}: fresh.length
 msgid "{0} of {1} chosen"
 msgstr "{0} of {1} chosen"
@@ -1173,7 +1181,9 @@ msgstr "AnkiConnect server address"
 msgid "Another draft"
 msgstr "Another draft"
 
+#. placeholder {0}: isolate(term)
 #. placeholder {0}: isolate(term.formOf.term)
+#. placeholder {1}: isolate(deck)
 #. placeholder {1}: isolate(term.formOf.deckName)
 msgid "Another form of {0}, in {1}"
 msgstr "Another form of {0}, in {1}"
@@ -1801,6 +1811,9 @@ msgstr "Core vocabulary"
 msgid "Couldn’t add the card. Try again."
 msgstr "Couldn’t add the card. Try again."
 
+msgid "Couldn’t add the cards. Try again."
+msgstr "Couldn’t add the cards. Try again."
+
 msgid "Couldn’t add the deck. Check your connection and try again."
 msgstr "Couldn’t add the deck. Check your connection and try again."
 
@@ -1971,6 +1984,9 @@ msgstr "Couldn’t reach Readwise. Try again in a minute."
 
 msgid "Couldn’t reach the sign-in service. Check your connection and try again."
 msgstr "Couldn’t reach the sign-in service. Check your connection and try again."
+
+msgid "Couldn’t read the article. Try again."
+msgstr "Couldn’t read the article. Try again."
 
 msgid "Couldn’t read the lesson. Try again."
 msgstr "Couldn’t read the lesson. Try again."
@@ -2832,6 +2848,7 @@ msgstr "Importing from {source}"
 msgid "Importing your cards"
 msgstr "Importing your cards"
 
+#. placeholder {0}: isolate(deck)
 #. placeholder {0}: isolate(term.existing?.deckName ?? "")
 msgid "In {0}"
 msgstr "In {0}"
@@ -3750,6 +3767,9 @@ msgstr "Open Lymi and sign in to add words from other apps."
 msgid "Open Lymi and sign in to see what’s due."
 msgstr "Open Lymi and sign in to see what’s due."
 
+msgid "Open Lymi and turn on AI to read links here."
+msgstr "Open Lymi and turn on AI to read links here."
+
 msgid "Open Noji’s email on this phone within 24 hours, save the file to Files, then choose it here."
 msgstr "Open Noji’s email on this phone within 24 hours, save the file to Files, then choose it here."
 
@@ -4445,6 +4465,9 @@ msgstr "Sexual content"
 
 msgid "Share"
 msgstr "Share"
+
+msgid "Share a link to a public web page. It starts with https://."
+msgstr "Share a link to a public web page. It starts with https://."
 
 msgid "Share deck"
 msgstr "Share deck"
@@ -5433,6 +5456,9 @@ msgstr "You’re still in the deck."
 msgid "You’ve asked for several codes today. Try again tomorrow."
 msgstr "You’ve asked for several codes today. Try again tomorrow."
 
+msgid "You’ve used today’s lessons."
+msgstr "You’ve used today’s lessons."
+
 msgid "Your apps need a connection"
 msgstr "Your apps need a connection"
 
@@ -5496,6 +5522,13 @@ msgstr "Your unsent reviews and cards are saved on this phone. They send after t
 msgid "YouTube doesn’t let apps read its captions. Paste the video’s transcript instead."
 msgstr "YouTube doesn’t let apps read its captions. Paste the video’s transcript instead."
 
+msgid "YouTube doesn’t let apps read its captions. To learn from a video, paste its transcript into Smart add."
+msgstr "YouTube doesn’t let apps read its captions. To learn from a video, paste its transcript into Smart add."
+
 #. placeholder {0}: refusal.title
 msgid "YouTube doesn’t let apps read the captions of “{0}”. Paste its transcript instead."
 msgstr "YouTube doesn’t let apps read the captions of “{0}”. Paste its transcript instead."
+
+#. placeholder {0}: isolate(title)
+msgid "YouTube doesn’t let apps read the captions of “{0}”. To learn from it, paste its transcript into Smart add."
+msgstr "YouTube doesn’t let apps read the captions of “{0}”. To learn from it, paste its transcript into Smart add."

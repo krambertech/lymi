@@ -17,7 +17,11 @@ struct ShareState: Decodable {
   let decks: [ShareDeck]
   let deckId: String?
   let enrich: Bool
+  /// Missing from a state an older app wrote, which predates reading links here.
+  let ai: Bool?
+  let locale: String?
   let strings: [String: String]
+  let plurals: [String: [String: String]]?
 
   static func read() -> ShareState? {
     let query: [String: Any] = [
@@ -40,8 +44,15 @@ struct ShareState: Decodable {
 /// The sheet's text, formatted by the app in the learner's language; English until it has run.
 struct Strings {
   private let table: [String: String]
+  private let plurals: [String: [String: String]]
+  private let locale: String
 
-  init(_ table: [String: String]?) { self.table = table ?? [:] }
+  init(_ table: [String: String]?, plurals: [String: [String: String]]? = nil, locale: String? = nil)
+  {
+    self.table = table ?? [:]
+    self.plurals = plurals ?? [:]
+    self.locale = locale ?? "en"
+  }
 
   private static let english = [
     "close": "Close",
@@ -64,12 +75,100 @@ struct Strings {
     "unreachable": "Lymi can’t be reached. Check your connection and try again.",
     "update": "Update Lymi to add words from other apps.",
     "failed": "Couldn’t add the card. Try again.",
+    "readingArticle": "Reading the article",
+    "choosing": "Choosing the terms worth a card",
+    "checking": "Checking your decks for duplicates",
+    "chosen": "{n} of {total} chosen",
+    "selectAll": "Select all",
+    "clearAll": "Clear all",
+    "nothingNew": "Nothing new in this article",
+    "nothingNewBody": "Every term worth a card is already in your decks.",
+    "existingHeading": "Already in your decks",
+    "existingDeck": "In {deck}",
+    "formOf": "Another form of {term}, in {deck}",
+    "anotherCard": "May belong on another card",
+    "youtubeTitled":
+      "YouTube doesn’t let apps read the captions of “{title}”. To learn from it, paste its transcript into Smart add.",
+    "youtube":
+      "YouTube doesn’t let apps read its captions. To learn from a video, paste its transcript into Smart add.",
+    "drm": "{service} doesn’t let apps read what it plays. Paste the text instead.",
+    "drmService": "This service",
+    "noTranscriptTitled":
+      "“{title}” doesn’t publish a transcript, so Smart add can’t read it. Try another episode.",
+    "noTranscript":
+      "This episode doesn’t publish a transcript, so Smart add can’t read it. Try another episode.",
+    "siteRefused": "This site doesn’t allow apps to read it. Paste the text instead.",
+    "linkInvalid": "Share a link to a public web page. It starts with https://.",
+    "unreadable": "Smart add couldn’t read this page. Paste its text instead.",
+    "tooLong": "This article is too long for Smart add. Paste the part you want to learn from.",
+    "readFailed": "Couldn’t read the article. Try again.",
+    "addCardsFailed": "Couldn’t add the cards. Try again.",
+    "aiNeeded": "Open Lymi and turn on AI to read links here.",
+    "limitUsed": "You’ve used today’s lessons.",
+    "noneAdded": "Those terms are already in your decks",
+  ]
+
+  private static let englishPlurals = [
+    "addCards": ["one": "Add {n} card", "other": "Add {n} cards"],
+    "added": ["one": "Added {n} card to {deck}", "other": "Added {n} cards to {deck}"],
+    "found": ["one": "term found", "other": "terms found"],
+    "longReads": [
+      "one": "This article counts as {n} lesson", "other": "This article counts as {n} lessons",
+    ],
+    "longWords": [
+      "one": "It’s about {n} word long, and one lesson covers up to 15,000.",
+      "other": "It’s about {n} words long, and one lesson covers up to 15,000.",
+    ],
+    "longLeft": [
+      "one": "You have {n} lesson left today.", "other": "You have {n} lessons left today.",
+    ],
+    "readAs": ["one": "Read as {n} lesson", "other": "Read as {n} lessons"],
+    "limit": [
+      "one": "You’ve used today’s {n} lesson", "other": "You’ve used today’s {n} lessons",
+    ],
+    "limitMinutes": [
+      "one": "You can add more lessons in {n} minute.",
+      "other": "You can add more lessons in {n} minutes.",
+    ],
+    "limitHours": [
+      "one": "You can add more lessons in {n} hour.",
+      "other": "You can add more lessons in {n} hours.",
+    ],
   ]
 
   subscript(_ key: String, term term: String = "", deck deck: String = "") -> String {
-    (table[key] ?? Self.english[key] ?? key)
-      .replacingOccurrences(of: "{term}", with: term)
-      .replacingOccurrences(of: "{deck}", with: deck)
+    text(key, ["term": term, "deck": deck])
+  }
+
+  func text(_ key: String, _ values: [String: String] = [:]) -> String {
+    fill(table[key] ?? Self.english[key] ?? key, values)
+  }
+
+  /// The form for `n` in the learner's language, with `{n}` as the app's Smart add writes counts.
+  func count(_ key: String, _ n: Int, _ values: [String: String] = [:]) -> String {
+    let own = plurals[key]
+    let forms = own ?? Self.englishPlurals[key] ?? [:]
+    let category = Self.category(n, language: own == nil ? "en" : locale)
+    let form = forms[category] ?? forms["other"] ?? forms.values.first ?? key
+    return fill(
+      form, values.merging(["n": n.formatted(.number.locale(Locale(identifier: locale)))]) { a, _ in a })
+  }
+
+  /// CLDR's categories for whole numbers in the app's languages: English, Ukrainian and Russian.
+  static func category(_ n: Int, language: String) -> String {
+    switch language.prefix(2) {
+    case "uk", "ru":
+      let (tens, hundreds) = (n % 10, n % 100)
+      if tens == 1 && hundreds != 11 { return "one" }
+      if (2...4).contains(tens) && !(12...14).contains(hundreds) { return "few" }
+      return "many"
+    default:
+      return n == 1 ? "one" : "other"
+    }
+  }
+
+  private func fill(_ text: String, _ values: [String: String]) -> String {
+    values.reduce(text) { $0.replacingOccurrences(of: "{\($1.key)}", with: $1.value) }
   }
 }
 
@@ -91,18 +190,28 @@ enum ShareError: Error {
   case signedOut, update, unreachable, failed
 }
 
-/// The two calls the sheet makes, as the phone app makes them, with the app's session.
+/// The calls the sheet makes, as the phone app makes them, with the app's session.
 struct LymiAPI {
   let state: ShareState
 
-  private func post(_ path: String, _ body: [String: Any]) async throws -> [String: Any] {
-    guard let url = URL(string: state.apiUrl + path), let headers = state.headers else {
+  /// A request with the app's session; `entry=share` tells the Worker's events this came from the
+  /// share sheet, not the app.
+  func request(_ path: String, method: String = "POST", timeout: TimeInterval = 20) throws
+    -> URLRequest
+  {
+    guard let url = URL(string: state.apiUrl + path), var headers = state.headers else {
       throw ShareError.signedOut
     }
-    var request = URLRequest(url: url, timeoutInterval: 20)
-    request.httpMethod = "POST"
-    request.setValue("application/json", forHTTPHeaderField: "content-type")
+    headers["x-lymi-client"] = headers["x-lymi-client"].map { $0 + "; entry=share" }
+    var request = URLRequest(url: url, timeoutInterval: timeout)
+    request.httpMethod = method
     for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
+    return request
+  }
+
+  func post(_ path: String, _ body: [String: Any]) async throws -> [String: Any] {
+    var request = try request(path)
+    request.setValue("application/json", forHTTPHeaderField: "content-type")
     request.httpBody = try JSONSerialization.data(withJSONObject: body)
     let data: Data
     let response: URLResponse

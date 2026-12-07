@@ -1,6 +1,7 @@
 import { lightLevel, lightReference } from "@lymi/design";
 import { clsx } from "clsx";
-import { X } from "lucide-react";
+import { Luggage, Plane, TreePalm, X } from "lucide-react";
+import { createContext, useContext } from "react";
 import { IconButton } from "../components/button";
 import { LIGHT_FILL } from "../components/seven-lights";
 import { addDays, RestGlyph } from "../components/streak-calendar";
@@ -8,6 +9,23 @@ import { inAway, type Look, type Scenario } from "./break-scenario";
 
 export const RUN_FILL = "bg-[color-mix(in_oklab,var(--amber)_16%,var(--plate))]";
 export const REST_FILL = "bg-[color-mix(in_oklab,var(--amber)_7%,var(--plate))]";
+export type IconChoice = "palm" | "plane" | "luggage" | "none";
+
+export const BreakIconContext = createContext<IconChoice>("palm");
+
+const ICONS = { palm: TreePalm, plane: Plane, luggage: Luggage } as const;
+
+export function BreakIcon({ className }: { className?: string | undefined }) {
+  const choice = useContext(BreakIconContext);
+  if (choice === "none") return null;
+  const Icon = ICONS[choice];
+  return <Icon aria-hidden="true" className={clsx("shrink-0 text-amber-mark", className)} />;
+}
+
+export function useBreakIcon(): boolean {
+  return useContext(BreakIconContext) !== "none";
+}
+
 export const AWAY_FILL = "bg-[color-mix(in_oklab,var(--ink)_12%,transparent)]";
 
 export function AwayGlyph({ look }: { look: Look }) {
@@ -133,9 +151,10 @@ export function WelcomeBackBanner({
   current: number;
   onDismiss: () => void;
 }) {
+  const icon = useBreakIcon();
   return (
     <div className="enter-fade flex items-center gap-4 rounded-xl bg-plate-nested py-3.5 ps-5 pe-3 @3xl:ps-6">
-      <AwayGlyph look={look} />
+      {icon ? <BreakIcon className="size-6" /> : <AwayGlyph look={look} />}
       <div className="grid min-w-0 flex-1 gap-0.5">
         <p className="text-md font-medium text-ink">Welcome back</p>
         <p className="text-sm text-ink-secondary">

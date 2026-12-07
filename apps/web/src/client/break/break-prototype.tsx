@@ -8,7 +8,13 @@ import { Lantern } from "../components/lantern";
 import { RollingNumber } from "../components/rolling-number";
 import { addDays } from "../components/streak-calendar";
 import { BreakCalendar } from "./break-calendar";
-import { BreakLights, WelcomeBackBanner } from "./break-marks";
+import {
+  BreakIcon,
+  BreakIconContext,
+  BreakLights,
+  type IconChoice,
+  WelcomeBackBanner,
+} from "./break-marks";
 import {
   type Away,
   dayCount,
@@ -42,6 +48,13 @@ const LOOKS: { value: Look; name: string; detail: string }[] = [
   },
 ];
 
+const ICON_CHOICES: { value: IconChoice; name: string }[] = [
+  { value: "palm", name: "Palm" },
+  { value: "plane", name: "Plane" },
+  { value: "luggage", name: "Suitcase" },
+  { value: "none", name: "None" },
+];
+
 const SCENES: { value: Scene; name: string }[] = [
   { value: "pick", name: "Picking dates · 15 Dec" },
   { value: "planned", name: "Break planned · 15 Dec" },
@@ -57,56 +70,66 @@ interface Props {
 
 export function BreakPrototype({ look, scene, onChange }: Props) {
   const [theme, setTheme] = useState<"light" | "dark">("dark");
+  const [icon, setIcon] = useState<IconChoice>("palm");
   return (
-    <div data-theme={theme} className="min-h-dvh bg-canvas text-ink">
-      <div className="mx-auto grid max-w-[1240px] gap-6 px-4 py-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:px-8">
-        <aside className="grid content-start gap-5">
-          <div className="grid gap-1">
-            <h1 className="text-lg font-medium">Plan a break</h1>
-            <p className="text-sm text-ink-secondary">Prototype. Three looks, four moments.</p>
-          </div>
-          <Group label="Look">
-            {LOOKS.map((l) => (
-              <Choice
-                key={l.value}
-                on={look === l.value}
-                onClick={() => onChange({ look: l.value })}
-                detail={l.detail}
-              >
-                {l.name}
-              </Choice>
-            ))}
-          </Group>
-          <Group label="Moment">
-            {SCENES.map((s) => (
-              <Choice
-                key={s.value}
-                on={scene === s.value}
-                onClick={() => onChange({ scene: s.value })}
-              >
-                {s.name}
-              </Choice>
-            ))}
-          </Group>
-          <Group label="Theme">
-            <div className="flex gap-1">
-              {(["dark", "light"] as const).map((t) => (
-                <Button
-                  key={t}
-                  size="sm"
-                  variant={theme === t ? "secondary" : "ghost"}
-                  aria-pressed={theme === t}
-                  onClick={() => setTheme(t)}
-                >
-                  {t === "dark" ? "Night" : "Day"}
-                </Button>
-              ))}
+    <BreakIconContext.Provider value={icon}>
+      <div data-theme={theme} className="min-h-dvh bg-canvas text-ink">
+        <div className="mx-auto grid max-w-[1240px] gap-6 px-4 py-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:px-8">
+          <aside className="grid content-start gap-5">
+            <div className="grid gap-1">
+              <h1 className="text-lg font-medium">Plan a break</h1>
+              <p className="text-sm text-ink-secondary">Prototype. Three looks, four moments.</p>
             </div>
-          </Group>
-        </aside>
-        <Stage key={scene} look={look} scene={scene} />
+            <Group label="Look">
+              {LOOKS.map((l) => (
+                <Choice
+                  key={l.value}
+                  on={look === l.value}
+                  onClick={() => onChange({ look: l.value })}
+                  detail={l.detail}
+                >
+                  {l.name}
+                </Choice>
+              ))}
+            </Group>
+            <Group label="Moment">
+              {SCENES.map((s) => (
+                <Choice
+                  key={s.value}
+                  on={scene === s.value}
+                  onClick={() => onChange({ scene: s.value })}
+                >
+                  {s.name}
+                </Choice>
+              ))}
+            </Group>
+            <Group label="Break icon">
+              {ICON_CHOICES.map((c) => (
+                <Choice key={c.value} on={icon === c.value} onClick={() => setIcon(c.value)}>
+                  {c.name}
+                </Choice>
+              ))}
+            </Group>
+            <Group label="Theme">
+              <div className="flex gap-1">
+                {(["dark", "light"] as const).map((t) => (
+                  <Button
+                    key={t}
+                    size="sm"
+                    variant={theme === t ? "secondary" : "ghost"}
+                    aria-pressed={theme === t}
+                    onClick={() => setTheme(t)}
+                  >
+                    {t === "dark" ? "Night" : "Day"}
+                  </Button>
+                ))}
+              </div>
+            </Group>
+          </aside>
+          <Stage key={scene} look={look} scene={scene} />
+        </div>
       </div>
-    </div>
+    </BreakIconContext.Provider>
   );
 }
 
@@ -193,7 +216,10 @@ function DueCard({ scenario: s, scene }: { scenario: Scenario; scene: Scene }) {
         />
         {onBreak ? (
           <h2 className="grid gap-1.5">
-            <span className="text-2xl font-medium leading-tight">On a break</span>
+            <span className="flex items-center gap-2.5 text-2xl font-medium leading-tight">
+              <BreakIcon className="size-6" />
+              On a break
+            </span>
             <span className="text-md text-ink-secondary">
               Back on {shortDate(addDays(s.away?.end ?? s.today, 1))}. {s.due} cards are here if you
               want them.
@@ -254,7 +280,10 @@ function StreakCard({ scenario: s, look }: { scenario: Scenario; look: Look }) {
           <RollingNumber value={s.current} className="text-3xl font-medium leading-none" />
           <span className="text-md font-medium text-ink-secondary">days in a row</span>
         </span>
-        <span className="text-sm text-ink-secondary tabular-nums">{statusFor(s)}</span>
+        <span className="flex items-center gap-1.5 text-sm text-ink-secondary tabular-nums">
+          {s.away && s.today <= s.away.end && <BreakIcon className="size-4" />}
+          {statusFor(s)}
+        </span>
       </span>
       <BreakLights scenario={s} look={look} />
     </button>
@@ -396,6 +425,7 @@ function BreakRow({
   const newCardsStop = addDays(away.start, -NEW_CARDS_LEAD_DAYS);
   return (
     <div className="flex items-center gap-3 rounded-lg bg-plate-nested py-3 ps-4 pe-2">
+      <BreakIcon className="size-5" />
       <div className="grid min-w-0 flex-1 gap-0.5">
         <p className="text-base font-medium">Break, {range(away)}</p>
         <p className="text-sm text-ink-secondary">

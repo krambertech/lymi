@@ -224,13 +224,18 @@ export function BreakCalendar({ scenario, look, month, onMonth, shown, picking }
           ))}
         </tbody>
       </table>
-      {awayInMonth && shown && !picking && (
+      {look === "a" && awayInMonth && restInMonth && !picking && (
+        <p className="flex items-center gap-3 pt-1 text-sm text-ink-secondary">
+          <RestGlyph />A rest day or a break keeps your streak going.
+        </p>
+      )}
+      {awayInMonth && shown && !picking && !(look === "a" && restInMonth) && (
         <p className="flex items-center gap-3 pt-1 text-sm text-ink-secondary">
           <AwayGlyph look={look} />
           A break keeps your streak while you’re away.
         </p>
       )}
-      {restInMonth && !picking && (
+      {restInMonth && !picking && !(look === "a" && awayInMonth) && (
         <p className="flex items-center gap-3 pt-1 text-sm text-ink-secondary">
           <RestGlyph />A rest day keeps the streak through one missed day a week.
         </p>

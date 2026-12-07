@@ -44,7 +44,7 @@ What Lymi does today, by the learner's job. Each row names where it runs and the
 | Feature | What the learner gets | Where | Owner |
 | --- | --- | --- | --- |
 | Add a card | One card by hand, with duplicates skipped | Web (⌘K), phone (top bar, Shortcut, share sheet), Mac quick add, API, MCP | [Library, decks and cards](docs/design/library-decks-and-cards.md) |
-| Smart add | The AI extracts candidate cards from text, PDFs or photos; the learner chooses which to add | Web, phone | [Getting started](docs/design/onboarding.md), [implementation](docs/stack.md#ai-enrichment-plus-lazy-multilingual-speech) |
+| Smart add | The AI extracts candidate cards from text, PDFs, photos or an article's link; the learner chooses which to add | Web, phone (a link also from the share sheet) | [Getting started](docs/design/onboarding.md), [implementation](docs/stack.md#ai-enrichment-plus-lazy-multilingual-speech) |
 | Enrich | The AI fills a card's empty fields, in the deck's style, and marks what it wrote | Web, phone, API, MCP | [ADR 0033](docs/adr/0033-a-deck-decides-what-enrichment-fills.md), [ADR 0037](docs/adr/0037-a-deck-learns-its-style-from-the-owners-cards.md) |
 | Import | Decks and history from Anki, Mochi, Noji, Pleco, Quizlet or another Lymi account | Web, phone | [Imports and exports](docs/design/imports.md) |
 | Reading apps | Readwise highlights every hour, Yomitan lookups through AnkiConnect | Web, phone | [App pages](docs/design/app-pages.md) |

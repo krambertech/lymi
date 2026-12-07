@@ -11,8 +11,8 @@ export const UPDATE_REQUIRED = "update_required";
 export const PHONE_PLATFORMS = ["ios", "android"] as const;
 export type PhonePlatform = (typeof PHONE_PLATFORMS)[number];
 
-/** A request the phone makes without the app open: a Shortcut adding a card in the background. */
-export const PHONE_ENTRIES = ["shortcut"] as const;
+/** A request the phone makes without the app open: a Shortcut, or Share to Lymi in another app. */
+export const PHONE_ENTRIES = ["shortcut", "share"] as const;
 export type PhoneEntry = (typeof PHONE_ENTRIES)[number];
 
 /**

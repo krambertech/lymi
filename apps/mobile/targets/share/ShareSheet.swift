@@ -149,7 +149,7 @@ struct ShareSheet: View {
     VStack(spacing: 0) {
       header
       if let unavailable = model.unavailable {
-        notice(unavailable)
+        Notice(text: unavailable)
         Spacer()
       } else {
         ScrollView {
@@ -190,7 +190,12 @@ struct ShareSheet: View {
       }
     }
     .background(Color("sheet"))
-    .sheet(isPresented: $picking) { deckSheet }
+    .sheet(isPresented: $picking) {
+      DeckPicker(title: s["deck"], decks: model.decks, chosen: model.deckId) { deck in
+        model.choose(deck.id)
+        picking = false
+      }
+    }
     .sensoryFeedback(.success, trigger: addedTick)
     .task { await model.chooseByLanguage() }
     .onChange(of: model.term) {
@@ -229,7 +234,7 @@ struct ShareSheet: View {
       }
       Spacer(minLength: 0)
       if let deck = model.deck, model.unavailable == nil {
-        Button { picking = true } label: { deckPill(deck.name) }
+        Button { picking = true } label: { DeckPill(name: deck.name, glow: glow) }
           .buttonStyle(.plain)
           .accessibilityLabel(s["deck"])
           .accessibilityValue(deck.name)
@@ -249,24 +254,6 @@ struct ShareSheet: View {
     .padding(.horizontal, 16)
     .padding(.top, 20)
     .padding(.bottom, 8)
-  }
-
-  private func deckPill(_ name: String) -> some View {
-    HStack(spacing: 8) {
-      LucideIcon(icon: .deck, size: 18).foregroundStyle(Color(glow ? "amberText" : "text2"))
-      Text(name)
-        .font(.onest(17, .medium, relativeTo: .body))
-        .foregroundStyle(Color(glow ? "amberText" : "text"))
-        .lineLimit(1)
-      LucideIcon(icon: .down, size: 16).foregroundStyle(Color("muted"))
-    }
-    .padding(.horizontal, 16)
-    .frame(height: 44)
-    .glass(Capsule(), tint: glow ? Color("amberSoft") : nil)
-    .overlay {
-      Capsule().strokeBorder(Color("amber"), lineWidth: 1.5).opacity(glow ? 1 : 0)
-    }
-    .shadow(color: Color("amber").opacity(glow ? 0.35 : 0), radius: glow ? 12 : 0)
   }
 
   // MARK: Fields
@@ -295,17 +282,7 @@ struct ShareSheet: View {
         case .skipped(let term, let deck): (.alert, "muted", s["skipped", term: term, deck: deck])
         case .problem(let message): (.alert, "danger", message)
         }
-      HStack(alignment: .firstTextBaseline, spacing: 8) {
-        LucideIcon(icon: icon, size: 14, weight: 2.25)
-          .foregroundStyle(Color(colour))
-          .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
-        Text(text)
-          .font(.onest(15, relativeTo: .subheadline))
-          .foregroundStyle(Color(colour == "danger" ? "danger" : "text2"))
-          .fixedSize(horizontal: false, vertical: true)
-      }
-      .transition(.opacity)
-      .accessibilityElement(children: .combine)
+      StatusLine(icon: icon, colour: colour, text: text)
     }
   }
 
@@ -332,8 +309,59 @@ struct ShareSheet: View {
     .padding(.horizontal, 16)
     .padding(.vertical, 10)
   }
+}
 
-  private func notice(_ text: String) -> some View {
+/// The deck the sheet adds to, as a glass pill that opens the deck list; amber while it glows.
+struct DeckPill: View {
+  let name: String
+  var glow = false
+
+  var body: some View {
+    HStack(spacing: 8) {
+      LucideIcon(icon: .deck, size: 18).foregroundStyle(Color(glow ? "amberText" : "text2"))
+      Text(name)
+        .font(.onest(17, .medium, relativeTo: .body))
+        .foregroundStyle(Color(glow ? "amberText" : "text"))
+        .lineLimit(1)
+      LucideIcon(icon: .down, size: 16).foregroundStyle(Color("muted"))
+    }
+    .padding(.horizontal, 16)
+    .frame(height: 44)
+    .glass(Capsule(), tint: glow ? Color("amberSoft") : nil)
+    .overlay {
+      Capsule().strokeBorder(Color("amber"), lineWidth: 1.5).opacity(glow ? 1 : 0)
+    }
+    .shadow(color: Color("amber").opacity(glow ? 0.35 : 0), radius: glow ? 12 : 0)
+  }
+}
+
+/// One line under the fields: a move, an add, or a problem in the danger colour.
+struct StatusLine: View {
+  let icon: Lucide
+  let colour: String
+  let text: String
+
+  var body: some View {
+    HStack(alignment: .firstTextBaseline, spacing: 8) {
+      LucideIcon(icon: icon, size: 14, weight: 2.25)
+        .foregroundStyle(Color(colour))
+        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
+      Text(text)
+        .font(.onest(15, relativeTo: .subheadline))
+        .foregroundStyle(Color(colour == "danger" ? "danger" : "text2"))
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    .transition(.opacity)
+    .accessibilityElement(children: .combine)
+  }
+}
+
+/// Why the sheet can do nothing, in the muted voice of an empty state.
+struct Notice: View {
+  let text: String
+  var padded = true
+
+  var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: 8) {
       LucideIcon(icon: .alert, size: 16).foregroundStyle(Color("muted"))
         .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
@@ -343,26 +371,31 @@ struct ShareSheet: View {
         .fixedSize(horizontal: false, vertical: true)
       Spacer(minLength: 0)
     }
-    .padding(.horizontal, 20)
-    .padding(.top, 16)
+    .padding(.horizontal, padded ? 20 : 0)
+    .padding(.top, padded ? 16 : 0)
   }
+}
 
-  // MARK: Deck sheet
+/// The learner's decks to add to, the chosen one ticked.
+struct DeckPicker: View {
+  let title: String
+  let decks: [ShareDeck]
+  let chosen: String?
+  let choose: (ShareDeck) -> Void
 
-  private var deckSheet: some View {
+  var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      Text(s["deck"])
+      Text(title)
         .font(.onest(17, .semibold, relativeTo: .headline))
         .foregroundStyle(Color("text"))
         .padding(.horizontal, 20)
         .padding(.top, 24)
       ScrollView {
         VStack(spacing: 0) {
-          ForEach(Array(model.decks.enumerated()), id: \.element.id) { index, deck in
+          ForEach(Array(decks.enumerated()), id: \.element.id) { index, deck in
             if index > 0 { Rectangle().fill(Color("edge")).frame(height: 1) }
             Button {
-              model.choose(deck.id)
-              picking = false
+              choose(deck)
             } label: {
               HStack(spacing: 12) {
                 LucideIcon(icon: .deck, size: 20).foregroundStyle(Color("text2"))
@@ -371,7 +404,7 @@ struct ShareSheet: View {
                   .foregroundStyle(Color("text"))
                   .lineLimit(1)
                 Spacer()
-                if deck.id == model.deckId {
+                if deck.id == chosen {
                   LucideIcon(icon: .check, size: 18, weight: 2.25).foregroundStyle(
                     Color("amberText"))
                 }
@@ -381,7 +414,7 @@ struct ShareSheet: View {
               .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityAddTraits(deck.id == model.deckId ? .isSelected : [])
+            .accessibilityAddTraits(deck.id == chosen ? .isSelected : [])
           }
         }
         .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color("group")))
@@ -389,7 +422,9 @@ struct ShareSheet: View {
       }
     }
     .background(Color("sheet"))
-    .presentationDetents(model.decks.count > 5 ? [.medium, .large] : [.height(CGFloat(model.decks.count) * 53 + 90)])
+    .presentationDetents(
+      decks.count > 5 ? [.medium, .large] : [.height(CGFloat(decks.count) * 53 + 90)]
+    )
     .presentationDragIndicator(.visible)
   }
 }

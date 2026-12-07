@@ -23,6 +23,11 @@ describe("the client header", () => {
       build: "34",
       entry: "shortcut",
     });
+    expect(parseClientHeader("platform=ios; version=1.2.0; entry=share")).toEqual({
+      platform: "ios",
+      version: "1.2.0",
+      entry: "share",
+    });
     expect(parseClientHeader("platform=ios; version=1.2.0; entry=widget")).toEqual({
       platform: "ios",
       version: "1.2.0",

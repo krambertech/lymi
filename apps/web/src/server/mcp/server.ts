@@ -103,6 +103,7 @@ import { track } from "../services/analytics";
 import type { CardImageStorage } from "../services/card-images";
 import type { ServiceContext } from "../services/context";
 import type { EnrichmentQueue } from "../services/enrichment";
+import { reviewsUntilTuned } from "../services/scheduler";
 import { registerViews, viewUri } from "./app-resource";
 import { forDirectories } from "./directory-shape";
 import { HOST_EXTENSION_CAPABILITIES, registerHostExtensions } from "./host-extensions";
@@ -945,7 +946,14 @@ export function buildMcpServer(principal: McpPrincipal): McpServer {
       outputSchema: SettingsOut,
       ...readTool,
     },
-    () => run("get_settings", async () => result(settingsOut(await getSettings(ctx)))),
+    () =>
+      run("get_settings", async () => {
+        const [settings, reviewsUntil] = await Promise.all([
+          getSettings(ctx),
+          reviewsUntilTuned(ctx.db, ctx.userId),
+        ]);
+        return result(settingsOut(settings, reviewsUntil));
+      }),
   );
 
   server.registerTool(
@@ -953,16 +961,21 @@ export function buildMcpServer(principal: McpPrincipal): McpServer {
     {
       title: "Change settings",
       description:
-        "Change the app language, which also sets the language meanings are written in, or the recall level: 0.85 for fewer reviews, 0.9 for the standard schedule, 0.95 to remember more. Cards already written are not translated, and a new recall level reaches each card at its next grade, never moving due dates at once. Needs write.",
+        "Change the app language, which also sets the language meanings are written in; the recall level: 0.85 for fewer reviews, 0.9 for the standard schedule, 0.95 to remember more; or whether scheduling is fitted to the learner's own grades. Cards already written are not translated; a new recall level reaches each card at its next grade, and neither scheduling change moves a due date at once. Needs write.",
       // The daily goal is the learner's own: a write grant covers cards, not how much they study.
-      inputSchema: SettingsPatch.pick({ appLanguage: true, recallLevel: true }),
+      inputSchema: SettingsPatch.pick({
+        appLanguage: true,
+        recallLevel: true,
+        tunedSchedule: true,
+      }),
       outputSchema: SettingsOut,
       ...writeTool({ idempotent: true }),
     },
     (patch) =>
       run("update_settings", async () => {
         requireWrite(principal);
-        return result(settingsOut(await updateSettings(ctx, patch)));
+        const settings = await updateSettings(ctx, patch);
+        return result(settingsOut(settings, await reviewsUntilTuned(ctx.db, ctx.userId)));
       }),
   );
 
@@ -1313,14 +1326,28 @@ const SettingsOut = z.object({
     .describe(
       "The chance of recalling a card when it comes up that each grade schedules for: 0.85 (fewer reviews), 0.9 (the standard schedule) or 0.95 (remember more).",
     ),
+  tunedSchedule: z
+    .boolean()
+    .describe(
+      "Whether reviews are scheduled with weights fitted to the learner's own grades, adopted only when a fit predicts their recall better than the weights in use. False schedules with the standard weights.",
+    ),
+  reviewsUntilTuned: z
+    .number()
+    .int()
+    .min(0)
+    .describe(
+      "About how many more reviews before the schedule can first be fitted to the learner. 0 once fitted weights are adopted or enough grades exist.",
+    ),
 });
 
-function settingsOut(settings: Awaited<ReturnType<typeof getSettings>>) {
+function settingsOut(settings: Awaited<ReturnType<typeof getSettings>>, reviewsUntil: number) {
   return {
     appLanguage: settings.appLanguage,
     meaningLanguage: settings.meaningLanguage,
     dailyGoal: settings.dailyGoal,
     recallLevel: settings.recallLevel,
+    tunedSchedule: settings.tunedSchedule,
+    reviewsUntilTuned: reviewsUntil,
   };
 }
 

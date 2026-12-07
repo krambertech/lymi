@@ -51,6 +51,7 @@ import {
   type StoredSummary,
   writeChunk,
 } from "./import-writer";
+import { noteImportedLog } from "./scheduler";
 
 export { archiveImport, ownedImport, restoreImport } from "./import-writer";
 
@@ -106,6 +107,12 @@ function partCount(byteSize: number) {
   return Math.max(1, Math.ceil(byteSize / IMPORT_PART_BYTES));
 }
 
+function publicSummary(summary: StoredSummary | null) {
+  if (!summary) return null;
+  const { schedulerWeights: _, ...rest } = summary;
+  return rest;
+}
+
 /** An import as the API and app see it: no object keys, no upload ids. */
 export function presentImport(row: Import) {
   return {
@@ -115,7 +122,7 @@ export function presentImport(row: Import) {
     byteSize: row.byteSize,
     status: row.status,
     failure: row.failure,
-    summary: (row.summary as StoredSummary | null) ?? null,
+    summary: publicSummary(row.summary as StoredSummary | null),
     choices: (row.choices as ImportChoices | null) ?? null,
     // Counts added since an import finished read as none.
     counts: row.counts ? { ...emptyImportCounts(), ...(row.counts as ImportCounts) } : null,
@@ -602,6 +609,7 @@ export async function finishImport(
   counts.exampleRecordingsSkipped = pictures.exampleRecordings?.skipped ?? 0;
   const now = new Date();
   const eligible = and(eq(schema.imports.id, id), eq(schema.imports.status, "importing"))!;
+  const summary = row.summary as StoredSummary | null;
   const [, completed] = await ctx.db.batch([
     auditStatementWhen(
       ctx,
@@ -620,6 +628,9 @@ export async function finishImport(
       set: { counts, finishedAt: now, updatedAt: now },
       where: [eq(schema.imports.id, id)],
     }),
+    ...(counts.reviews > 0
+      ? [noteImportedLog(ctx.db, ctx.userId, summary?.schedulerWeights ?? [], now)]
+      : []),
   ]);
   if (!completed.length) return;
   track(ctx.analytics, {

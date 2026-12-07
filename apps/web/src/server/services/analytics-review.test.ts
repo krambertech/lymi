@@ -1,4 +1,5 @@
 import { eq } from "@lymi/core/db";
+import { default_w } from "ts-fsrs";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { type Db, schema } from "../db";
 import type { AnalyticsWriter } from "./analytics";
@@ -7,6 +8,7 @@ import { addCards } from "./cards";
 import { createDeck } from "./decks";
 import { addPublishedDeck, publishDeck } from "./publications";
 import { gradeCard } from "./review";
+import { updateSettings } from "./settings";
 import { learner, testDb } from "./test-db";
 
 let db: Db;
@@ -431,4 +433,57 @@ it("says which scheduler graded a card and how likely recall was, once it has be
     ["learning", "default", 95],
     ["review", "default", 75],
   ]);
+});
+
+it("says a grade was tuned when adopted weights scheduled it, and schedules with them", async () => {
+  const weights = [...default_w];
+  weights[2] = 0.6;
+  weights[20] = 0.5;
+  const twins = await Promise.all(
+    ["analytics-standard", "analytics-tuned"].map(async (id) => {
+      const who = await learner(db, id, "Learner");
+      const { analytics, capture, settled } = writer();
+      const ctx = { ...who, analytics };
+      const deck = await createDeck(ctx, { name: "Recall" });
+      const [added] = await addCards(ctx, [{ deckId: deck.id, term: "recall" }]);
+      return { ctx, capture, settled, cardId: added?.status === "added" ? added.card.id : "" };
+    }),
+  );
+  const [standard, tuned] = twins as [(typeof twins)[0], (typeof twins)[0]];
+  await db.insert(schema.learnerSchedulers).values({ userId: tuned.ctx.userId, weights });
+  const start = new Date().setUTCHours(12, 0, 0, 0) - 5 * 86_400_000;
+  const due = [];
+  for (const twin of twins) {
+    await gradeCard(twin.ctx, {
+      cardId: twin.cardId,
+      direction: "recognition",
+      rating: 3,
+      reviewedAt: new Date(start),
+    });
+    const result = await gradeCard(twin.ctx, {
+      cardId: twin.cardId,
+      direction: "recognition",
+      rating: 3,
+      reviewedAt: new Date(start + 2 * 86_400_000),
+    });
+    await twin.settled();
+    due.push(new Date(result.due).getTime());
+  }
+  expect(due[1]).toBeLessThan(due[0] as number);
+  const schedulers = (capture: typeof standard.capture) =>
+    capture.mock.calls
+      .map((call) => call[0])
+      .filter((event) => event.name === "review_graded")
+      .map((event) => event.scheduler);
+  expect(schedulers(standard.capture)).toEqual(["default", "default"]);
+  expect(schedulers(tuned.capture)).toEqual(["tuned", "tuned"]);
+  await updateSettings(tuned.ctx, { tunedSchedule: false });
+  await gradeCard(tuned.ctx, {
+    cardId: tuned.cardId,
+    direction: "recognition",
+    rating: 3,
+    reviewedAt: new Date(start + 4 * 86_400_000),
+  });
+  await tuned.settled();
+  expect(schedulers(tuned.capture).at(-1)).toBe("default");
 });

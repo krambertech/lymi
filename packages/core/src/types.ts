@@ -1096,6 +1096,7 @@ export const SettingsPatch = z.object({
   /** Whether the web app may record how the learner moves through it. */
   sessionReplay: z.boolean().optional(),
   learningEmails: z.boolean().optional(),
+  tunedSchedule: z.boolean().optional(),
   recallLevel: RecallLevel.optional().meta({
     description:
       "The chance of recalling a card when it comes up: 0.85 for fewer reviews, 0.9 by default, 0.95 to remember more. Each card moves to it at its next grade; 0.9 is the standard schedule.",

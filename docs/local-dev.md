@@ -210,6 +210,8 @@ The palette and the CLI use these. They sit under `/api/dev`, outside the OpenAP
 | `POST /api/dev/goal` | Grades Good until today's goal is met, going past the due cards when they run out. |
 | `POST /api/dev/slip` `{ count }` | Gives that many cards four lapses in six reviews on past review days, so they are often forgotten. |
 | `POST /api/dev/often-forgotten` `{ hinted? }` | Replaces the deck Tricky Estonian with two often-forgotten cards with no hint, due now, so review offers one, and, unless `hinted` is false, a card that already has a hint, due now, so review shows the peek. |
+| `POST /api/dev/schedule-fit` | Starts a fit of the signed-in learner's FSRS weights as an import would, and answers with the Workflow instance's `id`. |
+| `GET /api/dev/schedule-fit/<id>` | That fit's Workflow `status`, its `output` (`outcome`, `reviews`, `change` in log loss) or `error`, and the `weights` the learner's grades are now scheduled with, `null` for the defaults. |
 | `POST /api/dev/due` `{ count: n \| "all" }` | Makes exactly `count` cards due now and moves the rest to tomorrow or later. |
 | `POST /api/dev/cards/<id>/enriched` `{ fields }` | Marks the card's `meaning`, `example` or `pronunciation` as written by the enrichment, so the AI badge shows without a vendor key. |
 | `GET /api/dev/mcp-host?view=<view>` | The MCP Apps view in a stand-in host, answered by the real MCP server as the signed-in account. `view` is `card`, `deck`, `due`, `insights`, `streak` or `home`; `theme`, `locale` and `width` are optional. Beside the frame it lists what the view told the host, such as a link it opened. `home` takes `deeplink=/card/<id>`. The view is built once per server start, so restart the server after changing it. |

@@ -54,6 +54,11 @@ vi.mock("../services", async () => {
   };
 });
 
+vi.mock("../services/scheduler", async (original) => ({
+  ...(await original<typeof import("../services/scheduler")>()),
+  reviewsUntilTuned: vi.fn(async () => 64),
+}));
+
 const services = vi.mocked(await import("../services"));
 
 const now = new Date("2026-09-12T10:00:00.000Z");
@@ -262,6 +267,7 @@ describe("Lymi MCP server", () => {
     expect(Object.keys(update?.inputSchema.properties ?? {})).toEqual([
       "appLanguage",
       "recallLevel",
+      "tunedSchedule",
     ]);
   });
 
@@ -272,13 +278,18 @@ describe("Lymi MCP server", () => {
       meaningLanguage: "en",
       dailyGoal: 25,
       recallLevel: 0.95,
+      tunedSchedule: true,
     };
     services.getSettings.mockResolvedValue(stored as never);
     services.updateSettings.mockResolvedValue(stored as never);
     const client = await connect("write");
 
     const read = await client.callTool({ name: "get_settings", arguments: {} });
-    expect(read.structuredContent).toMatchObject({ recallLevel: 0.95 });
+    expect(read.structuredContent).toMatchObject({
+      recallLevel: 0.95,
+      tunedSchedule: true,
+      reviewsUntilTuned: 64,
+    });
     const set = await client.callTool({
       name: "update_settings",
       arguments: { recallLevel: 0.95 },
@@ -327,6 +338,7 @@ describe("Lymi MCP server", () => {
       aiConsentUpdatedAt: null,
       sessionReplay: null,
       learningEmails: null,
+      tunedSchedule: true,
       dailyGoalChosenAt: null,
       recallLevel: 0.9,
       recallLevelChosenAt: null,
@@ -405,6 +417,7 @@ describe("Lymi MCP server", () => {
       aiConsentUpdatedAt: null,
       sessionReplay: null,
       learningEmails: null,
+      tunedSchedule: true,
       dailyGoalChosenAt: null,
       recallLevel: 0.9,
       recallLevelChosenAt: null,
@@ -467,6 +480,7 @@ describe("Lymi MCP server", () => {
       aiConsentUpdatedAt: null,
       sessionReplay: null,
       learningEmails: null,
+      tunedSchedule: true,
       dailyGoalChosenAt: null,
       recallLevel: 0.9,
       recallLevelChosenAt: null,

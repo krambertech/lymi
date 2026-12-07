@@ -53,9 +53,10 @@ import {
   settleDay,
   streak as streakSummary,
 } from "./review-days";
+import { learnerProfile } from "./scheduler";
 import { openReadySections, visibleSection } from "./sections";
 import { activeSeries } from "./series-access";
-import { getSettings, schedulingProfile } from "./settings";
+import { getSettings } from "./settings";
 
 /**
  * The order today's review takes: what `draw` would serve if every grade succeeded, ADR 0019.
@@ -84,12 +85,11 @@ export async function reviewQueue(
   // Chosen cards are fetched once, so they come whole up to the cap rather than a page at a time.
   const limit = Math.min(opts.limit ?? (cardIds ? CHOSEN_LIMIT : 50), 200);
   const now = new Date();
-  const [zone, settings] = await Promise.all([reviewZone(ctx), getSettings(ctx)]);
-  const profile = schedulingProfile(settings);
+  const zone = await reviewZone(ctx);
   if (seriesId) await activeSeries(ctx, seriesId);
   if (sectionId) await visibleSection(ctx, sectionId, deckId);
   if (cardIds && deckId) await deckAccess(ctx, deckId);
-  const { cards, log, day, states, slipping } = await drawInputs(ctx, {
+  const { cards, log, day, states, slipping, profile } = await drawInputs(ctx, {
     deckId,
     sectionId,
     seriesId,
@@ -172,7 +172,7 @@ export async function reviewDraw(
   if (opts.sectionId) await visibleSection(ctx, opts.sectionId, opts.deckId);
   // The series or section narrows the rows loaded, so the rules need no scope of their own for it.
   const scope = { deckId: opts.deckId };
-  const { cards, log, day, states, slipping } = await drawInputs(ctx, {
+  const { cards, log, day, states, slipping, profile } = await drawInputs(ctx, {
     ...scope,
     seriesId: opts.seriesId,
     sectionId: opts.sectionId,
@@ -209,7 +209,7 @@ export async function reviewDraw(
           const state = states.get(drawKey(card.cardId, mode.mode));
           if (!state) return [];
           const direction = legacyDirection(state.mode);
-          const next = preview(deserializeState(state.fsrs), now, schedulingProfile(settings));
+          const next = preview(deserializeState(state.fsrs), now, profile);
           return [
             {
               mode: modeOf(state.mode),
@@ -366,7 +366,7 @@ export async function gradeCard(
       : Promise.resolve();
 
   const zone = await reviewZone(ctx, input.timezone);
-  const settings = await getSettings(ctx);
+  const [settings, profile] = await Promise.all([getSettings(ctx), learnerProfile(db, userId)]);
   const date = dateFormatter(zone).format(reviewedAt);
   const repeat = !!state.lastReview && dateFormatter(zone).format(state.lastReview) === date;
   const rating = countedRating(input.rating, repeat);
@@ -403,7 +403,6 @@ export async function gradeCard(
   }
 
   const fsrsBefore = deserializeState(state.fsrs);
-  const profile = schedulingProfile(settings);
   const band = retrievabilityBand(fsrsBefore, reviewedAt, profile);
   const result = schedule(fsrsBefore, rating, reviewedAt, profile);
   const reviewDay = await openDay(ctx, date, zone, settings.dailyGoal);
@@ -504,7 +503,7 @@ export async function gradeCard(
     mode: key,
     grade: rating,
     ...(CARD_STATES[state.state] ? { state: CARD_STATES[state.state] } : {}),
-    scheduler: "default",
+    scheduler: profile.weights ? "tuned" : "default",
     ...(band === null ? {} : { retrievability: band }),
     ...(input.aid ? { aid: gradeAid(input.aid) } : {}),
     ...readingsDrawn(

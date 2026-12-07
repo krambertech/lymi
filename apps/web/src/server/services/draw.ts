@@ -11,6 +11,7 @@ import {
   introductionOrder,
   isImageMode,
   retrievability,
+  type SchedulingProfile,
 } from "@lymi/core";
 import {
   alias,
@@ -31,6 +32,7 @@ import { schema } from "../db";
 import type { ServiceContext } from "./context";
 import { memberOf } from "./members";
 import { askedSql, stateMode } from "./modes";
+import { learnerProfile } from "./scheduler";
 import { waitingCardsSql } from "./sections";
 import { slippingCardIds } from "./slipping";
 
@@ -66,6 +68,7 @@ export interface DrawInputs {
   states: Map<string, DrawState>;
   /** Often-forgotten card ids among the loaded cards. */
   slipping: Set<string>;
+  profile: SchedulingProfile;
 }
 
 export interface DrawOptions {
@@ -92,11 +95,16 @@ interface ModeRow {
   createdAt: Date;
 }
 
-function toDrawMode(row: ModeRow, card: { term: string; meaning: string | null }, day: DayWindow) {
+function toDrawMode(
+  row: ModeRow,
+  card: { term: string; meaning: string | null },
+  day: DayWindow,
+  profile: SchedulingProfile,
+) {
   const key = stateMode(row);
   // A picture mode is asked only while its picture exists, so its cue is the row's presence.
   const cue = isImageMode(key) ? "picture" : key === "meaning_to_term" ? card.meaning : card.term;
-  const r = retrievability(deserializeState(row.fsrs), day.start);
+  const r = retrievability(deserializeState(row.fsrs), day.start, profile);
   const mode: DrawMode = {
     mode: key,
     state: row.state,
@@ -230,7 +238,11 @@ export async function drawInputs(ctx: ServiceContext, opts: DrawOptions): Promis
     )
     .where(where);
 
-  const [candidates, log] = await Promise.all([candidateRows, dayLog(ctx, day)]);
+  const [candidates, log, profile] = await Promise.all([
+    candidateRows,
+    dayLog(ctx, day),
+    learnerProfile(db, userId),
+  ]);
 
   const cards = new Map<
     string,
@@ -242,7 +254,7 @@ export async function drawInputs(ctx: ServiceContext, opts: DrawOptions): Promis
     row: ModeRow,
     card: { id: string; term: string; meaning: string | null },
   ) => {
-    const mode = toDrawMode(row, card, day);
+    const mode = toDrawMode(row, card, day, profile);
     const key = mode.mode as ReviewModeKey;
     if (entry.byMode.has(key)) return;
     entry.byMode.set(key, mode);
@@ -282,6 +294,7 @@ export async function drawInputs(ctx: ServiceContext, opts: DrawOptions): Promis
     log,
     states,
     slipping,
+    profile,
   };
 }
 

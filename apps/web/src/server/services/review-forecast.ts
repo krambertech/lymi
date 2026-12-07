@@ -15,8 +15,9 @@ import { dayLog } from "./draw";
 import { memberOf } from "./members";
 import { stateMode } from "./modes";
 import { reviewZone } from "./review-days";
+import { profileFor, tunedWeights } from "./scheduler";
 import { waitingCardsSql } from "./sections";
-import { getSettings, schedulingProfile } from "./settings";
+import { getSettings } from "./settings";
 
 const DAY_MS = 86_400_000;
 const PACE_DAYS = 14;
@@ -29,10 +30,11 @@ export async function reviewForecast(
 ) {
   const { db, userId } = ctx;
   const now = new Date();
-  const [settings, zone, waiting] = await Promise.all([
+  const [settings, zone, waiting, weights] = await Promise.all([
     getSettings(ctx),
     reviewZone(ctx, opts.zone),
     waitingCardsSql(ctx),
+    tunedWeights(db, userId),
   ]);
   const horizon = new Date(now.getTime() + (FORECAST_DAYS + 1) * DAY_MS);
   const window = new Date(now.getTime() - PACE_DAYS * DAY_MS);
@@ -106,7 +108,7 @@ export async function reviewForecast(
         newCards,
         newPerDay,
         log,
-        profile: schedulingProfile({ recallLevel }),
+        profile: profileFor(recallLevel, weights),
         now,
         zone,
       });

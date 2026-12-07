@@ -120,6 +120,21 @@ describe("simulate actions", () => {
     expect(after.today.outcome).toBe("open");
   });
 
+  it("reseeding drops weights fitted to the reviews it deletes", async () => {
+    const ctx = await account();
+    await db
+      .insert(schema.learnerSchedulers)
+      .values({ userId: ctx.userId, weights: Array.from({ length: 21 }, () => 1) });
+
+    await seedPersona(ctx, personas.find((p) => p.id === "fresh") as (typeof personas)[number]);
+    expect(
+      await db
+        .select()
+        .from(schema.learnerSchedulers)
+        .where(eq(schema.learnerSchedulers.userId, ctx.userId)),
+    ).toEqual([]);
+  });
+
   it("reseeding drops a Readwise connection, whose decks the reseed replaces", async () => {
     const ctx = await account();
     const deck = await createDeck(ctx, { name: "Casa", defaultLanguage: "it" });

@@ -20,6 +20,14 @@ export const SettingsOut = z
       description:
         "Whether Lymi may email the learner about the cards waiting for them. Null means yes; only false stops them.",
     }),
+    tunedSchedule: z.boolean().meta({
+      description:
+        "Whether Lymi schedules with weights fitted to the learner's own grades once a fit predicts their recall better. True by default; false schedules with the standard weights.",
+    }),
+    reviewsUntilTuned: z.number().int().min(0).optional().meta({
+      description:
+        "About how many more reviews before Lymi can first fit the schedule to the learner: unaided grades of a card a day or more after its previous review, counted in the newest 2,000. 0 once weights are adopted or enough grades exist. Only GET and PATCH /settings send it.",
+    }),
     appLanguage: AppLanguage.nullable().meta({
       ...OPEN,
       description:

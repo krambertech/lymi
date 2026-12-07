@@ -16,6 +16,12 @@ The streak counts consecutive learner-local days whose goal was satisfied. A day
 
 Lymi works out rest days each time it reads the history, so they apply to all of it. A miss from before the run began doesn't count, and nothing counts rest days down or warns about them. When zero cards are eligible, opening Lymi and letting it confirm that nothing is due protects the current streak without increasing it; not opening still makes the day missed.
 
+## A planned break keeps the streak
+
+A learner can plan one break ahead, from today or a later day to an end day, at most 30 days in all, both ends included. Only one break is planned or running at a time, and there is no yearly allowance. A day inside the break keeps the run without adding to it, like a nothing-due day; a day inside it whose goal is met still adds, as any day does. A break day is never a rest day and leaves the week's rest day unused. Past breaks are kept, because the streak is worked out from the whole history each time it is read.
+
+The learner can change the dates of a planned break, or the end of a running one; a running break keeps its start and cannot end before today. Ending a break that has not started cancels it. Ending a running break makes today its last day, so ending it never costs that night's streak. Assistants and API keys read breaks in the streak but cannot plan, change or end one. Lymi does not stop time: cards keep their schedule through a break and are due when the learner returns. `summariseStreak` in `packages/core/src/streak.ts` holds the rule, and `services/breaks.ts` the dates. Planning a break is on the web for now; the phone shows the streak a break kept but does not yet keep its own scheduled reminders quiet through one.
+
 ## One reminder a day follows how the day went
 
 Each device with a reminder gets at most one notification a day, at the learner's time, and the message depends on the day. The choice is `reminderFor` in `packages/core/src/reminders.ts`, shared by web push and the phone.
@@ -26,9 +32,9 @@ Each device with a reminder gets at most one notification a day, at the learner'
 | Started, short of the goal | “6 cards to today’s goal”, “Finish if you have a moment.” The number is what is left of the goal, or the cards left if fewer. |
 | The morning after a rest day, not started | “Yesterday was a rest day”, “Your streak carried on. 12 cards are ready.” |
 | The day after a first review, not started | “Your next cards are ready”, “10 cards for today.” Only new cards and cards still being learned can be due then, so it never says their words came back. |
-| Goal met, cards ran out, or nothing to review | Silence. |
+| Goal met, cards ran out, nothing to review, or a day inside a break | Silence. |
 
-A started day counts toward the goal even after a rest day, because the learner has already seen Today say so. A streak that ended gets no mention, and nothing warns in advance. After 7 days without opening Lymi, reminders stop until the learner returns: web push counts an opening on any client, and the phone schedules only a week past its own last opening. No notification carries card text, and none states minutes, because Lymi has no reliable measure of a learner's own pace, least of all before their second review.
+A started day counts toward the goal even after a rest day, because the learner has already seen Today say so. A streak that ended gets no mention, and nothing warns in advance. After 7 days without opening Lymi, reminders stop until the learner returns: web push counts an opening on any client, and the phone schedules only a week past its own last opening. Web push also counts the last day of a break as an opening, so the morning after a long break still gets its reminder. No notification carries card text, and none states minutes, because Lymi has no reliable measure of a learner's own pace, least of all before their second review.
 
 The phone schedules a week ahead on the device, so it chooses each message when it schedules, reading the days ahead as days the learner stays away, and plans again on launch, after a grade and on returning to the front. A grade made on another device reaches the phone's plan only at its next launch, so until then it can still say what it planned.
 

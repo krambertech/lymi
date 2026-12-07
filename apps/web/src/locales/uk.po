@@ -151,6 +151,10 @@ msgstr "{0, plural, one {# картка} few {# картки} many {# карто
 msgid "{0, plural, one {# clip is left out. A card keeps one recording of its term and one of its example.} other {# clips are left out. A card keeps one recording of its term and one of its example.}}"
 msgstr "{0, plural, one {# аудіофрагмент пропущено. Картка зберігає один запис терміна й один запис прикладу.} few {# аудіофрагменти пропущено. Картка зберігає один запис терміна й один запис прикладу.} many {# аудіофрагментів пропущено. Картка зберігає один запис терміна й один запис прикладу.} other {# аудіофрагмента пропущено. Картка зберігає один запис терміна й один запис прикладу.}}"
 
+#. placeholder {0}: length(chosen)
+msgid "{0, plural, one {# day} other {# days}}"
+msgstr "{0, plural, one {# день} few {# дні} many {# днів} other {# дня}}"
+
 #. placeholder {0}: c.count
 #. placeholder {0}: shelf.decks.length
 msgid "{0, plural, one {# deck} other {# decks}}"
@@ -688,6 +692,12 @@ msgstr "{day}: ще попереду"
 msgid "{day}: nothing due"
 msgstr "{day}: нічого повторювати"
 
+msgid "{day}: on a break"
+msgstr "{day}: перерва"
+
+msgid "{day}: on a break, {reviews}"
+msgstr "{day}: перерва, {reviews}"
+
 msgid "{day}: rest day"
 msgstr "{day}: день відпочинку"
 
@@ -953,6 +963,9 @@ msgstr "Файл .txt. Можна також перетягнути його с�
 msgid "A .zip file, up to 1 GB. You can also drop it here."
 msgstr "Файл .zip до 1 ГБ. Можна також перетягнути його сюди."
 
+msgid "A break keeps your streak while you’re away."
+msgstr "Перерва зберігає дні поспіль, поки тебе немає."
+
 msgid "A card keeps its progress and leaves its section."
 msgstr "Картка зберігає прогрес і виходить зі свого розділу."
 
@@ -1013,6 +1026,9 @@ msgstr "Посилання діє одну годину й тільки один
 
 msgid "A rest day keeps the streak through one missed day a week."
 msgstr "День відпочинку зберігає дні поспіль, коли пропускаєш один день на тиждень."
+
+msgid "A rest day or a break keeps your streak going."
+msgstr "День відпочинку чи перерва зберігають дні поспіль."
 
 msgid "A short phrase that helps you remember it"
 msgstr "Коротка фраза, що допоможе запам’ятати"
@@ -1585,6 +1601,12 @@ msgstr "Обидва варіанти, по одній картці за раз.
 msgid "Both ways"
 msgstr "Обидва способи"
 
+msgid "Break from {from}."
+msgstr "Перерва з {from}."
+
+msgid "Break, {range}"
+msgstr "Перерва, {range}"
+
 msgid "Bring a deck from Anki, Mochi, Noji or Quizlet, with its review history."
 msgstr "Перенеси колоду з Anki, Mochi, Noji чи Quizlet разом з історією повторень."
 
@@ -1687,6 +1709,9 @@ msgstr "Іспит CCSE на громадянство Іспанії"
 msgid "Change"
 msgstr "Змінити"
 
+msgid "Change break"
+msgstr "Змінити перерву"
+
 msgid "Change daily goal"
 msgstr "Змінити денну мету"
 
@@ -1777,6 +1802,9 @@ msgstr "Вибери <0>Text File</0>, <1>UTF-8</1> і набір символі
 msgid "Choose 00, 15, 30 or 45 minutes."
 msgstr "Вибери 00, 15, 30 або 45 хвилин."
 
+msgid "Choose a day to start over."
+msgstr "Обери день, щоб почати заново."
+
 msgid "Choose a deck"
 msgstr "Вибери колоду"
 
@@ -1785,6 +1813,9 @@ msgstr "Вибери колоду."
 
 msgid "Choose a language"
 msgstr "Вибери мову"
+
+msgid "Choose a new last day."
+msgstr "Обери новий останній день."
 
 msgid "Choose a recall grade"
 msgstr "Вибрати оцінку повторення"
@@ -1832,6 +1863,9 @@ msgstr "Вибрати файл ще раз"
 
 msgid "Choose the file you exported from {app}"
 msgstr "Вибери файл, експортований з {app}"
+
+msgid "Choose the first day you’ll be away."
+msgstr "Обери перший день, коли тебе не буде."
 
 msgid "Choose the language you’re learning."
 msgstr "Обери мову, яку вчиш."
@@ -2600,6 +2634,9 @@ msgstr "Порожнє в першій картці"
 
 msgid "Empty in the first note"
 msgstr "Порожнє в першому записі"
+
+msgid "End break"
+msgstr "Завершити перерву"
 
 msgid "Enrich"
 msgstr "Доповнити"
@@ -4071,6 +4108,9 @@ msgstr "Сповіщення заблоковано. Їх можна дозво�
 msgid "Now in {elsewhere}"
 msgstr "Зараз у «{elsewhere}»"
 
+msgid "Now the last day, up to {MAX_BREAK_DAYS} days."
+msgstr "Тепер останній день, до {MAX_BREAK_DAYS} днів."
+
 msgid "Off for mobile and web. Existing card text and saved audio stay."
 msgstr "Вимкнено в мобільному застосунку й у вебверсії. Наявний текст карток і збережене аудіо залишаються."
 
@@ -4082,6 +4122,9 @@ msgstr "Вимкнено. Надходитимуть лише листи про 
 
 msgid "Often forgotten"
 msgstr "Часто забуваються"
+
+msgid "On a break until {until}."
+msgstr "Перерва до {until}."
 
 msgid "On a phone, or stuck? Read the guide"
 msgstr "На телефоні або щось не виходить? Прочитай посібник"
@@ -4412,6 +4455,12 @@ msgstr "Піньїнь видно окремим рядком з відпові�
 
 msgid "Pinyin shows over the term until a card is Known, then only with the answer."
 msgstr "Піньїнь видно над терміном, доки картка не засвоєна, а потім лише з відповіддю."
+
+msgid "Plan a break"
+msgstr "Запланувати перерву"
+
+msgid "Plan break"
+msgstr "Запланувати"
 
 msgid "Play example"
 msgstr "Відтворити приклад"
@@ -4857,6 +4906,9 @@ msgstr "Повторень на день"
 msgid "Reviews by day, one column a week. {total, plural, one {# review} other {# reviews}} in all."
 msgstr "Повторення по днях, один стовпчик — тиждень. Усього {total, plural, one {# повторення} few {# повторення} many {# повторень} other {# повторення}}."
 
+msgid "Reviews still count."
+msgstr "Повторення все одно зараховуються."
+
 msgid "Revoke"
 msgstr "Відкликати"
 
@@ -4874,6 +4926,9 @@ msgstr "Як у колоді"
 
 msgid "Save"
 msgstr "Зберегти"
+
+msgid "Save break"
+msgstr "Зберегти перерву"
 
 msgid "Save password"
 msgstr "Зберегти пароль"
@@ -5290,6 +5345,9 @@ msgstr "Зупинено"
 
 msgid "Streak"
 msgstr "Дні поспіль"
+
+msgid "Streak kept, reminders off."
+msgstr "Дні поспіль збережено, нагадування вимкнено."
 
 #. placeholder {0}: summary.current
 msgid "Streak: {0, plural, one {# day in a row} other {# days in a row}}"
@@ -5768,6 +5826,9 @@ msgstr "Сьогодні, {day}: ще без повторень"
 
 msgid "Today, {day}: nothing due"
 msgstr "Сьогодні, {day}: нічого повторювати"
+
+msgid "Today, {day}: on a break"
+msgstr "Сьогодні, {day}: перерва"
 
 msgid "Today’s goal"
 msgstr "Мета на сьогодні"
@@ -6384,6 +6445,9 @@ msgstr "Фото змінилося деінде. Перевір його й с�
 
 msgid "Your set’s text"
 msgstr "Текст твого набору"
+
+msgid "Your streak carried on through your break. Every grade counts toward today’s goal."
+msgstr "Дні поспіль збереглися на час перерви. Кожна оцінка зараховується до сьогоднішньої мети."
 
 msgid "Your streak starts when you reach your daily goal."
 msgstr "Дні поспіль почнуть рахуватися, коли досягнеш денної мети."

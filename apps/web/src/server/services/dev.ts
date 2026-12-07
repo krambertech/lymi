@@ -94,6 +94,7 @@ export async function resetAccount(
     db.delete(schema.reviews).where(eq(schema.reviews.userId, userId)),
     // A day row outlives its reviews, so a goal met before the reset would still count.
     db.delete(schema.reviewDays).where(eq(schema.reviewDays.userId, userId)),
+    db.delete(schema.breaks).where(eq(schema.breaks.userId, userId)),
     db.delete(schema.cardStates).where(eq(schema.cardStates.userId, userId)),
     db.delete(schema.cards).where(eq(schema.cards.userId, userId)),
     // A published deck the persona added is someone else's, so only the membership goes.

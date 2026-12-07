@@ -1,7 +1,7 @@
 import { plural } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { shownOutcome } from "@lymi/client/review-day";
-import { daySatisfied, runDates, type StreakOut } from "@lymi/core";
+import { type Break, daySatisfied, runDates, type StreakOut } from "@lymi/core";
 import { streakFlameFor } from "@lymi/design";
 import { clsx } from "clsx";
 import { CalendarCheck, Check, type LucideIcon, Pencil, Trophy } from "lucide-react";
@@ -11,6 +11,14 @@ import { Flame } from "./flame";
 import { GoalPicker } from "./goal-picker";
 import { InlineError } from "./inline-error";
 import { PlaceBar } from "./layout/place-bar";
+import {
+  BreakIcon,
+  BreakRow,
+  currentBreak,
+  onBreak,
+  PlanBreakView,
+  useShortDate,
+} from "./planned-break";
 import { RollingNumber } from "./rolling-number";
 import { SevenLights } from "./seven-lights";
 import { Skeleton } from "./skeleton";
@@ -91,7 +99,15 @@ function GoalTrack({
 }
 
 /** The run and the week's lights: the streak card on Today. Today's own light shows its progress. */
-function CardFace({ summary, status }: { summary: StreakSummary; status: string }) {
+function CardFace({
+  summary,
+  status,
+  breakLine,
+}: {
+  summary: StreakSummary;
+  status: string;
+  breakLine: string | null;
+}) {
   const flame = streakFlameFor(summary);
   const { current } = summary;
   const week = lastDays(summary);
@@ -113,7 +129,15 @@ function CardFace({ summary, status }: { summary: StreakSummary; status: string 
             </span>
           )}
         </span>
-        <span className="text-sm text-ink-secondary tabular-nums">{status}</span>
+        <span className="grid gap-1 text-sm text-ink-secondary tabular-nums">
+          {status && <span>{status}</span>}
+          {breakLine && (
+            <span className="flex items-center gap-1.5">
+              <BreakIcon className="size-4" />
+              {breakLine}
+            </span>
+          )}
+        </span>
       </span>
       <SevenLights
         days={week.attempts}
@@ -132,6 +156,7 @@ export function useTodayStatus(summary: StreakSummary | undefined, due: number):
   const { t } = useLingui();
   if (!summary) return "";
   const { today } = summary;
+  if (onBreak(summary) && !daySatisfied(today.outcome)) return "";
   switch (shownOutcome(today.outcome, due)) {
     case "goal_met":
       return t`Daily goal reached.`;
@@ -146,6 +171,16 @@ export function useTodayStatus(summary: StreakSummary | undefined, due: number):
       return t`${plural(left, { one: "# review", other: "# reviews" })} to today’s goal`;
     }
   }
+}
+
+export function useBreakLine(summary: StreakSummary | undefined): string | null {
+  const { t } = useLingui();
+  const short = useShortDate();
+  const planned = summary && currentBreak(summary);
+  if (!planned) return null;
+  const until = short(planned.end);
+  const from = short(planned.start);
+  return onBreak(summary) ? t`On a break until ${until}.` : t`Break from ${from}.`;
 }
 
 /** One figure under today, with its icon and the words for it. */
@@ -168,6 +203,9 @@ export interface StreakPanelProps {
   /** Cards due today, which make a day confirmed as nothing due read as open. */
   due?: number | undefined;
   onGoalChange?: ((goal: number) => void) | undefined;
+  onPlanBreak?: ((plan: Break) => void) | undefined;
+  onEndBreak?: (() => void) | undefined;
+  breakFailed?: boolean | undefined;
   /** "Saved" after a goal change lands, or the error that stopped it. */
   goalStatus?: "saving" | "saved" | "error" | undefined;
   titleId?: string | undefined;
@@ -188,13 +226,17 @@ export function StreakPanel({
   due = 0,
   onGoalChange,
   goalStatus,
+  onPlanBreak,
+  onEndBreak,
+  breakFailed,
   titleId,
   onClose,
   returnsTo,
   className,
 }: StreakPanelProps) {
   const { t } = useLingui();
-  const [view, setView] = useState<"streak" | "goal">("streak");
+  const short = useShortDate();
+  const [view, setView] = useState<"streak" | "goal" | "break">("streak");
   const [month, setMonth] = useState(summary.today.date.slice(0, 7));
   const [drawRun, setDrawRun] = useState(true);
   const editRef = useRef<HTMLButtonElement>(null);
@@ -207,18 +249,25 @@ export function StreakPanel({
   const byDate = useMemo(() => new Map(summary.days.map((d) => [d.date, d])), [summary.days]);
   const rest = useMemo(() => new Set(summary.restDays), [summary.restDays]);
   const run = useMemo(
-    () => runDates(summary.days, summary.restDays, today),
-    [summary.days, summary.restDays, today],
+    () => runDates(summary.days, summary.restDays, today, summary.breaks),
+    [summary.days, summary.restDays, today, summary.breaks],
   );
+  const planned = currentBreak(summary);
+  const breakEndedYesterday = (summary.breaks ?? []).some((b) => b.end === addDays(today.date, -1));
   const firstMonth = summary.days[0]?.date.slice(0, 7) ?? today.date.slice(0, 7);
 
   // Only a change of view moves focus; comparing views, not counting runs, survives StrictMode's double effect.
   const shownView = useRef(view);
   useLayoutEffect(() => {
     if (shownView.current === view) return;
+    const from = shownView.current;
     shownView.current = view;
+    if (view === "break" || from === "break") {
+      if (titleId) document.getElementById(titleId)?.focus();
+      return;
+    }
     (view === "goal" ? goalTitleRef : editRef).current?.focus();
-  }, [view]);
+  }, [view, titleId]);
 
   if (view === "goal") {
     const goalTitle = (
@@ -257,20 +306,44 @@ export function StreakPanel({
     );
   }
 
+  if (view === "break" && onPlanBreak) {
+    return (
+      <div className={clsx("grid gap-5", className)}>
+        <PlanBreakView
+          titleId={titleId}
+          summary={summary}
+          titleInBar={titleInBar}
+          onBack={() => setView("streak")}
+          onClose={onClose}
+          onPlan={(plan) => {
+            onPlanBreak(plan);
+            setMonth(today.date.slice(0, 7));
+            setView("streak");
+          }}
+        />
+      </div>
+    );
+  }
+
+  const until = planned ? short(planned.end) : "";
   const status =
-    today.outcome === "goal_met"
-      ? t`Daily goal reached.`
-      : today.outcome === "exhausted"
-        ? t`You’re done for today.`
-        : shownOutcome(today.outcome, due) === "nothing_due"
-          ? current > 0
-            ? t`Nothing due today, so your streak carries on.`
-            : t`Nothing due today.`
-          : restedYesterday(summary)
-            ? t`Yesterday was a rest day. Every grade counts toward today’s goal.`
-            : current > 0
-              ? t`Every grade counts toward today’s goal.`
-              : t`Your streak starts when you reach your daily goal.`;
+    planned && onBreak(summary) && !done
+      ? t`On a break until ${until}.`
+      : today.outcome === "goal_met"
+        ? t`Daily goal reached.`
+        : today.outcome === "exhausted"
+          ? t`You’re done for today.`
+          : shownOutcome(today.outcome, due) === "nothing_due"
+            ? current > 0
+              ? t`Nothing due today, so your streak carries on.`
+              : t`Nothing due today.`
+            : breakEndedYesterday && current > 0
+              ? t`Your streak carried on through your break. Every grade counts toward today’s goal.`
+              : restedYesterday(summary)
+                ? t`Yesterday was a rest day. Every grade counts toward today’s goal.`
+                : current > 0
+                  ? t`Every grade counts toward today’s goal.`
+                  : t`Your streak starts when you reach your daily goal.`;
 
   return (
     <div className={clsx("grid gap-5", className)}>
@@ -358,7 +431,16 @@ export function StreakPanel({
         firstMonth={firstMonth}
         run={drawRun ? run : undefined}
         rest={rest}
+        breaks={summary.breaks ?? []}
       />
+      {onPlanBreak && onEndBreak && (
+        <BreakRow
+          summary={summary}
+          failed={breakFailed}
+          onPlan={() => setView("break")}
+          onEnd={onEndBreak}
+        />
+      )}
     </div>
   );
 }
@@ -380,6 +462,7 @@ export function StreakButton({ summary, due = 0, variant, className, onOpen }: S
   const rail = variant === "rail";
   const card = variant === "card";
   const status = useTodayStatus(summary, due);
+  const breakLine = useBreakLine(summary);
 
   if (!summary) {
     return (
@@ -427,7 +510,7 @@ export function StreakButton({ summary, due = 0, variant, className, onOpen }: S
         className={face}
       >
         {card ? (
-          <CardFace summary={summary} status={status} />
+          <CardFace summary={summary} status={status} breakLine={breakLine} />
         ) : (
           <PillFace summary={summary} variant={variant} />
         )}

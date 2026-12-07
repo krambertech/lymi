@@ -8,8 +8,8 @@ import { addDays } from "./streak-calendar";
 type StreakSummary = StreakOut;
 
 /**
- * The last `n` local days, oldest first, today last: attempts and whether each counted toward a
- * streak. What the seven lights read.
+ * The last `n` local days, oldest first, today last: attempts, whether each counted toward a
+ * streak, and whether it was a rest or break day. What the seven lights read.
  */
 export function lastDays(summary: StreakSummary, n = 7) {
   const byDate = new Map(summary.days.map((d) => [d.date, d]));
@@ -20,7 +20,12 @@ export function lastDays(summary: StreakSummary, n = 7) {
     dates,
     attempts: days.map((d) => d?.attempts ?? 0),
     satisfied: days.map((d) => d?.satisfied ?? false),
-    rest: dates.map((date) => rest.has(date)),
+    rest: dates.map(
+      (date, i) =>
+        rest.has(date) ||
+        (!days[i]?.satisfied &&
+          (summary.breaks ?? []).some((b) => date >= b.start && date <= b.end)),
+    ),
     goals: days.map((d, i) => (i === n - 1 ? summary.today.goal : (d?.goal ?? null))),
   };
 }

@@ -894,6 +894,20 @@ export const reviewUndos = sqliteTable("review_undos", {
   undoneAt: integer("undone_at", { mode: "timestamp_ms" }).notNull(),
 });
 
+export const breaks = sqliteTable(
+  "breaks",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    startsOn: text("starts_on").notNull(),
+    endsOn: text("ends_on").notNull(),
+    ...timestamps,
+  },
+  (t) => [index("breaks_user_idx").on(t.userId)],
+);
+
 /** A card's picture, at most one active per card; the storage rules are in docs/data-model.md. */
 export const cardImages = sqliteTable(
   "card_images",

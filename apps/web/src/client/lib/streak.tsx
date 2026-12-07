@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { useDailyGoal } from "@lymi/client/daily-goal";
+import { usePlannedBreak } from "@lymi/client/planned-break";
 import { type DayPlatform, startDayTurn } from "@lymi/client/sync";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
@@ -117,6 +118,7 @@ export function StreakPlace() {
   const streak = useQuery(streakQuery);
   const due = useDueToday();
   const goal = useDailyGoal();
+  const planned = usePlannedBreak();
   const [open, setOpen] = useStreakOpen();
   const { t } = useLingui();
   // Back names the screen under the streak, whichever screen opened it; until that screen has a name it says Back.
@@ -126,11 +128,17 @@ export function StreakPlace() {
     <StreakPlaceView
       open={open}
       returnsTo={under ?? t`Back`}
-      onOpenChange={setOpen}
+      onOpenChange={(next) => {
+        if (!next) planned.stopWatching();
+        setOpen(next);
+      }}
       summary={streak.data}
       due={due}
       onGoalChange={goal.change}
       goalStatus={goal.status}
+      onPlanBreak={(plan) => planned.plan(plan)}
+      onEndBreak={planned.end}
+      breakFailed={planned.failed}
     />
   );
 }

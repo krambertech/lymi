@@ -114,6 +114,14 @@ export const InsightsOut = z
   .meta({ id: "Insights" });
 export type InsightsOut = z.infer<typeof InsightsOut>;
 
+export const Break = z
+  .object({
+    start: LocalDate.meta({ description: "The first day of the break, local YYYY-MM-DD" }),
+    end: LocalDate.meta({ description: "The last day of the break, included, local YYYY-MM-DD" }),
+  })
+  .meta({ id: "Break" });
+export type Break = z.infer<typeof Break>;
+
 export const StreakOut = z
   .object({
     today: ReviewDayProgress,
@@ -123,13 +131,17 @@ export const StreakOut = z
     }),
     current: z.number().int().meta({
       description:
-        "Days in a row whose goal was satisfied. Today adds once satisfied and is otherwise skipped; a nothing-due day or a rest day keeps the run without adding.",
+        "Days in a row whose goal was satisfied. Today adds once satisfied and is otherwise skipped; a nothing-due day, a rest day or a day inside a break keeps the run without adding.",
     }),
     longest: z.number().int().meta({ description: "The longest such run anywhere in the history" }),
     reviewedDays: z.number().int().meta({ description: "Days with at least one attempt, ever" }),
     restDays: z.array(LocalDate).meta({
       description:
-        "Past days that fell short but kept the run, oldest first: a run allows one rest day in any seven days. Derived on every read.",
+        "Past days that fell short but kept the run, oldest first: a run allows one rest day in any seven days. A day inside a break is never a rest day. Derived on every read.",
+    }),
+    breaks: z.array(Break).optional().meta({
+      description:
+        "Every planned, running or past break, oldest first. A day inside one keeps the run without adding; a day whose goal was met still adds. Only the learner plans or ends a break. Always sent; absent only from older servers and responses cached before breaks existed.",
     }),
     days: z
       .array(

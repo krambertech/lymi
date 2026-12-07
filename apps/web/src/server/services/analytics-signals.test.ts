@@ -2,11 +2,13 @@ import { eq } from "@lymi/core/db";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { type Db, schema } from "../db";
 import type { AnalyticsWriter } from "./analytics";
+import { endBreak, planBreak } from "./breaks";
 import { addCards, archiveCards, updateCard } from "./cards";
 import { addDays, dateFormatter } from "./days";
 import { createDeck } from "./decks";
 import { gradeCard } from "./review";
 import { openDay } from "./review-days";
+import { holdNoon } from "./test-clock";
 import { learner, testDb } from "./test-db";
 
 let db: Db;
@@ -127,6 +129,31 @@ it("reports a first hint with its source, and archives by origin without card te
     { name: "cards_archived", origin: "typed", count: 2, ai_written: 1 },
   ]);
   expect(JSON.stringify(all)).not.toContain("private");
+});
+
+it("reports a planned, edited and ended break by its length and lead, never its dates", async () => {
+  holdNoon();
+  try {
+    const { analytics, events } = writer();
+    const ctx = { ...(await learner(db, "signals-break", "Learner")), analytics };
+    const today = dateFormatter("UTC").format(new Date());
+    await planBreak(ctx, { start: addDays(today, 2), end: addDays(today, 6) });
+    await planBreak(ctx, { start: addDays(today, 3), end: addDays(today, 4) });
+    await endBreak(ctx);
+    await planBreak(ctx, { start: today, end: addDays(today, 9) });
+    await endBreak(ctx);
+
+    const breaks = (await events()).filter((event) => event.name.startsWith("break_"));
+    expect(breaks).toEqual([
+      { name: "break_planned", days: 5, lead_days: 2, edited: false },
+      { name: "break_planned", days: 2, lead_days: 3, edited: true },
+      { name: "break_ended", stage: "planned", days_left: 2 },
+      { name: "break_planned", days: 10, lead_days: 0, edited: false },
+      { name: "break_ended", stage: "running", days_left: 9 },
+    ]);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("names the notation kinds added and graded, and none for plain cards", async () => {

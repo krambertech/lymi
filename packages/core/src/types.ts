@@ -1017,6 +1017,20 @@ export const RecallLevel = z.union(
 );
 export type RecallLevel = z.infer<typeof RecallLevel>;
 
+export const MAX_BREAK_DAYS = 30;
+
+const BreakDay = z.iso.date({ error: "Use a date as YYYY-MM-DD." });
+
+export const BreakInput = z.object({
+  start: BreakDay.meta({
+    description: "The first day of the break, local YYYY-MM-DD; today or later",
+  }),
+  end: BreakDay.meta({
+    description: `The last day of the break, included; on or after start, at most ${MAX_BREAK_DAYS} days in all`,
+  }),
+});
+export type BreakInput = z.infer<typeof BreakInput>;
+
 /** The goal a learner starts with when they skip choosing one while getting set up. */
 export const STARTING_DAILY_GOAL = 25;
 

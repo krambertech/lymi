@@ -31,6 +31,7 @@ import {
   termKey,
 } from "@lymi/core";
 import { and, eq, inArray, isNotNull, isNull, ne, or, sql } from "@lymi/core/db";
+import { notationOf } from "@lymi/core/notes";
 import type { Import } from "@lymi/core/schema";
 import { type BatchStatement, batchStatements } from "../batch";
 import { schema } from "../db";
@@ -967,6 +968,7 @@ export async function writeChunk<Note>(
       count: addedCount,
       source: row.source,
       ...(normalized > 0 ? { normalized } : {}),
+      ...notationOf(added.map((item) => ({ ...item.card.fields, hint: item.card.hint?.text }))),
     });
   return { pictures: moved ? pictures : [] };
 }

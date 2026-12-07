@@ -14,6 +14,7 @@ import {
   sourceLink,
   termShowsPronunciation,
 } from "@lymi/core";
+import { notationText } from "@lymi/core/notation";
 import { ARRIVE } from "@lymi/design";
 import { useQuery } from "@tanstack/react-query";
 import { type Href, useLocalSearchParams, useRouter } from "expo-router";
@@ -46,6 +47,7 @@ import { ExampleLines } from "../../../../ui/example-lines";
 import { GRADES, GradeMark } from "../../../../ui/grade";
 import { Icon, type IconName } from "../../../../ui/icons";
 import { LoadFailed, useLoadFailed } from "../../../../ui/load-failed";
+import { FieldText, notationLabel } from "../../../../ui/notation";
 import { PitchChart } from "../../../../ui/pitch-chart";
 import { Plate, Press, Text } from "../../../../ui/primitives";
 import { useAccessibilitySizes } from "../../../../ui/row";
@@ -318,9 +320,10 @@ export default function CardPage() {
       {waiting("meaning") ? (
         <Working />
       ) : (
-        <Text className={`text-md ${card.meaning ? "text-ink" : "text-ink-muted"}`}>
-          {card.meaning || t`No meaning yet`}
-        </Text>
+        <FieldText
+          text={card.meaning || t`No meaning yet`}
+          className={`text-md ${card.meaning ? "text-ink" : "text-ink-muted"}`}
+        />
       )}
     </Field>,
     card.example ? (
@@ -393,7 +396,7 @@ export default function CardPage() {
         field="hint"
         onPress={edit("hint")}
       >
-        <Text className="text-md text-ink">{card.hint}</Text>
+        <FieldText text={card.hint} className="text-md text-ink" />
       </Field>
     ),
   ].filter(Boolean);
@@ -498,11 +501,11 @@ export default function CardPage() {
 
   return (
     <Screen
-      title={card.term}
+      title={notationText(card.term)}
       titleLang={card.language}
       // The page holds the term with its furigana or stress, and the bar takes it plain once it scrolls under.
       header={
-        reading ? (
+        reading || notationLabel(card.term) ? (
           <TermText
             card={card}
             className="text-3xl font-medium tracking-tight text-ink"

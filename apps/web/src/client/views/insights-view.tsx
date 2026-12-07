@@ -6,6 +6,7 @@ import { Button } from "../components/button";
 import { DAY_GRID_HEIGHT, DayGrid } from "../components/day-grid";
 import { ErrorState } from "../components/empty-state";
 import { Screen } from "../components/layout/screen";
+import { FieldText } from "../components/notation";
 import { RecallTally } from "../components/recall-tally";
 import { RunStrip } from "../components/run-strip";
 import { Segmented } from "../components/segmented";
@@ -358,9 +359,13 @@ export function InsightsView({
                     lang={c.language ?? undefined}
                     dir={textDirection(c.language)}
                   >
-                    {c.term}
+                    <FieldText text={c.term} />
                   </span>
-                  {c.meaning && <span className="ms-2 text-sm text-ink-muted">{c.meaning}</span>}
+                  {c.meaning && (
+                    <span className="ms-2 text-sm text-ink-muted">
+                      <FieldText text={c.meaning} />
+                    </span>
+                  )}
                 </span>
                 {/* Both numbers carry their unit: "7 of 12" alone leaves the reader to
                     guess which is which, even under the heading. */}

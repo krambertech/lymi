@@ -7,6 +7,7 @@ import {
   type PublicationTag,
   type StatedFieldSource,
 } from "@lymi/core";
+import { EXAM } from "./exam-persona";
 import { HEAVY } from "./heavy-persona";
 import { JAPANESE } from "./japanese-persona";
 import { COMPANIONS, JOINING, SHARED } from "./sharing-personas";
@@ -1227,6 +1228,7 @@ export const personas: Persona[] = [
   },
   HEAVY,
   JAPANESE,
+  EXAM,
   SHARED,
   JOINING,
 ];

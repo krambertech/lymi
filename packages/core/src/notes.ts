@@ -6,7 +6,14 @@ import MarkdownIt, {
   type Token,
 } from "markdown-it";
 import underline from "markdown-it-ins";
-import { type NotationSpan, scanNotation } from "./notation";
+import {
+  type FieldInline,
+  NOTATION_KINDS,
+  type NotationKind,
+  type NotationSpan,
+  parseFieldNotation,
+  scanNotation,
+} from "./notation";
 
 // Notes are a Markdown subset; docs/design/library-decks-and-cards.md#notes owns the rules.
 // A subpath of its own, `@lymi/core/notes`, so only a bundle that reads notes carries markdown-it.
@@ -249,4 +256,46 @@ const MARKUP = /[*_\\+~[<]|^[ \t]*(?:-|\d{1,9}[.)])(?:[ \t]|$)/m;
  */
 export function notesToText(source: string): string {
   return MARKUP.test(source) ? blockText(parseNotes(source)) : source;
+}
+
+const CHEMISTRY = /\\(?:ce|pu)\s*\{/;
+
+function inlineKinds(nodes: readonly (NoteInline | FieldInline)[], into: Set<NotationKind>) {
+  for (const node of nodes) {
+    if (node.type === "math") into.add(CHEMISTRY.test(node.tex) ? "chemistry" : "math");
+    else if (node.type === "code") into.add("code");
+    else if ("children" in node) inlineKinds(node.children, into);
+  }
+}
+
+function blockKinds(blocks: readonly NoteBlock[], into: Set<NotationKind>) {
+  for (const block of blocks) {
+    if (block.type === "paragraph") inlineKinds(block.children, into);
+    else if (block.type === "list") for (const item of block.items) blockKinds(item, into);
+    else if (block.type === "codeBlock") into.add("code");
+    else into.add(CHEMISTRY.test(block.tex) ? "chemistry" : "math");
+  }
+}
+
+interface NotationFields {
+  term?: string | null | undefined;
+  meaning?: string | null | undefined;
+  example?: string | null | undefined;
+  hint?: string | null | undefined;
+  notes?: string | null | undefined;
+}
+
+export function notationOf(cards: Iterable<NotationFields>): { notation?: NotationKind[] } {
+  const kinds = new Set<NotationKind>();
+  for (const card of cards) addKinds(card, kinds);
+  const notation = NOTATION_KINDS.filter((kind) => kinds.has(kind));
+  return notation.length > 0 ? { notation } : {};
+}
+
+function addKinds(card: NotationFields, kinds: Set<NotationKind>) {
+  for (const field of [card.term, card.meaning, card.example, card.hint]) {
+    if (field) inlineKinds(parseFieldNotation(field), kinds);
+  }
+  if (card.notes && /[$`\\~]/.test(card.notes))
+    blockKinds(parseNotes(card.notes, { notation: true }), kinds);
 }

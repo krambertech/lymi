@@ -6,7 +6,7 @@ decision: fit FSRS weights per learner on the server and adopt them only when th
 
 # A scheduler tuned to the learner
 
-Every learner gets the same FSRS-6 weights and the same 90% recall level from [`fsrs.ts`](../../packages/core/src/fsrs.ts). A learner who forgets faster than the defaults assume gets intervals that are too long, and nobody can trade reviews for recall. This proposal fits the weights to each learner's own grades, then lets them pick one of three recall levels. [The shaping page](https://claude.ai/artifact/PgJwZQSbK7gY6ho1LZXqpi) has the research, option mockups and a cost calculator. The four questions at the end are not decided.
+Every learner gets the same FSRS-6 weights and the same 90% recall level from [`fsrs.ts`](../../packages/core/src/fsrs.ts). A learner who forgets faster than the defaults assume gets intervals that are too long, and nobody can trade reviews for recall. This proposal fits the weights to each learner's own grades, then lets them pick one of three recall levels. [The shaping page](https://claude.ai/artifact/PgJwZQSbK7gY6ho1LZXqpi) has the research, option mockups and a cost calculator. Kateryna settled its four open questions on 7 December 2026; they are recorded under Decision.
 
 **Recall level** is the chance of recalling a card when it comes up, which FSRS calls desired retention. It needs its own term because [CONTEXT.md](../../CONTEXT.md) lists "target" as a word to avoid for the daily goal.
 
@@ -31,7 +31,10 @@ Every learner gets the same FSRS-6 weights and the same 90% recall level from [`
 - **Adopt only a better fit.** The fit trains on the older 80% of targets and scores the new and current weights on the newest 20%, which it has not seen. When the new weights score better, it refits on everything and adopts that. Weights are clipped to FSRS bounds.
 - **Due dates never move in bulk.** A new fit or a new recall level changes a card's interval only at its next grade. Bulk rescheduling is the step that buried the Anki learner above.
 - **Retrievability moves at once.** The decay is one of the fitted weights, so an adopted fit changes every card's retrievability immediately. The draw order ([ADR 0019](../adr/0019-the-review-queue-is-a-deterministic-weighted-draw.md)), Insights, the `review_graded` bucket and the load preview all read retrievability with the learner's current weights, so a new fit reorders the queue the same day.
-- **Three recall levels.** "How much to review" offers Fewer reviews (85%), Balanced (90%, the default) and Remember more (95%). Beside them, a preview runs the learner's own cards, weights and recent pace of new cards forward 30 days and shows reviews a day against the daily goal. A higher level shows up as cards waiting at the end of a day, because the goal counts attempts and Lymi never pulls cards forward ([review.md](../review.md)).
+- **Three recall levels.** Confirmed 7 December 2026. "How much to review" offers Fewer reviews (85%), Balanced (90%, the default) and Remember more (95%). Beside them, a preview runs the learner's own cards, weights and recent pace of new cards forward 30 days and shows reviews a day against the daily goal. A higher level shows up as cards waiting at the end of a day, because the goal counts attempts and Lymi never pulls cards forward ([review.md](../review.md)).
+- **In Settings, not the streak modal.** The choice sits in a Review group in Settings, decided 7 December 2026. The daily goal stays alone in the streak modal.
+- **Tuning is silent.** Lymi says nothing when it adopts a fit: no Insights line, toast or notification, decided 7 December 2026. Due dates never jump, so there is nothing sudden to explain, and `schedule_fitted` is how the team sees fits.
+- **Anki's own weights are a candidate.** When an imported collection's deck config carries FSRS weights, they are scored with the same holdout as a fit and adopted only if they beat the current ones, decided 7 December 2026. Anki keeps weights per preset and older collections hold 19 FSRS-5 weights, so a copy is never trusted as it is. Without them, the fit runs on the imported log.
 - **Way back.** "Use the standard schedule" returns to default weights and 90%.
 - **Learner data.** Weights and recall level go into export and leave with the account.
 - **Free.** Scheduling stays on the free plan. A paywall would save a fraction of a cent per learner, and [the payments proposal](premium-subscription-and-payments.md) keeps review free.
@@ -52,12 +55,14 @@ Each goes into [analytics.md](../analytics.md) with its slice.
 ## Delivery
 
 1. **Measure.** Add `scheduler` and the retrievability bucket to `review_graded`, so the gap between default weights and real recall is known before anything changes.
-2. **Quiet tuning.** First a spike: run an fsrs-rs WASM build in a Worker. fsrs-browser uses threads and shared memory, which Workers may refuse; `@open-spaced-repetition/binding` has a single-thread WASI build that is still beta; building fsrs-rs 7 for plain WASM is the fallback. Then the fit Workflow, per-learner weights in D1, `schedule_fitted`, a line in Insights, export and deletion. Done when a learner with an Anki import is fitted within an hour of it and the next grade uses the new weights.
-3. **Recall levels.** The choice, its preview and `recall_level_set` on the web, then the phone in a linked issue. Update [review.md](../review.md), CONTEXT.md and the public scheduling page in the same change.
+2. **Quiet tuning.** First a spike: run an fsrs-rs WASM build in a Worker. fsrs-browser uses threads and shared memory, which Workers may refuse; `@open-spaced-repetition/binding` has a single-thread WASI build that is still beta; building fsrs-rs 7 for plain WASM is the fallback. Then the fit Workflow, per-learner weights in D1, Anki's weights as a candidate on import, `schedule_fitted`, export and deletion. Done when a learner with an Anki import is fitted within an hour of it and the next grade uses the new weights.
+3. **Recall levels.** The Review group in Settings with the choice, its preview and `recall_level_set` on the web, then the phone in a linked issue. Update [review.md](../review.md), CONTEXT.md and the public scheduling page in the same change.
 
-## Open questions
+## Decided questions
 
-1. Three levels at 85%, 90% and 95%, or a wider range? Lean: three.
-2. Where does the choice live? Lean: the streak modal under the daily goal, since both answer "how much a day". The alternative is a Review group in Settings.
-3. Does Lymi say when it tunes the schedule? Lean: one line in Insights, no toast or notification.
-4. Read the weights Anki already fitted when a collection is imported? Lean: yes, if its deck config carries them; otherwise fit from the imported log.
+Settled by Kateryna on 7 December 2026:
+
+1. Three levels at 85%, 90% and 95%, as leaned.
+2. The choice lives in a Review group in Settings, not the streak modal the proposal leaned towards.
+3. Lymi says nothing when it tunes, not even the Insights line the proposal leaned towards.
+4. Anki's fitted weights are read on import as a candidate and scored with the holdout before adoption, a step beyond the lean.

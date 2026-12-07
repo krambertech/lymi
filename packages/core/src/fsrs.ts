@@ -97,6 +97,16 @@ export function retrievability(state: FsrsCard, now: Date = new Date()): number 
   return scheduler.get_retrievability(state, now, false);
 }
 
+export const RETRIEVABILITY_BAND = 5;
+
+export function retrievabilityBand(state: FsrsCard, now: Date = new Date()): number | null {
+  if (state.state === State.New || !state.last_review) return null;
+  const r = retrievability(state, now);
+  if (!Number.isFinite(r)) return null;
+  const percent = Math.min(99, Math.max(0, Math.floor(r * 100 + 1e-9)));
+  return percent - (percent % RETRIEVABILITY_BAND);
+}
+
 export function serializeState(card: FsrsCard): string {
   return JSON.stringify(card);
 }

@@ -239,6 +239,7 @@ export function speechCallCost(
 
 /** The scheduler's card state before a grade, by its number in ts-fsrs. */
 export const CARD_STATES = ["new", "learning", "review", "relearning"] as const;
+export const SCHEDULERS = ["default", "tuned"] as const;
 const tokens = z.number().int().nonnegative().max(10_000_000);
 export type Attribution = z.infer<typeof Attribution>;
 
@@ -306,6 +307,8 @@ export const analyticsEvents = {
     mode: ReviewModeKey,
     grade: z.number().int().min(1).max(4),
     state: z.enum(CARD_STATES).optional(),
+    scheduler: z.enum(SCHEDULERS).optional(),
+    retrievability: z.number().int().min(0).max(95).multipleOf(5).optional(),
     aid: ReviewAid.optional(),
     reading: z.enum(["cue", "answer"]).optional(),
     example_readings: count.optional(),

@@ -408,3 +408,27 @@ it("says a right-to-left card's direction once, never its text", async () => {
   expect(graded.map((event) => event.text_direction)).toEqual(["rtl", undefined]);
   expect(JSON.stringify(graded)).not.toContain("كتاب");
 });
+
+it("says which scheduler graded a card and how likely recall was, once it has been reviewed", async () => {
+  const student = await learner(db, "analytics-retrievability", "Learner");
+  const { analytics, capture, settled } = writer();
+  const ctx = { ...student, analytics };
+  const deck = await createDeck(ctx, { name: "Recall" });
+  const [added] = await addCards(ctx, [{ deckId: deck.id, term: "recall" }]);
+  const cardId = added?.status === "added" ? added.card.id : "";
+  const start = Date.now() - 3 * 86_400_000;
+  const grade = (rating: 1 | 3, at: number) =>
+    gradeCard(ctx, { cardId, direction: "recognition", rating, reviewedAt: new Date(at) });
+  await grade(1, start);
+  await grade(3, start + 600_000);
+  await grade(3, start + 600_000 + 86_400_000);
+  await settled();
+  const graded = capture.mock.calls
+    .map((call) => call[0])
+    .filter((event) => event.name === "review_graded");
+  expect(graded.map((e) => [e.state, e.scheduler, e.retrievability])).toEqual([
+    ["new", "default", undefined],
+    ["learning", "default", 95],
+    ["review", "default", 75],
+  ]);
+});

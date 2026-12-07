@@ -7,6 +7,7 @@ CREATE TABLE `learner_schedulers` (
 	`queued_at` integer,
 	`fitted_at` integer,
 	`fitted_reviews` integer DEFAULT 0 NOT NULL,
+	`retry_at_reviews` integer,
 	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
 	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
 	FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE cascade

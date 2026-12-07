@@ -381,6 +381,7 @@ export const learnerSchedulers = sqliteTable(
     queuedAt: integer("queued_at", { mode: "timestamp_ms" }),
     fittedAt: integer("fitted_at", { mode: "timestamp_ms" }),
     fittedReviews: integer("fitted_reviews").notNull().default(0),
+    retryAtReviews: integer("retry_at_reviews"),
     ...timestamps,
   },
   (t) => [index("learner_schedulers_queued_idx").on(t.queuedAt)],

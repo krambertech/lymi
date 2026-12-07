@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "c43352b3-8fed-41f4-89e5-60d0e4b9af46",
+  "id": "af38f5ea-5692-4556-9ef0-f7d95c1dd336",
   "prevId": "76dba0f0-338b-4ea7-8554-1c1b3711a453",
   "tables": {
     "account_deletions": {
@@ -3439,6 +3439,13 @@
           "notNull": true,
           "autoincrement": false,
           "default": 0
+        },
+        "retry_at_reviews": {
+          "name": "retry_at_reviews",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         },
         "created_at": {
           "name": "created_at",

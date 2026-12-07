@@ -24,7 +24,7 @@ export interface FitRunParams {
 }
 
 export type FitResult =
-  | { outcome: "too_little_history"; reviews: number }
+  | { outcome: "too_little_history"; reviews: number; targets: number }
   | { outcome: "kept"; reviews: number; change: number }
   | { outcome: "adopted"; reviews: number; change: number; weights: number[] };
 
@@ -145,7 +145,8 @@ export async function fitWeights(
 ): Promise<FitResult> {
   const reviews = history.ratings.length;
   const targets = targetsOf(history);
-  if (targets.length < MIN_TARGETS) return { outcome: "too_little_history", reviews };
+  if (targets.length < MIN_TARGETS)
+    return { outcome: "too_little_history", reviews, targets: targets.length };
   const { train, test } = holdoutSplit(targets);
   const fitted = weightsFrom(await fitter(fitItems(history, train)));
   const standing = logLoss(current ?? default_w, history, test);
@@ -203,15 +204,28 @@ export async function fitInputs(db: Db, userId: string): Promise<FitInputs> {
   };
 }
 
-function settled(at: Date) {
-  return { queuedAt: null, fittedAt: at, updatedAt: at };
+function progress(result: FitResult | { outcome: "failed"; reviews: number }) {
+  if (result.outcome === "too_little_history")
+    return { retryAtReviews: result.reviews + MIN_TARGETS - result.targets };
+  if (result.outcome === "failed")
+    return { retryAtReviews: Math.max(MIN_TARGETS, result.reviews) * 2 };
+  return { fittedReviews: result.reviews, retryAtReviews: null };
+}
+
+export async function countedReviews(db: Db, userId: string): Promise<number> {
+  const [row] = await db
+    .select({ reviews: sql<number>`count(*)` })
+    .from(schema.reviews)
+    .where(eq(schema.reviews.userId, userId));
+  return row?.reviews ?? 0;
 }
 
 export async function recordFit(
   db: Db,
   userId: string,
-  result: FitResult | { outcome: "failed" | "off" },
-  at: Date,
+  result: FitResult | { outcome: "failed"; reviews: number } | { outcome: "off" },
+  inputsAt: Date,
+  at: Date = inputsAt,
 ) {
   if (result.outcome === "off") {
     await db
@@ -220,17 +234,23 @@ export async function recordFit(
       .where(eq(schema.learnerSchedulers.userId, userId));
     return;
   }
-  const reviews = "reviews" in result ? { fittedReviews: result.reviews } : {};
   const scored = result.outcome === "adopted" || result.outcome === "kept";
+  const importedLater = sql`${schema.learnerSchedulers.importedAt} > ${inputsAt.getTime()}`;
   const set = {
-    ...settled(at),
-    ...reviews,
-    ...(scored ? { candidates: null } : {}),
+    queuedAt: null,
+    fittedAt: inputsAt,
+    updatedAt: at,
+    ...progress(result),
+    ...(scored
+      ? {
+          candidates: sql`case when ${importedLater} then ${schema.learnerSchedulers.candidates} else null end`,
+        }
+      : {}),
     ...(result.outcome === "adopted" ? { weights: result.weights, adoptedAt: at } : {}),
   };
   await db
     .insert(schema.learnerSchedulers)
-    .values({ userId, ...set })
+    .values({ userId, ...set, ...(scored ? { candidates: null } : {}) })
     .onConflictDoUpdate({ target: schema.learnerSchedulers.userId, set });
 }
 
@@ -296,11 +316,17 @@ export interface DueFit {
 }
 
 export function dueTrigger(
-  row: { reviews: number; fittedAt: Date | null; fittedReviews: number },
+  row: {
+    reviews: number;
+    fittedAt: Date | null;
+    fittedReviews: number;
+    retryAtReviews: number | null;
+  },
   at: Date,
 ): FitTrigger | null {
   if (row.reviews < MIN_TARGETS) return null;
-  if (row.reviews >= Math.max(MIN_TARGETS, row.fittedReviews * 2)) return "doubled";
+  const doubling = row.retryAtReviews ?? Math.max(MIN_TARGETS, row.fittedReviews * 2);
+  if (row.reviews >= doubling) return "doubled";
   if (
     row.fittedAt &&
     row.fittedAt.getTime() <= at.getTime() - REFIT_AFTER_MS &&
@@ -335,11 +361,13 @@ export async function dueFits(db: Db, at: Date, sweep: boolean): Promise<DueFit[
     reviews: number;
     fittedAt: number | null;
     fittedReviews: number | null;
+    retryAtReviews: number | null;
   }>(sql`
     select o.user_id as userId,
       (select count(*) from reviews r where r.user_id = o.user_id) as reviews,
       s.fitted_at as fittedAt,
-      s.fitted_reviews as fittedReviews
+      s.fitted_reviews as fittedReviews,
+      s.retry_at_reviews as retryAtReviews
     from learner_openings o
     left join learner_schedulers s on s.user_id = o.user_id
     left join user_settings us on us.user_id = o.user_id
@@ -356,6 +384,7 @@ export async function dueFits(db: Db, at: Date, sweep: boolean): Promise<DueFit[
         reviews: row.reviews,
         fittedAt: row.fittedAt === null ? null : new Date(row.fittedAt),
         fittedReviews: row.fittedReviews ?? 0,
+        retryAtReviews: row.retryAtReviews,
       },
       at,
     );

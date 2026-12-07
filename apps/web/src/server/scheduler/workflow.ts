@@ -10,6 +10,7 @@ import {
   type FitRunParams,
   fitInputs,
   fitWeights,
+  countedReviews,
   fittedEvent,
   readGradeHistory,
   recordFit,
@@ -33,6 +34,7 @@ type Fitted = FitResult | { outcome: "off" };
 export class FitWorkflow extends WorkflowEntrypoint<Bindings, FitRunParams> {
   async run(event: WorkflowEvent<FitRunParams>, step: WorkflowStep) {
     const { userId, trigger } = event.payload;
+    const inputsAt = event.timestamp;
     const db = createDb(this.env.DB);
     const analytics = () =>
       productAnalytics(this.env, userId, undefined, analyticsContextFor(db, userId));
@@ -46,7 +48,8 @@ export class FitWorkflow extends WorkflowEntrypoint<Bindings, FitRunParams> {
       });
     } catch (error) {
       await step.do("failed", RECORD_STEP, async () => {
-        await recordFit(db, userId, { outcome: "failed" }, new Date());
+        const reviews = await countedReviews(db, userId);
+        await recordFit(db, userId, { outcome: "failed", reviews }, inputsAt, new Date());
         const writer = analytics();
         track(writer, fittedEvent({ outcome: "failed" }, trigger));
         await writer.flush();
@@ -59,7 +62,7 @@ export class FitWorkflow extends WorkflowEntrypoint<Bindings, FitRunParams> {
       return { outcome: "failed" as const };
     }
     await step.do("record", RECORD_STEP, async () => {
-      await recordFit(db, userId, fitted, new Date());
+      await recordFit(db, userId, fitted, inputsAt, new Date());
       if (fitted.outcome === "off") return;
       const writer = analytics();
       track(writer, fittedEvent(fitted, trigger));

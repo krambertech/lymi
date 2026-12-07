@@ -422,6 +422,7 @@ describe("exporting the library as a Lymi zip", () => {
       "Old list",
       "Signs",
     ]);
+    expect(manifest.scheduler).toEqual({ tuned: true, weights: null });
 
     const copy = await fresh("Copy");
     const { preview, result } = await runImport(copy, "lymi-library.zip", bytes);

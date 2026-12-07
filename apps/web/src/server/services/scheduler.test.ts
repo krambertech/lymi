@@ -132,6 +132,19 @@ describe("reading a learner's grades", () => {
   });
 });
 
+describe("reading a long history", () => {
+  it("reads every grade across pages, even where many share one moment", async () => {
+    const reviews = syntheticReviews({ reviews: 5200, seed: 21 }).map((review) => ({
+      ...review,
+      at: Math.floor(review.at / DAY) * DAY,
+    }));
+    const who = await seeded("pager", reviews);
+    const read = await readGradeHistory(db, who.userId);
+    expect(read.ratings.length).toBe(reviews.length);
+    expect(read.lengths.reduce((a, b) => a + b, 0)).toBe(reviews.length);
+  }, 120_000);
+});
+
 describe("fitting", () => {
   it("adopts a fit that predicts a forgetful learner better than the defaults", async () => {
     const history = historyOf(syntheticReviews({ reviews: 4000 }));
@@ -191,7 +204,7 @@ describe("fitting", () => {
     const unused: Fitter = async () => {
       throw new Error("fitted too early");
     };
-    expect(await fitWeights(history, null, [], unused)).toEqual({
+    expect(await fitWeights(history, null, [], unused)).toMatchObject({
       outcome: "too_little_history",
       reviews: 60,
     });
@@ -201,17 +214,64 @@ describe("fitting", () => {
 describe("when a fit is due", () => {
   const at = NOW;
   it("starts once a learner has 64 reviews", () => {
-    expect(dueTrigger({ reviews: 63, fittedAt: null, fittedReviews: 0 }, at)).toBeNull();
-    expect(dueTrigger({ reviews: 64, fittedAt: null, fittedReviews: 0 }, at)).toBe("doubled");
+    expect(
+      dueTrigger({ reviews: 63, fittedAt: null, fittedReviews: 0, retryAtReviews: null }, at),
+    ).toBeNull();
+    expect(
+      dueTrigger({ reviews: 64, fittedAt: null, fittedReviews: 0, retryAtReviews: null }, at),
+    ).toBe("doubled");
   });
 
   it("comes back when reviews double, or after a month with new reviews", () => {
     const recent = new Date(at.getTime() - 5 * DAY);
     const old = new Date(at.getTime() - 31 * DAY);
-    expect(dueTrigger({ reviews: 199, fittedAt: recent, fittedReviews: 100 }, at)).toBeNull();
-    expect(dueTrigger({ reviews: 200, fittedAt: recent, fittedReviews: 100 }, at)).toBe("doubled");
-    expect(dueTrigger({ reviews: 101, fittedAt: old, fittedReviews: 100 }, at)).toBe("monthly");
-    expect(dueTrigger({ reviews: 100, fittedAt: old, fittedReviews: 100 }, at)).toBeNull();
+    expect(
+      dueTrigger({ reviews: 199, fittedAt: recent, fittedReviews: 100, retryAtReviews: null }, at),
+    ).toBeNull();
+    expect(
+      dueTrigger({ reviews: 200, fittedAt: recent, fittedReviews: 100, retryAtReviews: null }, at),
+    ).toBe("doubled");
+    expect(
+      dueTrigger({ reviews: 101, fittedAt: old, fittedReviews: 100, retryAtReviews: null }, at),
+    ).toBe("monthly");
+    expect(
+      dueTrigger({ reviews: 100, fittedAt: old, fittedReviews: 100, retryAtReviews: null }, at),
+    ).toBeNull();
+  });
+});
+
+describe("a fit with too little history", () => {
+  it("comes back once enough more reviews could supply the missing targets", async () => {
+    const who = await learner(db, "short", "Short");
+    await recordFit(
+      db,
+      who.userId,
+      { outcome: "too_little_history", reviews: 100, targets: 0 },
+      NOW,
+    );
+    const [row] = await db
+      .select()
+      .from(schema.learnerSchedulers)
+      .where(eq(schema.learnerSchedulers.userId, who.userId));
+    expect(row).toMatchObject({ fittedReviews: 0, retryAtReviews: 164 });
+    const soon = new Date(NOW.getTime() + 5 * DAY);
+    const state = { fittedAt: NOW, fittedReviews: 0, retryAtReviews: 164 };
+    expect(dueTrigger({ ...state, reviews: 163 }, soon)).toBeNull();
+    expect(dueTrigger({ ...state, reviews: 164 }, soon)).toBe("doubled");
+  });
+});
+
+describe("a failed fit", () => {
+  it("waits for the learner's reviews to double before trying again", async () => {
+    const who = await learner(db, "failing", "Failing");
+    await recordFit(db, who.userId, { outcome: "failed", reviews: 80 }, NOW);
+    const [row] = await db
+      .select()
+      .from(schema.learnerSchedulers)
+      .where(eq(schema.learnerSchedulers.userId, who.userId));
+    expect(row).toMatchObject({ fittedReviews: 0, retryAtReviews: 160 });
+    const tomorrow = new Date(NOW.getTime() + DAY);
+    expect(dueTrigger({ ...row!, reviews: 90 }, tomorrow)).toBeNull();
   });
 });
 
@@ -240,6 +300,26 @@ describe("queueing", () => {
     expect(
       await queueScheduleFits(db, queue, new Date(NOW.getTime() + 30 * 60_000), { sweep: false }),
     ).toEqual({ queued: 0, failed: 0 });
+  });
+
+  it("fits again after an import that landed while a fit was running, keeping its weights", async () => {
+    const who = await learner(db, "racer", "Racer");
+    const landed = new Date(NOW.getTime() + 60_000);
+    await db
+      .insert(schema.learnerSchedulers)
+      .values({ userId: who.userId, importedAt: landed, candidates: [[...FORGETFUL_WEIGHTS]] });
+    await recordFit(
+      db,
+      who.userId,
+      { outcome: "kept", reviews: 900, change: 0 },
+      NOW,
+      new Date(NOW.getTime() + 120_000),
+    );
+    expect((await fitInputs(db, who.userId)).candidates).toHaveLength(1);
+    created.length = 0;
+    await queueScheduleFits(db, queue, new Date(NOW.getTime() + 15 * 60_000), { sweep: false });
+    expect(created).toEqual([{ userId: who.userId, trigger: "import" }]);
+    await recordFit(db, who.userId, { outcome: "kept", reviews: 900, change: 0 }, landed);
   });
 
   it("leaves a learner who turned tuning off alone", async () => {
@@ -295,7 +375,12 @@ describe("adopted weights", () => {
       .insert(schema.learnerSchedulers)
       .values({ userId: who.userId, candidates: [[...FORGETFUL_WEIGHTS]] });
     expect((await fitInputs(db, who.userId)).candidates).toHaveLength(1);
-    await recordFit(db, who.userId, { outcome: "too_little_history", reviews: 10 }, NOW);
+    await recordFit(
+      db,
+      who.userId,
+      { outcome: "too_little_history", reviews: 10, targets: 2 },
+      NOW,
+    );
     expect((await fitInputs(db, who.userId)).candidates).toHaveLength(1);
     await recordFit(db, who.userId, { outcome: "kept", reviews: 500, change: 0 }, NOW);
     expect((await fitInputs(db, who.userId)).candidates).toEqual([]);

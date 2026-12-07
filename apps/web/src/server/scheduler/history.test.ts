@@ -2,15 +2,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { default_w } from "ts-fsrs";
 import { describe, expect, test, vi } from "vitest";
-import {
-  fitItems,
-  holdoutSplit,
-  logLoss,
-  MIN_TARGETS,
-  targetsOf,
-  utcDay,
-  weightsFrom,
-} from "./history";
+import { fitItems, holdoutSplit, logLoss, MIN_TARGETS, targetsOf, weightsFrom } from "./history";
 import { FORGETFUL_WEIGHTS, historyOf, syntheticReviews } from "./test-synthetic";
 
 vi.hoisted(() => {
@@ -37,10 +29,6 @@ describe("targets", () => {
 
   test("leave out first grades, same-day grades and hinted grades", () => {
     expect([...targetsOf(history)].map((k) => history.at[k])).toEqual([at(2, 1), at(5)]);
-  });
-
-  test("count whole UTC calendar days, as ts-fsrs next() does", () => {
-    expect(utcDay(at(2, 1)) - utcDay(at(1, 23))).toBe(1);
   });
 
   test("keep a hinted grade in the history a later target is predicted from", () => {

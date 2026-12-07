@@ -19,6 +19,27 @@ beforeAll(async () => {
 
 const answers = { learningKind: "language", learningLanguage: "pt-BR", dailyGoal: 25 };
 
+describe("the tuned schedule in settings", () => {
+  it("turns off and on, and says how many reviews remain before the first fit", async () => {
+    const read = SettingsOut.parse(
+      await (await app.fetch("/api/settings", { as: learner })).json(),
+    );
+    expect(read).toMatchObject({ tunedSchedule: true, reviewsUntilTuned: 64 });
+    const off = await app.fetch("/api/settings", {
+      ...json({ tunedSchedule: false }, { method: "PATCH" }),
+      as: learner,
+    });
+    expect(SettingsOut.parse(await off.json())).toMatchObject({
+      tunedSchedule: false,
+      reviewsUntilTuned: 64,
+    });
+    const on = await app.fetch("/api/settings", {
+      ...json({ tunedSchedule: true }, { method: "PATCH", headers: { "x-api-key": key } }),
+    });
+    expect(SettingsOut.parse(await on.json()).tunedSchedule).toBe(true);
+  });
+});
+
 describe("PUT /api/settings/onboarding", () => {
   it("saves the answers for the learner", async () => {
     const response = await app.fetch("/api/settings/onboarding", {

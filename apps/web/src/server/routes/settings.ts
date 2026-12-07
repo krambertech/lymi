@@ -40,7 +40,7 @@ settings.patch(
     tags: ["Settings"],
     summary: "Change settings",
     description:
-      "Sets the app language, which also sets the language meanings are written in. Needs the write scope. `dailyGoal` is learner-only: an API key or token that sends it gets 403.",
+      "Sets the app language, which also sets the language meanings are written in, or the recall level each grade schedules for: 0.85, 0.9 (the standard schedule) or 0.95. A new level reaches each card at its next grade and moves no due date. Needs the write scope. `dailyGoal` is learner-only: an API key or token that sends it gets 403.",
     ok: { schema: SettingsOut, description: "Settings after the change" },
     errors: [400],
   }),

@@ -7,6 +7,7 @@ import {
   MACHINE,
   QueueOut,
   ReviewDayProgress,
+  ReviewForecastOut,
   ROUNDS,
   RoundsOut,
   UndoInput,
@@ -21,6 +22,7 @@ import {
   checkToday,
   gradeCard,
   reviewDraw,
+  reviewForecast,
   reviewHistory,
   reviewQueue,
   reviewRounds,
@@ -119,6 +121,20 @@ review.get(
         zone: c.req.valid("query").tz,
       }),
     ),
+);
+
+review.get(
+  "/forecast",
+  describe({
+    tags: ["Review"],
+    summary: "Reviews a day ahead at each recall level",
+    description:
+      "Runs the learner's own cards and their recent pace of new cards forward 30 days at each recall level, 0.85, 0.9 and 0.95, and returns the expected reviews on each day beside the daily goal. Every card keeps its due date; a level changes a card's interval only at its next grade. Cards already overdue count into today, and today counts only what is still to come: a card already reviewed today waits until tomorrow unless it owes its return, and a card is asked in one direction a day. The same input gives the same forecast.",
+    ok: { schema: ReviewForecastOut, description: "Expected reviews a day at each level" },
+    errors: [400],
+  }),
+  query(RoundsQuery, "query"),
+  async (c) => c.json(await reviewForecast(ctxOf(c), { zone: c.req.valid("query").tz })),
 );
 
 const DrawQuery = z.object({

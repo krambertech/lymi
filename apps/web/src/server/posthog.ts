@@ -15,6 +15,7 @@ type Defer = (work: Promise<unknown>) => void;
 type AnalyticsContext = () => Promise<{
   allowed: boolean;
   ui_locale: "en" | "uk" | "ru";
+  recall_level?: number;
   is_internal?: true;
   phone?: PhoneClient;
 }>;
@@ -104,6 +105,7 @@ export function productAnalytics(
             schema_version: ANALYTICS_SCHEMA_VERSION,
             $set: {
               ui_locale: metadata.ui_locale,
+              ...(metadata.recall_level ? { recall_level: metadata.recall_level } : {}),
               ...(metadata.is_internal ? { is_internal: true } : {}),
             },
           },

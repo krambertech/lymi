@@ -9,6 +9,7 @@ export async function analyticsContext(db: Db, userId: string, language?: string
   const phone = parseClientHeader(client);
   return {
     allowed: settings.analyticsConsent !== false,
+    recall_level: Math.round(settings.recallLevel * 100),
     ...(INTERNAL_ACCOUNT_IDS.has(userId) ? { is_internal: true as const } : {}),
     ui_locale: AnalyticsLocale.catch("en").parse(
       settings.appLanguage ?? language?.split(/[-,;]/)[0],

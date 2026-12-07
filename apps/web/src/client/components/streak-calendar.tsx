@@ -30,6 +30,7 @@ const REST_EDGE = "border-y-2 border-dashed border-amber";
 const REST = `${REST_FILL} ${REST_EDGE}`;
 
 const PLANNED = "bg-plate-nested border-y-2 border-dashed border-ink-muted/40";
+const PICKED = "bg-[color-mix(in_oklab,var(--ink)_9%,var(--plate))] border-y-2 border-transparent";
 
 /** A local date as a Date at noon UTC, so formatting it in UTC can never slip a day. */
 const asDate = (date: string) => new Date(`${date}T12:00:00Z`);
@@ -115,7 +116,8 @@ export function StreakCalendar({
   const quiet = (date: string | null | undefined) =>
     !!date && (!!rest?.has(date) || (inBreak(date) && !days.get(date)?.satisfied));
   const ahead = (date: string | null | undefined) => !!date && date > today && inBreak(date);
-  const band = (date: string | null | undefined) => (ahead(date) ? PLANNED : REST);
+  const band = (date: string | null | undefined) =>
+    picking ? PICKED : ahead(date) ? PLANNED : REST;
   const keeps = (date: string | null | undefined) =>
     !!date && (quiet(date) || keepsRun(days.get(date)));
   const restInMonth = !!rest && [...rest].some((d) => d.startsWith(month));
@@ -300,7 +302,7 @@ export function StreakCalendar({
                     )}
                     {/* Dashed is this system's mark for "not here yet", so a day still to come cannot
                           be read as a day that was missed, in any palette or in none. */}
-                    {future && !away && (
+                    {future && !away && !picking && (
                       <i
                         aria-hidden="true"
                         className="absolute top-1/2 left-1/2 block size-8 -translate-1/2 rounded-full border border-dashed border-edge-strong"

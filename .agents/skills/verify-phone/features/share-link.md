@@ -8,7 +8,7 @@ In Safari, **Share** then **Lymi** in the row of apps. In Notes, select a word, 
 
 ## Drive
 
-By hand, as `learner` with AI on (`PUT /api/settings/ai-consent` with `{"allowed":true,"version":1}`), since Maestro cannot reach Safari's page menu by label. Open the signed-in app once, then open each link with `xcrun simctl openurl <udid> <link>` and, in Safari, tap the page menu left of the address, **Share**, then **Lymi**:
+By hand, as `learner` with AI on (`PUT /api/settings/ai-consent` with `{"allowed":true,"version":1,"updated_at":<Date.now()>}`, the same body as [`card-enrich.mjs`](card-enrich.mjs)), since Maestro cannot reach Safari's page menu by label. Open the signed-in app once, then open each link with `xcrun simctl openurl <udid> <link>` and, in Safari, tap the page menu left of the address, **Share**, then **Lymi**:
 
 - `https://youtu.be/dQw4w9WgXcQ` for YouTube's refusal, `https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT` for Spotify's.
 - An article, such as `https://it.wikipedia.org/wiki/Abbaio`, for the read.

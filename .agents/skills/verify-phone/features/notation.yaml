@@ -1,0 +1,68 @@
+# Formulas and code on cards: a deck's rows, the card page with a display formula and a code chip,
+# a formula meaning after the reveal, and a code term with no speaker and a code block in its notes.
+appId: app.lymi
+name: Formulas and code on cards
+---
+- runFlow: _open.yaml
+- tapOn: "Library"
+- tapOn: "${DECK}.*"
+- extendedWaitUntil:
+    visible: "${TERM}.*"
+    timeout: 20000
+- assertVisible: ".*\\$5 a month or \\$50 a year.*"
+- assertNotVisible: ".*\\$E_k.*"
+- takeScreenshot: 01-deck-rows
+- tapOn: "${TERM}.*"
+- extendedWaitUntil:
+    visible: ".*Measured in joules.*"
+    timeout: 20000
+- assertNotVisible: ".*\\$\\$.*"
+- takeScreenshot: 02-card-page
+- tapOn: "Library"
+- tapOn: "${OHM_DECK}.*"
+- extendedWaitUntil:
+    visible: "${OHM}.*"
+    timeout: 20000
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: "^Review.*"
+      - extendedWaitUntil:
+          visible: ".*${OHM}. Tap to reveal"
+          timeout: 15000
+- tapOn:
+    point: "50%,80%"
+- assertVisible: "^Good.*"
+- assertVisible: ".*${OHM}, V = IR.*"
+- assertNotVisible: ".*\\$V = IR\\$.*"
+- takeScreenshot: 03-review-formula
+- tapOn: "End review"
+- tapOn: "Library"
+- tapOn: "${CODE_DECK}.*"
+- extendedWaitUntil:
+    visible: ".*Returns a new array.*"
+    timeout: 20000
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: "^Review.*"
+      - extendedWaitUntil:
+          visible: ".*${CODE_TERM_SPOKEN}. Tap to reveal"
+          timeout: 15000
+- assertNotVisible: "Play pronunciation"
+- takeScreenshot: 04-code-cue
+- tapOn:
+    point: "50%,80%"
+- assertVisible: "^Good.*"
+- assertVisible: ".*\\[1, 2, 3\\]\\.map.*"
+- takeScreenshot: 05-code-revealed
+- tapOn: "End review"
+- extendedWaitUntil:
+    visible: ".*Returns a new array.*"
+    timeout: 20000
+- tapOn: ".*Returns a new array.*"
+- extendedWaitUntil:
+    visible: ".*never changes the array.*"
+    timeout: 20000
+- assertNotVisible: ".*`Array.*"
+- takeScreenshot: 06-code-card-page

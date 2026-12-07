@@ -19,6 +19,7 @@ import {
 } from "@lymi/client/deck-list";
 import { type LineColumn, lineColumns, opening } from "@lymi/client/section-line";
 import { isolate } from "@lymi/core";
+import { notationText } from "@lymi/core/notation";
 import { type Href, useRouter } from "expo-router";
 import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
@@ -53,6 +54,7 @@ import { EmptyState } from "../ui/empty-state";
 import { Icon } from "../ui/icons";
 import { LoadFailed, useLoadFailed } from "../ui/load-failed";
 import type { MenuItem } from "../ui/menu";
+import { FieldText } from "../ui/notation";
 import { OfflineNote } from "../ui/offline-note";
 import { Button, LIFT, Plate, Press, RowArrow, SectionTitle, Text } from "../ui/primitives";
 import { useAccessibilitySizes } from "../ui/row";
@@ -1050,7 +1052,7 @@ const WordRow = memo(function WordRow({
   const state = stateKey(row.state?.state);
   const { word, forms } = splitForms(row.card.term);
   const selecting = selected !== undefined;
-  const label = `${row.card.term}, ${row.card.meaning ?? ""}, ${waiting ? t`Not in review yet` : i18n._(stateMarks[state].label)}`;
+  const label = `${notationText(row.card.term)}, ${notationText(row.card.meaning ?? "")}, ${waiting ? t`Not in review yet` : i18n._(stateMarks[state].label)}`;
   const face = (
     <View
       className={`flex-row gap-3 py-3.5 ps-4 pe-5 ${first ? "" : "border-t border-edge"}`}
@@ -1083,9 +1085,11 @@ const WordRow = memo(function WordRow({
             )
           }
         />
-        <Text className="text-base text-ink-secondary" numberOfLines={2}>
-          {row.card.meaning || t`No meaning yet`}
-        </Text>
+        <FieldText
+          text={row.card.meaning || t`No meaning yet`}
+          className="text-base text-ink-secondary"
+          numberOfLines={2}
+        />
       </View>
     </View>
   );

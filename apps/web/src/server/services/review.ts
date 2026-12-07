@@ -35,6 +35,7 @@ import {
 } from "@lymi/core";
 import { CARD_STATES } from "@lymi/core/analytics";
 import { and, eq, gte, isNull, ne, type SQL } from "@lymi/core/db";
+import { notationOf } from "@lymi/core/notes";
 import { schema } from "../db";
 import { track } from "./analytics";
 import { recordFirstReview } from "./analytics-review";
@@ -54,7 +55,7 @@ import {
 } from "./review-days";
 import { openReadySections, visibleSection } from "./sections";
 import { activeSeries } from "./series-access";
-import { getSettings } from "./settings";
+import { getSettings, schedulingProfile } from "./settings";
 
 /**
  * The order today's review takes: what `draw` would serve if every grade succeeded, ADR 0019.
@@ -83,7 +84,8 @@ export async function reviewQueue(
   // Chosen cards are fetched once, so they come whole up to the cap rather than a page at a time.
   const limit = Math.min(opts.limit ?? (cardIds ? CHOSEN_LIMIT : 50), 200);
   const now = new Date();
-  const zone = await reviewZone(ctx);
+  const [zone, settings] = await Promise.all([reviewZone(ctx), getSettings(ctx)]);
+  const profile = schedulingProfile(settings);
   if (seriesId) await activeSeries(ctx, seriesId);
   if (sectionId) await visibleSection(ctx, sectionId, deckId);
   if (cardIds && deckId) await deckAccess(ctx, deckId);
@@ -109,7 +111,7 @@ export async function reviewQueue(
     const state = states.get(drawKey(drawn.cardId, drawn.mode));
     const card = content.get(drawn.cardId);
     if (!state || !card) return [];
-    const next = preview(deserializeState(state.fsrs), now);
+    const next = preview(deserializeState(state.fsrs), now, profile);
     const direction = legacyDirection(state.mode);
     return [
       {
@@ -207,7 +209,7 @@ export async function reviewDraw(
           const state = states.get(drawKey(card.cardId, mode.mode));
           if (!state) return [];
           const direction = legacyDirection(state.mode);
-          const next = preview(deserializeState(state.fsrs), now);
+          const next = preview(deserializeState(state.fsrs), now, schedulingProfile(settings));
           return [
             {
               mode: modeOf(state.mode),
@@ -340,6 +342,9 @@ export async function gradeCard(
       language: schema.cards.language,
       pronunciation: schema.cards.pronunciation,
       example: schema.cards.example,
+      meaning: schema.cards.meaning,
+      hint: schema.cards.hint,
+      notes: schema.cards.notes,
     })
     .from(schema.cardStates)
     .innerJoin(schema.cards, eq(schema.cards.id, schema.cardStates.cardId))
@@ -398,8 +403,9 @@ export async function gradeCard(
   }
 
   const fsrsBefore = deserializeState(state.fsrs);
-  const band = retrievabilityBand(fsrsBefore, reviewedAt);
-  const result = schedule(fsrsBefore, rating, reviewedAt);
+  const profile = schedulingProfile(settings);
+  const band = retrievabilityBand(fsrsBefore, reviewedAt, profile);
+  const result = schedule(fsrsBefore, rating, reviewedAt, profile);
   const reviewDay = await openDay(ctx, date, zone, settings.dailyGoal);
   const before: StateBefore = {
     fsrs: state.fsrs,
@@ -507,6 +513,7 @@ export async function gradeCard(
       fadedReadings(row, input.readingsFaded),
     ),
     ...(textDirection(row.language) === "rtl" ? { text_direction: "rtl" as const } : {}),
+    ...notationOf([row]),
   });
   recordFirstReview(ctx, row.deckId, { id: reviewId, reviewedAt });
   // Readiness only moves when a card leaves New or becomes Known, so other grades skip the check.

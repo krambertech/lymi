@@ -100,6 +100,7 @@ const SENTENCES: Sentences = {
     "ai.consent": null,
     "replay.choice": null,
     "email.learning_choice": null,
+    "recall_level.set": null,
     "analytics.review_start": null,
     rename: null,
     "avatar.upload": null,

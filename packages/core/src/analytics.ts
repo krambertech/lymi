@@ -2,6 +2,7 @@ import { z } from "zod";
 import { DECK_PURPOSES } from "./enrichment";
 import { ImportFailure } from "./import";
 import { LANGUAGE_RECORDS, languageKey, READING_ENGINES, type RecordTag } from "./languages";
+import { NOTATION_KINDS } from "./notation";
 import { ReminderMessage } from "./reminders";
 import { LINK_REFUSALS } from "./responses/lessons";
 import { AI_CONSENT_PLACES, PRONUNCIATION_DISPLAYS, ReviewAid, ReviewModeKey } from "./types";
@@ -317,6 +318,7 @@ export const analyticsEvents = {
       .enum(Object.keys(LANGUAGE_RECORDS) as [RecordTag, ...RecordTag[]])
       .optional(),
     text_direction: z.enum(["rtl"]).optional(),
+    notation: z.array(z.enum(NOTATION_KINDS)).min(1).max(NOTATION_KINDS.length).optional(),
   }),
   review_undone: z.object({
     mode: ReviewModeKey.optional(),
@@ -393,6 +395,7 @@ export const analyticsEvents = {
     normalized: count.optional(),
     /** Where in the app the add began, when not a screen of the app itself. */
     entry: z.enum(["desktop_panel"]).optional(),
+    notation: z.array(z.enum(NOTATION_KINDS)).min(1).max(NOTATION_KINDS.length).optional(),
   }),
   card_added: z.object({ source: z.enum(["manual", "api", "mcp", "import"]), count }),
   welcome_step_viewed: z.object({ step_name: step, skipped: z.boolean() }),
@@ -432,6 +435,7 @@ export const analyticsEvents = {
     scope: z.enum(["deck", "library"]),
   }),
   daily_goal_set: z.object({ value: z.number().int().min(1).max(200), is_change: z.boolean() }),
+  recall_level_set: z.object({ value: z.literal([85, 90, 95]), is_change: z.boolean() }),
   session_replay_set: z.object({ on: z.boolean() }),
   reminder_prompt_shown: z.object({}),
   reminder_prompt_accepted: z.object({}),
@@ -814,6 +818,7 @@ export const analyticsProducers = {
   import_failed: ["worker"],
   export_started: ["worker"],
   daily_goal_set: ["worker"],
+  recall_level_set: ["worker"],
   session_replay_set: ["worker"],
   reminder_prompt_shown: ["browser", "phone"],
   reminder_prompt_accepted: ["browser", "phone"],

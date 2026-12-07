@@ -1,6 +1,6 @@
 # How a review works
 
-The rules of the daily goal, the streak, the draw and the end of a review. They apply on the web, the phone and through the API alike. The words are defined in [CONTEXT.md](../CONTEXT.md); how the streak looks is in [the streak's design](design/streak.md), and the flame is in [the brand rules](design/system/brand.md#flame).
+The rules of the daily goal, the streak, the draw, the end of a review and the recall level. They apply on the web, the phone and through the API alike. The words are defined in [CONTEXT.md](../CONTEXT.md); how the streak looks is in [the streak's design](design/streak.md), and the flame is in [the brand rules](design/system/brand.md#flame).
 
 ## The daily goal and the streak are one mechanic
 
@@ -59,3 +59,11 @@ When zero cards are due, the empty state protects but does not increase the stre
 ## Today offers three rounds beside the day's draw
 
 **New cards** starts unseen cards in the order the draw introduces them. **Forgotten today** is the same set as Review forgotten. **Often forgotten** holds slipping cards: the first grade of the day was Forgot on at least 3 of the last 5 days the card was reviewed, before today ([ADR 0024](adr/0024-returns-widen-and-an-often-forgotten-card-returns-once.md)). A slipping card comes whether or not it is due and is graded like any review, so its schedule moves and the attempt counts toward the goal. Each card comes once per round, and a card already reviewed today waits for tomorrow.
+
+## Each card is scheduled at the learner's recall level
+
+Every grade schedules the card's next review for the learner's recall level: 85%, 90% (the default) or 95% chance of recalling it then ([CONTEXT.md](../CONTEXT.md), [the proposal](proposals/scheduler-tuned-to-the-learner.md)). The four dates the grade buttons preview use the same level, so a preview and the grade after it agree. A new level changes nothing at once: each card keeps its due date and moves to the new level at its next grade, because rescheduling every card in bulk can bury a learner in reviews. The level is one setting across every deck, set with `PATCH /api/settings` or MCP `update_settings`; 90% is the standard schedule.
+
+A higher level brings cards back sooner, so the same cards ask for more reviews a day. Lymi never pulls cards forward, so a level that asks for more than the daily goal shows up as cards still waiting at the end of the day.
+
+`GET /api/review/forecast` estimates that load before the learner chooses. It runs the learner's own started cards from their due dates, and their pace of new cards over the last 14 days while unseen cards last, forward 30 days at each level, and returns the expected reviews on each day beside the daily goal. Cards waiting in a locked section, archived cards and decks are left out, and anything overdue counts into today. A card that comes up is recalled with the chance FSRS gives it on that day; a recalled card is graded Hard, Good or Easy in the shares FSRS's simulator assumes (22%, 63%, 14%), and a new card's first grade is Forgot, Hard, Good or Easy in 24%, 9%, 50% and 17%. As in the draw, a forgotten card comes back once that day, anything else due the same day waits until tomorrow, a card is asked in one direction a day, and a card already reviewed today waits until tomorrow unless it still owes its return. The result is an expected value with no randomness, so the same cards give the same forecast. Today counts only what is still to come, not attempts already made, and a card that comes back the same day is counted as recalled then, because FSRS gives a card seen minutes ago full recall. `forecastReviews` in `packages/core/src/forecast.ts` holds the model and rounds stability and difficulty a little so that equal states are worked out once, which keeps 20,000 cards at three levels inside one request.

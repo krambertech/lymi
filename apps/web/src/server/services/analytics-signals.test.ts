@@ -128,3 +128,28 @@ it("reports a first hint with its source, and archives by origin without card te
   ]);
   expect(JSON.stringify(all)).not.toContain("private");
 });
+
+it("names the notation kinds added and graded, and none for plain cards", async () => {
+  const { analytics, events } = writer();
+  const ctx = { ...(await learner(db, "signals-notation", "Learner")), analytics };
+  const deck = await createDeck(ctx, { name: "Physics", defaultLanguage: "en" });
+  const added = await addCards(ctx, [
+    { deckId: deck.id, term: "Kinetic energy", meaning: "$E_k = \\tfrac{1}{2}mv^2$" },
+    { deckId: deck.id, term: "Water", meaning: "$\\ce{H2O}$", notes: "```\nprint(1)\n```" },
+  ]);
+  await addCards(ctx, [{ deckId: deck.id, term: "Price", meaning: "$5 and $10" }]);
+  const [energy] = added.flatMap((o) => (o.status === "added" ? [o.card] : []));
+  if (!energy) throw new Error("Card not added");
+  await gradeCard(ctx, { cardId: energy.id, direction: "recognition", rating: 3 });
+  const seen = await events();
+  expect(seen.filter((event) => event.name === "cards_added")).toMatchObject([
+    { count: 2, notation: ["math", "chemistry", "code"] },
+    { count: 1 },
+  ]);
+  expect(
+    seen.find((event) => event.name === "cards_added" && event.count === 1),
+  ).not.toHaveProperty("notation");
+  expect(seen.filter((event) => event.name === "review_graded")).toMatchObject([
+    { notation: ["math"] },
+  ]);
+});

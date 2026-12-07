@@ -56,7 +56,7 @@ export class FitWorkflow extends WorkflowEntrypoint<Bindings, FitRunParams> {
           userId,
         });
       });
-      return;
+      return { outcome: "failed" as const };
     }
     await step.do("record", RECORD_STEP, async () => {
       await recordFit(db, userId, fitted, new Date());
@@ -71,5 +71,6 @@ export class FitWorkflow extends WorkflowEntrypoint<Bindings, FitRunParams> {
       });
       await writer.flush();
     });
+    return "weights" in fitted ? { ...fitted, weights: undefined } : fitted;
   }
 }

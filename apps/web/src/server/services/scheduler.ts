@@ -234,6 +234,31 @@ export async function tunedWeights(db: Db, userId: string): Promise<number[] | n
   return weightsFrom(row.weights);
 }
 
+const COUNTED_REVIEWS = 2000;
+
+export async function reviewsUntilTuned(db: Db, userId: string): Promise<number> {
+  const [row] = await db
+    .select({ weights: schema.learnerSchedulers.weights })
+    .from(schema.learnerSchedulers)
+    .where(eq(schema.learnerSchedulers.userId, userId));
+  if (weightsFrom(row?.weights)) return 0;
+  const counted = await db.get<{ targets: number }>(sql`
+    select count(*) as targets from (
+      select aid, reviewed_at,
+        lag(reviewed_at) over (partition by card_state_id order by reviewed_at, id) as previous
+      from (
+        select r.id, r.card_state_id, r.reviewed_at, r.aid from reviews r
+        where r.user_id = ${userId}
+          and not exists (select 1 from review_undos u where u.review_id = r.id)
+        order by r.reviewed_at desc, r.id desc
+        limit ${COUNTED_REVIEWS}
+      )
+    )
+    where previous is not null and aid is null
+      and reviewed_at / ${sql.raw(String(DAY_MS))} - previous / ${sql.raw(String(DAY_MS))} >= 1`);
+  return Math.max(0, MIN_TARGETS - (counted?.targets ?? 0));
+}
+
 export async function learnerProfile(db: Db, userId: string): Promise<SchedulingProfile> {
   const weights = await tunedWeights(db, userId);
   return weights ? { retention: DESIRED_RETENTION, weights } : STANDARD_PROFILE;

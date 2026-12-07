@@ -6,7 +6,7 @@ import { default_w } from "ts-fsrs";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { type Db, schema } from "../db";
 import type { Fitter } from "../scheduler/fsrs-rs";
-import { weightsFrom } from "../scheduler/history";
+import { MIN_TARGETS, targetsOf, weightsFrom } from "../scheduler/history";
 import {
   FORGETFUL_WEIGHTS,
   historyOf,
@@ -24,6 +24,7 @@ import {
   queueScheduleFits,
   readGradeHistory,
   recordFit,
+  reviewsUntilTuned,
   tunedWeights,
 } from "./scheduler";
 import { updateSettings } from "./settings";
@@ -268,4 +269,28 @@ describe("adopted weights", () => {
     await recordFit(db, who.userId, { outcome: "kept", reviews: 500, change: 0 }, NOW);
     expect((await fitInputs(db, who.userId)).candidates).toEqual([]);
   });
+});
+
+describe("reviews until the first fit", () => {
+  it("counts the unaided grades a day after the one before that are still missing", async () => {
+    const reviews = syntheticReviews({ reviews: 50, seed: 9 });
+    const who = await seeded("beginner", reviews);
+    const targets = targetsOf(historyOf(reviews)).length;
+    expect(targets).toBeLessThan(MIN_TARGETS);
+    expect(await reviewsUntilTuned(db, who.userId)).toBe(MIN_TARGETS - targets);
+  }, 60_000);
+
+  it("is 0 once there are enough grades, or once weights are adopted", async () => {
+    const enough = await seeded("practised", syntheticReviews({ reviews: 600, seed: 4 }));
+    expect(await reviewsUntilTuned(db, enough.userId)).toBe(0);
+    const fresh = await learner(db, "fitted", "Fitted");
+    expect(await reviewsUntilTuned(db, fresh.userId)).toBe(MIN_TARGETS);
+    await recordFit(
+      db,
+      fresh.userId,
+      { outcome: "adopted", reviews: 500, change: -0.02, weights: weightsFrom(FORGETFUL_WEIGHTS)! },
+      NOW,
+    );
+    expect(await reviewsUntilTuned(db, fresh.userId)).toBe(0);
+  }, 60_000);
 });

@@ -18,9 +18,16 @@ import {
   updateSettings,
 } from "../services";
 import { updateAiConsent } from "../services/ai-consent";
+import type { ServiceContext } from "../services/context";
+import { reviewsUntilTuned } from "../services/scheduler";
 import { updateAnalyticsConsent } from "../services/settings";
 
 export const settings = new Hono<AppEnv>();
+
+async function withTuning<T>(ctx: ServiceContext, read: Promise<T>) {
+  const [row, reviews] = await Promise.all([read, reviewsUntilTuned(ctx.db, ctx.userId)]);
+  return { ...row, reviewsUntilTuned: reviews };
+}
 
 settings.get(
   "/",
@@ -31,7 +38,7 @@ settings.get(
       "Defaults until the first change. `appLanguage` is null until the learner chooses; `meaningLanguage` follows it and defaults to `en`.",
     ok: { schema: SettingsOut, description: "Settings" },
   }),
-  async (c) => c.json(await getSettings(ctxOf(c))),
+  async (c) => c.json(await withTuning(ctxOf(c), getSettings(ctxOf(c)))),
 );
 
 settings.patch(
@@ -45,7 +52,7 @@ settings.patch(
     errors: [400],
   }),
   body(SettingsPatch, "settings"),
-  async (c) => c.json(await updateSettings(ctxOf(c), c.req.valid("json"))),
+  async (c) => c.json(await withTuning(ctxOf(c), updateSettings(ctxOf(c), c.req.valid("json")))),
 );
 
 settings.put(

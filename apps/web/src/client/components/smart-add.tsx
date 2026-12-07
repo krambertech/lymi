@@ -110,6 +110,14 @@ function shownLink(link: string): string {
   return link.replace(/^https:\/\//i, "").replace(/^www\./i, "");
 }
 
+function isPodcastLink(link: string): boolean {
+  return /^https:\/\/(podcasts|itunes)\.apple\.com\//i.test(link.trim());
+}
+
+function isEpisodeLink(link: string): boolean {
+  return isPodcastLink(link) && /[?&]i=\d+/.test(link);
+}
+
 /** The deck Smart add last wrote to on this device, while it is still the learner's. */
 function lastDeck(decks: DeckSummary[]): string | undefined {
   try {
@@ -144,6 +152,7 @@ function SmartAdd({
   const [source, setSource] = useState<{ title: string; url: string } | null>(null);
   const [refusal, setRefusal] = useState<LinkReadRefusal | null>(null);
   const longRead = refusal?.kind === "long_read" ? refusal : null;
+  const episode = isEpisodeLink(link);
   const offerTranscript = refusal?.kind === "refused" && refusal.refused === "youtube";
   const [deckId, setDeckId] = useState(fixedDeck);
   const qc = useQueryClient();
@@ -189,6 +198,11 @@ function SmartAdd({
             ? t`YouTube doesn’t let apps read the captions of “${refusal.title}”. Paste its transcript instead.`
             : t`YouTube doesn’t let apps read its captions. Paste the video’s transcript instead.`;
         }
+        if (refusal.refused === "no_transcript") {
+          return refusal.title
+            ? t`“${refusal.title}” doesn’t publish a transcript, so Smart add can’t read it. Try another episode.`
+            : t`This episode doesn’t publish a transcript, so Smart add can’t read it. Try another episode.`;
+        }
         if (refusal.refused === "drm") {
           const service = refusal.service ?? t`This service`;
           return t`${service} doesn’t let apps read what it plays. Paste the text instead.`;
@@ -197,9 +211,15 @@ function SmartAdd({
       case "invalid":
         return t`Paste a link to a public web page. It starts with https://.`;
       case "too_long":
-        return t`This article is too long for Smart add. Paste the part you want to learn from.`;
+        return episode
+          ? t`This episode is too long for Smart add. Try a shorter one.`
+          : t`This article is too long for Smart add. Paste the part you want to learn from.`;
       case "unreadable":
       case "long_read":
+        if (episode)
+          return t`Smart add couldn’t read this episode’s transcript. Try another episode.`;
+        if (isPodcastLink(link))
+          return t`This is a podcast’s page. Share one of its episodes instead.`;
         return t`Smart add couldn’t read this page. Paste its text instead.`;
     }
   };
@@ -417,7 +437,7 @@ function SmartAdd({
                   : pages.map((page) => ({ id: page.id, url: page.url, name: page.file.name }))
               }
               text={link ? (source?.title ?? shownLink(link)) : text}
-              article={!!link}
+              link={link ? (episode ? "episode" : "article") : null}
               found={terms.filter((term) => !term.existing).length}
               finished={flow.step === "reading" && flow.finished}
               onStop={() => {
@@ -452,7 +472,7 @@ function SmartAdd({
               onDeckChange={setDeckId}
               terms={terms}
               dropped={dropped}
-              material={source ? (video ? "video" : "article") : null}
+              material={source ? (video ? "video" : episode ? "episode" : "article") : null}
               onBack={() => dispatch({ type: "back" })}
               onAdd={add}
             />
@@ -650,7 +670,7 @@ function InputStep(props: {
             id: "link",
             icon: Link2,
             label: t`Link`,
-            hint: t`An article on the web`,
+            hint: t`An article or podcast episode`,
             onClick: () => {
               setDraftLink(link);
               setLinking(true);
@@ -686,7 +706,7 @@ function InputStep(props: {
         <DialogBody className="grid content-start gap-5">
           <Field invalid={!!linkError}>
             <FieldLabel>
-              <Trans>Article link</Trans>
+              <Trans>Article or episode link</Trans>
             </FieldLabel>
             <Input
               type="url"
@@ -711,7 +731,8 @@ function InputStep(props: {
             ) : (
               <p className="text-sm text-pretty text-ink-muted">
                 <Trans>
-                  Lymi reads the article’s text and gives each card the sentence it came from.
+                  Lymi reads an article’s text, or the transcript an Apple Podcasts episode
+                  publishes, and gives each card the sentence it came from.
                 </Trans>
               </p>
             )}
@@ -783,8 +804,8 @@ function InputStep(props: {
         ) : (
           <p className="text-base text-pretty text-ink-secondary">
             <Trans>
-              Add photos, PDFs or text from your lesson, or a link to an article. Then choose which
-              terms to add as cards.
+              Add photos, PDFs or text from your lesson, or a link to an article or podcast episode.
+              Then choose which terms to add as cards.
             </Trans>
           </p>
         )}
@@ -887,9 +908,11 @@ function InputStep(props: {
           <Notice
             icon={Newspaper}
             title={
-              link
-                ? t`${plural(longRead.reads, { one: "This article counts as # lesson", other: "This article counts as # lessons" })}`
-                : t`${plural(longRead.reads, { one: "This transcript counts as # lesson", other: "This transcript counts as # lessons" })}`
+              link && isEpisodeLink(link)
+                ? t`${plural(longRead.reads, { one: "This episode counts as # lesson", other: "This episode counts as # lessons" })}`
+                : link
+                  ? t`${plural(longRead.reads, { one: "This article counts as # lesson", other: "This article counts as # lessons" })}`
+                  : t`${plural(longRead.reads, { one: "This transcript counts as # lesson", other: "This transcript counts as # lessons" })}`
             }
           >
             {t`${plural(longRead.words, { one: "It’s about # word long, and one lesson covers up to 15,000.", other: "It’s about # words long, and one lesson covers up to 15,000." })}`}{" "}
@@ -1039,14 +1062,14 @@ function IconTile({ icon: Icon }: { icon: typeof FileText }) {
 export function ReadingStep({
   pages,
   text,
-  article = false,
+  link = null,
   found,
   finished,
   onStop,
 }: {
   pages: ScanPage[];
   text: string;
-  article?: boolean;
+  link?: "article" | "episode" | null;
   found: number;
   finished: boolean;
   onStop?: () => void;
@@ -1069,9 +1092,11 @@ export function ReadingStep({
       ? t`Reading page ${scanned + 1} of ${pages.length}`
       : pages.length > 0
         ? t`Reading the pages`
-        : article
-          ? t`Reading the article`
-          : t`Reading the text`
+        : link === "episode"
+          ? t`Reading the episode’s transcript`
+          : link === "article"
+            ? t`Reading the article`
+            : t`Reading the text`
     : finished
       ? t`Checking your decks for duplicates`
       : t`Finding terms to review`;
@@ -1220,7 +1245,7 @@ function ListStep({
   onDeckChange: (deckId: string) => void;
   terms: LessonTerm[];
   dropped: Set<string>;
-  material: "article" | "video" | null;
+  material: "article" | "video" | "episode" | null;
   onBack: () => void;
   onAdd: (terms: LessonTerm[]) => Promise<void>;
 }) {
@@ -1248,6 +1273,8 @@ function ListStep({
                 <Trans>The terms Lymi found are already in your decks. Try another lesson.</Trans>
               ) : material === "video" ? (
                 <Trans>Try another video, or paste the part of its transcript you want.</Trans>
+              ) : material === "episode" ? (
+                <Trans>Try another episode.</Trans>
               ) : material === "article" ? (
                 <Trans>Try another article, or paste the part you want to learn from.</Trans>
               ) : (
@@ -1361,6 +1388,15 @@ function ListStep({
           ) : material === "video" ? (
             <Trans>
               Each card keeps its sentence and a link to the video. Lymi writes the rest.
+            </Trans>
+          ) : material === "episode" && fresh.some((term) => term.at !== null) ? (
+            <Trans>
+              Each card keeps its sentence and a link to the moment in the episode. Lymi writes the
+              rest.
+            </Trans>
+          ) : material === "episode" ? (
+            <Trans>
+              Each card keeps its sentence and a link to the episode. Lymi writes the rest.
             </Trans>
           ) : material === "article" ? (
             <Trans>

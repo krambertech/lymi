@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Db } from "../db";
 import type { DecisionModel } from "../lessons/keep";
@@ -824,6 +825,137 @@ describe("readLink", () => {
   });
 });
 
+const recorded = (name: string) =>
+  readFileSync(new URL(`../lessons/fixtures/${name}`, import.meta.url), "utf8");
+
+const EPISODE =
+  "https://podcasts.apple.com/us/podcast/the-rose-city-of-petra-in-easy-german/id6815201722?i=1000806077301&uo=4";
+const LOOKUP =
+  "https://itunes.apple.com/lookup?id=6815201722&entity=podcastEpisode&limit=200&country=us";
+const FEED = "https://api.substack.com/feed/podcast/11273054.rss";
+const VTT =
+  "https://api.substack.com/feed/podcast/transcript/222017945/ef5cb357d71976c3b0dbcefa874ce8e6.vtt";
+
+function podcastWeb(overrides: Site = {}) {
+  return fakeWeb({
+    [LOOKUP]: {
+      body: recorded("podcast-lookup.json"),
+      headers: { "content-type": "text/javascript; charset=utf-8" },
+    },
+    [FEED]: {
+      body: recorded("podcast-feed.xml"),
+      headers: { "content-type": "application/rss+xml" },
+    },
+    [VTT]: { body: recorded("podcast-de.vtt"), headers: { "content-type": "text/vtt" } },
+    "https://api.substack.com/robots.txt": {
+      body: "User-agent: *\nDisallow: /action/\nDisallow: /sign-in",
+      headers: { "content-type": "text/plain" },
+    },
+    ...overrides,
+  });
+}
+
+describe("reading a podcast episode", () => {
+  const read = { client: "web", deck: "guessed" } as const;
+
+  it("reads the transcript the episode's feed publishes, never its audio", async () => {
+    const ctx = await learner(db, "podcast-transcript", "Kateryna");
+    const { deps, fetched } = podcastWeb();
+    const transcript = await readLink(ctx, EPISODE, deps, read);
+    expect(transcript).toMatchObject({
+      kind: "podcast",
+      title: "The Rose City of Petra in Easy German",
+      url: "https://podcasts.apple.com/us/podcast/the-rose-city-of-petra-in-easy-german/id6815201722?i=1000806077301",
+    });
+    expect(transcript.sentences[0]).toEqual({
+      at: 17,
+      text: "Stell dir mal vor, du stehst mitten in einer endlosen Wüste.",
+    });
+    expect(fetched).toEqual(expect.arrayContaining([LOOKUP, FEED, VTT]));
+    expect(fetched.some((url) => url.endsWith(".mp3"))).toBe(false);
+  });
+
+  it("skips a transcript link it can't open for the next one, and never reads audio as text", async () => {
+    const ctx = await learner(db, "podcast-transcript-choice", "Kateryna");
+    const feed = recorded("podcast-feed.xml").replace(
+      `<podcast:transcript url="${VTT}" type="text/vtt">`,
+      `<podcast:transcript url="ftp://example.org/1.vtt" type="text/vtt"/><podcast:transcript url="${VTT}" type="text/vtt">`,
+    );
+    const choice = podcastWeb({
+      [FEED]: { body: feed, headers: { "content-type": "application/rss+xml" } },
+    });
+    expect((await readLink(ctx, EPISODE, choice.deps, read)).sentences[0]?.at).toBe(17);
+    const audio = podcastWeb({ [VTT]: { body: "ID3", headers: { "content-type": "audio/mpeg" } } });
+    expect(await refusal(readLink(ctx, EPISODE, audio.deps, read))).toMatchObject({
+      reason: "link_unreadable",
+    });
+  });
+
+  it("adds nothing from an episode without a published transcript, and says so", async () => {
+    const events: AnalyticsEvent[] = [];
+    const ctx = {
+      ...(await learner(db, "podcast-no-transcript", "Kateryna")),
+      analytics: { writeDataPoint: () => {}, capture: (e: AnalyticsEvent) => events.push(e) },
+    };
+    const { deps, fetched } = podcastWeb({
+      [FEED]: {
+        body: recorded("podcast-feed.xml").replace(/<podcast:transcript[^>]*>/g, ""),
+        headers: { "content-type": "application/rss+xml" },
+      },
+    });
+    expect(await refusal(readLink(ctx, EPISODE, deps, read))).toEqual({
+      reason: "link_refused",
+      details: { refused: "no_transcript", title: "The Rose City of Petra in Easy German" },
+      message: "This episode doesn't publish a transcript, so Smart add can't read it.",
+    });
+    expect(fetched).not.toContain(VTT);
+    expect(fetched.some((url) => url.endsWith(".mp3"))).toBe(false);
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        name: "lesson_read",
+        material: "podcast",
+        refused: "no_transcript",
+      }),
+    );
+  });
+
+  it("refuses a transcript its site's robots.txt or tdm-reservation keeps from apps", async () => {
+    const ctx = await learner(db, "podcast-robots", "Kateryna");
+    const blocked = podcastWeb({
+      "https://api.substack.com/robots.txt": {
+        body: "User-agent: *\nDisallow: /feed/podcast/transcript/",
+        headers: { "content-type": "text/plain" },
+      },
+    });
+    expect(await refusal(readLink(ctx, EPISODE, blocked.deps, read))).toMatchObject({
+      reason: "link_refused",
+      details: { refused: "robots" },
+    });
+    expect(blocked.fetched).not.toContain(VTT);
+    const reserved = podcastWeb({
+      [VTT]: {
+        body: recorded("podcast-de.vtt"),
+        headers: { "content-type": "text/vtt", "tdm-reservation": "1" },
+      },
+    });
+    expect(await refusal(readLink(ctx, EPISODE, reserved.deps, read))).toMatchObject({
+      reason: "link_refused",
+      details: { refused: "tdm" },
+    });
+  });
+
+  it("asks for an episode's link when given a show's, fetching nothing", async () => {
+    const ctx = await learner(db, "podcast-show", "Kateryna");
+    const { deps, fetched } = podcastWeb();
+    expect(
+      await refusal(
+        readLink(ctx, "https://podcasts.apple.com/us/podcast/daily-facts/id6815201722", deps, read),
+      ),
+    ).toMatchObject({ reason: "link_unreadable" });
+    expect(fetched).toEqual([]);
+  });
+});
+
 describe("reading an article", () => {
   const transcript = (sentences: string[]): LessonMaterial => ({
     images: [],
@@ -974,6 +1106,57 @@ describe("reading an article", () => {
     ]);
     expect(events).toContainEqual(
       expect.objectContaining({ name: "lesson_read", material: "transcript", pasted: true }),
+    );
+  });
+
+  it("sends an episode's link with each term's moment, and counts the read as a podcast", async () => {
+    const events: AnalyticsEvent[] = [];
+    const ctx = {
+      ...(await learner(db, "podcast-source", "Kateryna")),
+      analytics: { writeDataPoint: () => {}, capture: (e: AnalyticsEvent) => events.push(e) },
+    };
+    const deck = await createDeck(ctx, { name: "Deutsch", defaultLanguage: "de" });
+    const { prepareLesson, streamLesson } = await import("./lessons");
+    const link =
+      "https://podcasts.apple.com/us/podcast/the-rose-city-of-petra-in-easy-german/id6815201722?i=1000806077301";
+    const material: LessonMaterial = {
+      images: [],
+      pdfs: [],
+      text: "",
+      transcript: {
+        kind: "podcast",
+        title: "The Rose City of Petra in Easy German",
+        url: link,
+        sentences: [
+          { text: "Stell dir mal vor, du stehst mitten in einer endlosen Wüste.", at: 17 },
+          { text: "Ja, und es ist unerträglich heiß.", at: 26 },
+        ],
+      },
+    };
+    const lesson = await prepareLesson(
+      ctx,
+      material,
+      {
+        reader: fakeReader({
+          deck: deck.id,
+          terms: [term("t1", "unerträglich", { sentence: 2 })],
+          questions: [],
+        }),
+        ai: undefined,
+        operators: new Set(["podcast-source@lymi.test"]),
+      },
+      { deckId: deck.id },
+    );
+    expect(lesson.brief).toContain("a podcast episode's transcript");
+    const sent: unknown[] = [];
+    await streamLesson(lesson, material, undefined, (event) => sent.push(event));
+    expect(sent.slice(0, 3)).toMatchObject([
+      { type: "deck" },
+      { type: "source", title: "The Rose City of Petra in Easy German", url: link },
+      { type: "term", term: { term: "unerträglich", at: 26 } },
+    ]);
+    expect(events).toContainEqual(
+      expect.objectContaining({ name: "lesson_read", material: "podcast", pasted: false }),
     );
   });
 

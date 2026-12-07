@@ -7,6 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#. placeholder {0}: refusal.title
+msgid "“{0}” doesn’t publish a transcript, so Smart add can’t read it. Try another episode."
+msgstr "“{0}” doesn’t publish a transcript, so Smart add can’t read it. Try another episode."
+
 msgid "“{label}” was already in {deckName}, so the copy added offline was left out."
 msgstr "“{label}” was already in {deckName}, so the copy added offline was left out."
 
@@ -4881,6 +4885,9 @@ msgstr "This deck needs a connection"
 
 msgid "This deck’s cards tagged “{fromName}” take “{intoName}” instead. You can’t undo a merge."
 msgstr "This deck’s cards tagged “{fromName}” take “{intoName}” instead. You can’t undo a merge."
+
+msgid "This episode doesn’t publish a transcript, so Smart add can’t read it. Try another episode."
+msgstr "This episode doesn’t publish a transcript, so Smart add can’t read it. Try another episode."
 
 msgid "This file expired after a day. Export again to get a new one."
 msgstr "This file expired after a day. Export again to get a new one."

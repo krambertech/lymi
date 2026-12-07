@@ -35,6 +35,13 @@ export const SettingsOut = z
     dailyGoalChosenAt: Timestamp.nullable().meta({
       description: "When the learner chose the goal. Null means the first review should ask.",
     }),
+    recallLevel: z.number().meta({
+      description:
+        "The chance of recalling a card when it comes up that each grade schedules for: 0.85, 0.9 (the standard schedule) or 0.95.",
+    }),
+    recallLevelChosenAt: Timestamp.nullable().meta({
+      description: "When the learner last chose a recall level. Null while they never have.",
+    }),
     reviewTimezone: z
       .string()
       .nullable()

@@ -25,12 +25,20 @@ export type Transcript =
       title: string | null;
       url: string | null;
       sentences: { text: string; at: number | null }[];
+    }
+  | {
+      kind: "podcast";
+      title: string;
+      url: string;
+      sentences: { text: string; at: number | null }[];
     };
 
 export function transcriptText(transcript: Transcript): string {
   const lines = transcript.sentences.map((s, i) => `[${i + 1}] ${s.text}`).join("\n");
   if (transcript.kind === "article")
     return `Article “${transcript.title}” from ${transcript.url}, one numbered sentence per line:\n${lines}`;
+  if (transcript.kind === "podcast")
+    return `Transcript the podcast published for its episode “${transcript.title}”, one numbered sentence per line:\n${lines}`;
   const video = transcript.title ? `video “${transcript.title}”` : "a video";
   return `Transcript of ${video} pasted by the learner, one numbered sentence per line:\n${lines}`;
 }

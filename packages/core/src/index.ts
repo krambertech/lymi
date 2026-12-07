@@ -9,6 +9,7 @@ export * from "./enrichment";
 export * from "./example";
 export * from "./export";
 export * from "./feedback";
+export * from "./forecast";
 export * from "./fsrs";
 export * from "./ids";
 export * from "./images";

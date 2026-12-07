@@ -81,7 +81,7 @@ lessonReads.post(
     learnerOnly: true,
     summary: "Read a lesson or an article's link into a pick list",
     description:
-      "Newline-delimited JSON: a term event per term as the model writes it, then questions, then done. A `link` field reads an https article on its own, or a YouTube video's transcript pasted in `text` beside it; a `text` that is a transcript copied with its times reads as one, each term with the time of its sentence in `at`. A link the site or service refuses is a 400 with code `link_refused`, and an article over 15,000 words is a 409 with code `long_read` until `reads` repeats the count it gives.",
+      "Newline-delimited JSON: a term event per term as the model writes it, then questions, then done. A `link` field reads an https article on its own, an Apple Podcasts episode through the transcript its feed publishes, or a YouTube video's transcript pasted in `text` beside it; a `text` that is a transcript copied with its times reads as one, each term with the time of its sentence in `at`. A link the site or service refuses, or an episode without a published transcript, is a 400 with code `link_refused`, and an article or episode over 15,000 words is a 409 with code `long_read` until `reads` repeats the count it gives.",
     ok: { schema: LessonEventOut, description: "One line of the stream" },
     errors: [400, 404, 409, 503],
   }),

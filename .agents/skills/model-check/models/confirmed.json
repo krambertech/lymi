@@ -5,7 +5,7 @@
   },
   "ReviewDay": {
     "apps/web/src/server/services/review-days.ts": "5797945902a9cf5a",
-    "apps/web/src/server/services/review.ts": "793da8c525a91ac4",
+    "apps/web/src/server/services/review.ts": "2fa28dd38270d1f8",
     "packages/core/src/streak.ts": "a31c803a8865750a"
   },
   "ImportWrites": {
@@ -15,7 +15,7 @@
   },
   "GradeOutbox": {
     "packages/client/src/grades.ts": "9d2efb4a6ef742d4",
-    "apps/web/src/server/services/review.ts": "eab5e7a1d88ff3ca",
+    "apps/web/src/server/services/review.ts": "c1e50c3c26828f7f",
     "apps/web/src/server/services/review-days.ts": "70b08ae23d7ceee0"
   }
 }

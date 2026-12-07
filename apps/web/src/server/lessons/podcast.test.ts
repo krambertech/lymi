@@ -134,6 +134,14 @@ describe("transcriptSentences", () => {
     });
   });
 
+  it("reads a transcript written with Windows line endings the same way", () => {
+    const srt = fixture("podcast-it.srt").replace(/\r?\n/g, "\r\n");
+    expect(transcriptSentences(srt, "srt")[0]).toEqual({
+      at: 7,
+      text: "Benvenuti a questo episodio dedicato alla Comunità LGBTQPU in Italia e alla sua situazione attuale.",
+    });
+  });
+
   it("reads a JSON transcript's segments", () => {
     const body = JSON.stringify({
       version: "1.0.0",

@@ -154,8 +154,9 @@ function cueText(lines: string[]): string {
 
 export function subtitleCues(body: string): { at: number; text: string }[] {
   const cues: { at: number; text: string }[] = [];
-  for (const block of body.replace(/^﻿/, "").split(/(?:\r\n|\r|\n)[ \t]*(?:\r\n|\r|\n)/)) {
-    const lines = block.split(/\r\n|\r|\n/);
+  const text = body.replace(/^﻿/, "").replace(/\r\n?/g, "\n");
+  for (const block of text.split(/\n[ \t]*\n/)) {
+    const lines = block.split("\n");
     const timing = lines.findIndex((line) => line.includes("-->"));
     if (timing < 0) continue;
     const at = stampSeconds(lines[timing]?.split("-->")[0] ?? "");

@@ -32,6 +32,7 @@ export function ReviewAmountSection() {
   const forecast = useQuery(forecastQuery);
   const save = useMutation({
     meta: { failure: "inline" },
+    scope: { id: "recall-level" },
     mutationFn: (recallLevel: RecallLevel) => api.updateSettings({ recallLevel }),
     onSuccess: (next) => qc.setQueryData<Settings>(settingsQuery.queryKey, next),
   });

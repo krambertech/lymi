@@ -26,6 +26,8 @@ const { server } = vi.hoisted(() => ({
       ],
     },
     updateSettings: vi.fn(),
+    delays: {} as Record<number, number>,
+    stored: undefined as number | undefined,
   },
 }));
 
@@ -46,8 +48,10 @@ vi.mock("../lib/queries", async (original) => {
 vi.mock("../lib/api", async (original) => ({
   ...(await original<typeof import("../lib/api")>()),
   api: {
-    updateSettings: (body: { recallLevel: number }) => {
+    updateSettings: async (body: { recallLevel: number }) => {
       server.updateSettings(body);
+      await new Promise((done) => setTimeout(done, server.delays[body.recallLevel] ?? 0));
+      server.stored = body.recallLevel;
       return { ...server.settings, ...body };
     },
   },
@@ -58,6 +62,8 @@ const levels = structuredClone(server.forecast.levels);
 afterEach(() => {
   vi.clearAllMocks();
   server.forecastFails = false;
+  server.delays = {};
+  server.stored = undefined;
   server.forecast.levels = structuredClone(levels);
   onlineManager.setOnline(true);
 });
@@ -126,4 +132,15 @@ test("opened offline with no kept copy, the forecast says so instead of loading 
       page.getByText("Couldn’t work out reviews a day. Check your connection and try again."),
     )
     .toBeVisible();
+});
+
+test("two quick picks save in order, so the last one stays chosen", async () => {
+  server.delays = { 0.95: 300 };
+  await renderSection();
+  await userEvent.click(page.getByRole("radio", { name: /Remember more/ }));
+  await userEvent.click(page.getByRole("radio", { name: /Fewer reviews/ }));
+  await expect.poll(() => server.stored, { timeout: 2000 }).toBe(0.85);
+  await new Promise((done) => setTimeout(done, 400));
+  expect(server.stored).toBe(0.85);
+  await expect.element(page.getByRole("radio", { name: /Fewer reviews/ })).toBeChecked();
 });

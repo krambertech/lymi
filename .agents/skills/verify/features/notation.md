@@ -1,6 +1,6 @@
 # Formulas and code on cards
 
-Math, chemistry and code in a card's fields, drawn instead of shown as typed. Inline math is `$…$` or `\(…\)` and inline code a single-backtick pair, in every field; notes also take display math, `$$…$$` or `\[…\]`, and fenced code blocks. KaTeX draws math on the web, with its mhchem extension for `\ce{…}`, loaded the first time a field holds notation. Inline code is the reader's monospace on a `plate-nested` chip; a display formula starts where the note's text starts, and a code block sits on a tray that scrolls sideways. A malformed formula shows its source in `ink-muted` in place. A dollar amount such as `$5 and $10` stays text. The web draws notation only in development and on app previews until the phone release that draws it is live; `notationRenders` in `apps/web/src/client/lib/notation-switch.ts` is the switch.
+Math, chemistry and code in a card's fields, drawn instead of shown as typed. Inline math is `$…$` or `\(…\)` and inline code a single-backtick pair, in every field; notes also take display math, `$$…$$` or `\[…\]`, and fenced code blocks. KaTeX draws math on the web, with its mhchem extension for `\ce{…}`, loaded the first time a field holds notation. Inline code is the reader's monospace on a `plate-nested` chip; a display formula starts where the note's text starts, and a code block sits on a tray that scrolls sideways. A malformed formula shows its source in `ink-muted` in place. A dollar amount such as `$5 and $10` stays text.
 
 ## Reach
 

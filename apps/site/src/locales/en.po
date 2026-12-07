@@ -3026,6 +3026,9 @@ msgstr "Forgot, Hard, Good or Easy"
 msgid "Format from 11 April 2026"
 msgstr "Format from 11 April 2026"
 
+msgid "Forming water"
+msgstr "Forming water"
+
 msgid "Four ways to ask"
 msgstr "Four ways to ask"
 
@@ -4257,6 +4260,9 @@ msgstr "Key"
 
 msgid "Keyboard first"
 msgstr "Keyboard first"
+
+msgid "Kinetic energy"
+msgstr "Kinetic energy"
 
 msgid "Know where you stand."
 msgstr "Know where you stand."
@@ -5974,6 +5980,9 @@ msgstr "Restaurant"
 
 msgid "Retention and account deletion"
 msgstr "Retention and account deletion"
+
+msgid "Returns a new array."
+msgstr "Returns a new array."
 
 msgid "Reveal the meaning, then grade the recall."
 msgstr "Reveal the meaning, then grade the recall."

@@ -60,7 +60,7 @@ Each slice is one pull request, in this order:
 1. **Phone renderer test** ([#1187](https://github.com/krambertech/lymi/issues/1187)). About a day. Done when the issue has a comparison table and a pick. Every later slice waits for it.
 2. **Parser.** Math and code tokens in `@lymi/core/notes`, and the inline reader for the other fields. Done when tests cover each delimiter, the `$` rule, `\$` and malformed input, and a count of production cards the parser would render differently is in the pull request with a sample of them. Cards that already hold a `$…$` or backtick pair change on both apps the day the switch turns on, so review that sample before slice 4 turns it on.
 3. **Web rendering.** Review, the card page and public deck pages. KaTeX loads only on routes that show cards. Rendering stays switched off until the phone release in slice 4 is live.
-4. **Phone rendering.** Review and the card page, with the renderer slice 1 picked. When that phone release is live, switch web rendering on. Slices 3 and 4 ship as one pull request; the web switch is `notationRenders` in `apps/web/src/client/lib/notation-switch.ts`, on in development and app previews.
+4. **Phone rendering.** Review and the card page, with the renderer slice 1 picked. When that phone release is live, switch web rendering on. Slices 3 and 4 shipped as one pull request (#1400); the changelog update that announced them switched web rendering on.
 5. **Imports and AI.** The Anki importer keeps `\(…\)` and `\[…\]` intact. Enrichment, Smart add and the MCP instructions write notation and keep one fact per card.
 
 The feature is done when all of these hold:

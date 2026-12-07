@@ -10,9 +10,9 @@ import {
   type FitRunParams,
   fitInputs,
   fitWeights,
+  fittedEvent,
   readGradeHistory,
   recordFit,
-  reviewBucket,
 } from "../services/scheduler";
 import { fsrsRsFitter } from "./fsrs-rs";
 
@@ -48,7 +48,7 @@ export class FitWorkflow extends WorkflowEntrypoint<Bindings, FitRunParams> {
       await step.do("failed", RECORD_STEP, async () => {
         await recordFit(db, userId, { outcome: "failed" }, new Date());
         const writer = analytics();
-        track(writer, { name: "schedule_fitted", outcome: "failed", trigger });
+        track(writer, fittedEvent({ outcome: "failed" }, trigger));
         await writer.flush();
         await reportServerException(this.env, error, {
           route: "schedule-fit",
@@ -62,13 +62,7 @@ export class FitWorkflow extends WorkflowEntrypoint<Bindings, FitRunParams> {
       await recordFit(db, userId, fitted, new Date());
       if (fitted.outcome === "off") return;
       const writer = analytics();
-      track(writer, {
-        name: "schedule_fitted",
-        outcome: fitted.outcome,
-        trigger,
-        reviews: reviewBucket(fitted.reviews),
-        ...("change" in fitted ? { log_loss_change: fitted.change } : {}),
-      });
+      track(writer, fittedEvent(fitted, trigger));
       await writer.flush();
     });
     return "weights" in fitted ? { ...fitted, weights: undefined } : fitted;

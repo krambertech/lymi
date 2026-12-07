@@ -134,7 +134,7 @@ function groupByState(read: {
 }
 
 function rounded(change: number) {
-  return Math.round(change * LOSS_PRECISION) / LOSS_PRECISION;
+  return Math.round(change * LOSS_PRECISION) / LOSS_PRECISION || 0;
 }
 
 export async function fitWeights(
@@ -159,12 +159,22 @@ export async function fitWeights(
   }
   if (!best) throw new Error("fit_produced_no_weights");
   const change = rounded(best.loss - standing);
-  if (!(best.loss < standing)) return { outcome: "kept", reviews, change };
+  if (!(change < 0)) return { outcome: "kept", reviews, change };
   const weights = best.refit
     ? weightsFrom(await fitter(fitItems(history, targets)))
     : weightsFrom(best.weights);
   if (!weights) throw new Error("fit_produced_no_weights");
   return { outcome: "adopted", reviews, change, weights };
+}
+
+export function fittedEvent(result: FitResult | { outcome: "failed" }, trigger: FitTrigger) {
+  return {
+    name: "schedule_fitted" as const,
+    outcome: result.outcome,
+    trigger,
+    ...("reviews" in result ? { reviews: reviewBucket(result.reviews) } : {}),
+    ...("change" in result ? { log_loss_change: result.change } : {}),
+  };
 }
 
 export interface FitInputs {

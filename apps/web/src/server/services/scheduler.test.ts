@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { CardInput } from "@lymi/core";
+import { eventProperties } from "@lymi/core/analytics";
 import { eq, sql } from "@lymi/core/db";
 import { default_w } from "ts-fsrs";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -20,6 +21,7 @@ import {
   dueTrigger,
   type FitRunParams,
   fitInputs,
+  fittedEvent,
   fitWeights,
   queueScheduleFits,
   readGradeHistory,
@@ -153,6 +155,35 @@ describe("fitting", () => {
     const stuck: Fitter = async () => Float32Array.from(default_w);
     const result = await fitWeights(history, null, [[...FORGETFUL_WEIGHTS]], stuck);
     expect(result).toMatchObject({ outcome: "adopted", weights: weightsFrom(FORGETFUL_WEIGHTS) });
+  });
+
+  it("keeps the weights in use when a refit gains less than rounding shows", async () => {
+    const history = historyOf(syntheticReviews({ reviews: 3000, seed: 13 }));
+    const current = weightsFrom(FORGETFUL_WEIGHTS)!;
+    const nudged: Fitter = async () =>
+      Float32Array.from(current.map((w, i) => (i === 0 ? w + 0.0001 : w)));
+    const result = await fitWeights(history, current, [], nudged);
+    expect(result).toMatchObject({ outcome: "kept", change: 0 });
+  });
+
+  it("reports a fit as schedule_fitted with a review bucket and the change in log loss", () => {
+    const event = fittedEvent(
+      { outcome: "adopted", reviews: 1554, change: -0.007, weights: [] },
+      "import",
+    );
+    expect(event).toEqual({
+      name: "schedule_fitted",
+      outcome: "adopted",
+      trigger: "import",
+      reviews: "500-1999",
+      log_loss_change: -0.007,
+    });
+    expect(eventProperties(event.name, event, "worker")).toMatchObject({ outcome: "adopted" });
+    expect(fittedEvent({ outcome: "failed" }, "monthly")).toEqual({
+      name: "schedule_fitted",
+      outcome: "failed",
+      trigger: "monthly",
+    });
   });
 
   it("waits for 64 unaided targets", async () => {

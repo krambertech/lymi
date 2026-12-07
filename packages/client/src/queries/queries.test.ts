@@ -103,6 +103,7 @@ describe("what this device keeps", () => {
       "decksQuery",
       "deletionQuery",
       "drawQuery",
+      "forecastQuery",
       "insightsQuery",
       "keysQuery",
       "meQuery",

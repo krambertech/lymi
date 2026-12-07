@@ -67,7 +67,7 @@ What Lymi does today, by the learner's job. Each row names where it runs and the
 | Today | What is due, the streak, rounds, and the first-run guide for a new account | Web, phone | [Getting started](docs/design/onboarding.md) |
 | Review | One card at a time, graded 1 to 4, with Undo, hints and offline grading | Web, phone, Mac | [How a review works](docs/review.md) |
 | Daily goal and streak | A chosen number of attempts a day, days in a row, an automatic rest day when no rest day occurred in the preceding six days | Web, phone, MCP | [How a review works](docs/review.md), [The streak](docs/design/streak.md) |
-| Recall level | How likely a card should be remembered when it comes back, 85%, 90% or 95%, with a 30-day forecast of reviews at each | API, MCP (level only); Settings to come | [How a review works](docs/review.md#each-card-is-scheduled-at-the-learners-recall-level) |
+| Recall level | How likely a card should be remembered when it comes back, 85%, 90% or 95%, with a 30-day forecast of reviews at each | Settings, API, MCP (level only) | [How a review works](docs/review.md#each-card-is-scheduled-at-the-learners-recall-level) |
 | End of a review | Today’s review total and the available next actions | Web, phone | [Review completion](docs/design/review-completion.md) |
 | Insights | Charts of the learner's history, and the cards they often forget | Web, phone, MCP | [Insights](docs/design/insights.md) |
 | Outside the app | One daily reminder, widgets, Lock Screen, controls, the Mac menu bar count | Phone, web push, Mac | [Phone](docs/design/system/phone.md) |

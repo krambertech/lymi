@@ -2,6 +2,7 @@ import { z } from "zod";
 import { DECK_PURPOSES } from "./enrichment";
 import { ImportFailure } from "./import";
 import { LANGUAGE_RECORDS, languageKey, READING_ENGINES, type RecordTag } from "./languages";
+import { NOTATION_KINDS } from "./notation";
 import { ReminderMessage } from "./reminders";
 import { LINK_REFUSALS } from "./responses/lessons";
 import {
@@ -323,6 +324,7 @@ export const analyticsEvents = {
       .enum(Object.keys(LANGUAGE_RECORDS) as [RecordTag, ...RecordTag[]])
       .optional(),
     text_direction: z.enum(["rtl"]).optional(),
+    notation: z.array(z.enum(NOTATION_KINDS)).min(1).max(NOTATION_KINDS.length).optional(),
   }),
   review_undone: z.object({
     mode: ReviewModeKey.optional(),
@@ -408,6 +410,7 @@ export const analyticsEvents = {
     normalized: count.optional(),
     /** Where in the app the add began, when not a screen of the app itself. */
     entry: z.enum(["desktop_panel"]).optional(),
+    notation: z.array(z.enum(NOTATION_KINDS)).min(1).max(NOTATION_KINDS.length).optional(),
   }),
   card_added: z.object({ source: z.enum(["manual", "api", "mcp", "import"]), count }),
   welcome_step_viewed: z.object({ step_name: step, skipped: z.boolean() }),

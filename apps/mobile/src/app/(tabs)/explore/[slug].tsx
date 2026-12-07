@@ -18,6 +18,7 @@ import { CROSSFADE, springIn, useReduceMotion } from "../../../theme/motion";
 import { usePalette } from "../../../theme/palette";
 import { GlassSurface } from "../../../ui/glass";
 import { LoadFailed } from "../../../ui/load-failed";
+import { FieldText } from "../../../ui/notation";
 import { Button, Icon, Plate, Press, Text } from "../../../ui/primitives";
 import { Screen } from "../../../ui/screen";
 import { Skeleton } from "../../../ui/skeleton";
@@ -346,8 +347,10 @@ function SectionCards({ section }: { section: Data["deck"]["sections"][number] }
       {open &&
         keyed(section.cards, (card) => card.term).map(({ item: card, key }) => (
           <View key={key} className="gap-0.5 border-t border-edge px-4 py-2.5">
-            <Text className="text-md text-ink">{card.term}</Text>
-            {card.meaning && <Text className="text-base text-ink-secondary">{card.meaning}</Text>}
+            <FieldText text={card.term} className="text-md text-ink" />
+            {card.meaning && (
+              <FieldText text={card.meaning} className="text-base text-ink-secondary" />
+            )}
           </View>
         ))}
     </Plate>

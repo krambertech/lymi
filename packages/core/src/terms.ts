@@ -1,4 +1,5 @@
 import { languageKey, saysReading, speechInputs, stressRules } from "./languages";
+import { hasSpokenWords, withoutNotation } from "./notation";
 import { exampleSegments, kanaReading, markedTerm, stripReadings } from "./reading";
 import { foldApostrophes, stripStress } from "./stress";
 
@@ -74,12 +75,14 @@ export function revealedAnswer(
 /** Pronunciation is generated for a term up to this long; a longer one is a passage, not a word to say. */
 export const SPOKEN_TERM_MAX = 200;
 
-/** Whether a card's term can be spoken: it has a language and is short enough. */
+/** Whether a card's term can be spoken: it has a language, is short enough, and has words outside its formulas and code. */
 export function canSpeakTerm(card: {
   term: string;
   language?: string | null | undefined;
 }): boolean {
-  return !!card.language && Array.from(card.term).length <= SPOKEN_TERM_MAX;
+  return (
+    !!card.language && Array.from(card.term).length <= SPOKEN_TERM_MAX && hasSpokenWords(card.term)
+  );
 }
 
 /** Whether a card has pronunciation to play: its own recording, or speech Lymi can generate. */
@@ -120,7 +123,9 @@ export function spokenText(card: {
   language?: string | null | undefined;
   pronunciation?: string | null | undefined;
 }): string {
-  return (saysReading(card.language) && (kanaReading(card) ?? markedTerm(card))) || card.term;
+  return withoutNotation(
+    (saysReading(card.language) && (kanaReading(card) ?? markedTerm(card))) || card.term,
+  );
 }
 
 /** The most an example's speech may run to, so a passage is never voiced as one clip. */
@@ -135,7 +140,7 @@ export function spokenExample(card: {
   example?: string | null | undefined;
   language?: string | null | undefined;
 }): string {
-  const example = card.example?.trim();
+  const example = card.example && withoutNotation(card.example).trim();
   if (!example) return "";
   if (!saysReading(card.language)) return stripReadings(example, card.language).trim();
   return exampleSegments(example, card.language)

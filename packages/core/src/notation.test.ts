@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseFieldNotation } from "./notation";
+import { notationText, parseFieldNotation } from "./notation";
 
 const text = (value: string) => ({ type: "text", value }) as const;
 const math = (tex: string, source: string) => ({ type: "math", tex, source }) as const;
@@ -101,5 +101,13 @@ describe("parseFieldNotation", () => {
       expect(parseFieldNotation(field)).toEqual([text(field)]);
     }
     expect(parseFieldNotation("`a`` b")).toEqual([text("`a`` b")]);
+  });
+});
+
+describe("notationText", () => {
+  it("says a field's formulas and code without their delimiters", () => {
+    expect(notationText("Answer: $V = IR$ and `map()`")).toBe("Answer: V = IR and map()");
+    expect(notationText("$5 and $10")).toBe("$5 and $10");
+    expect(notationText("a \\$ sign")).toBe("a $ sign");
   });
 });

@@ -17,6 +17,7 @@ import {
   termShowsPronunciation,
   textDirection,
 } from "@lymi/core";
+import { notationText } from "@lymi/core/notation";
 import {
   END_OF_REVIEW as AT,
   EASE_OUT,
@@ -68,6 +69,7 @@ import {
 import { Kbd } from "../components/kbd";
 import { Lantern } from "../components/lantern";
 import { Embers, embersEnd, LanternLight, RoomLight } from "../components/lantern-light";
+import { FieldText, useFormulasReady } from "../components/notation";
 import { PitchChart } from "../components/pitch-chart";
 import { Progress } from "../components/progress";
 import {
@@ -505,8 +507,10 @@ export function ReviewCard({
   }, [revealed]);
   const picture = mode.cue === "image" ? card.image : null;
   const noMeaning = t`No meaning yet`;
-  const back = mode.target === "term" ? card.term : (card.meaning ?? noMeaning);
-  const front = mode.cue === "meaning" ? (card.meaning ?? card.term) : card.term;
+  const backField = mode.target === "term" ? card.term : (card.meaning ?? noMeaning);
+  const frontField = mode.cue === "meaning" ? (card.meaning ?? card.term) : card.term;
+  const back = notationText(backField);
+  const front = notationText(frontField);
   // Furigana, pinyin or stress marks on the term: on the cue until the card is Known, and always on the answer.
   const reading = useMemo(() => termShowsPronunciation(card), [card]);
   // The learner asked for the pronunciation as its own line under the term, so the term is drawn as written.
@@ -527,7 +531,7 @@ export function ReviewCard({
   const term =
     separate || pitched ? (
       <span lang={card.language ?? undefined} dir={textDirection(card.language)}>
-        {card.term}
+        <FieldText text={card.term} />
       </span>
     ) : (
       <TermText card={card} />
@@ -540,6 +544,13 @@ export function ReviewCard({
         : t`Picture card`;
 
   const [fit, setFit] = useState<Fit>(UNMEASURED);
+  const formulasReady = useFormulasReady([frontField, backField, card.example]);
+  const formulasMeasured = useRef(formulasReady);
+  useEffect(() => {
+    if (!formulasReady || formulasMeasured.current) return;
+    formulasMeasured.current = true;
+    setFit(UNMEASURED);
+  }, [formulasReady]);
   const sectionRef = useRef<HTMLElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
@@ -627,9 +638,12 @@ export function ReviewCard({
     if (document.fonts?.status === "loading") {
       void document.fonts.ready.then(() => live && setFit(UNMEASURED));
     }
+    const refit = () => setFit(UNMEASURED);
+    document.fonts?.addEventListener("loadingdone", refit);
     return () => {
       live = false;
       observer.disconnect();
+      document.fonts?.removeEventListener("loadingdone", refit);
     };
   }, []);
 
@@ -782,7 +796,7 @@ export function ReviewCard({
                   )}
                   dir="auto"
                 >
-                  {card.meaning}
+                  <FieldText text={card.meaning} />
                 </motion.p>
               )}
             </>
@@ -796,7 +810,7 @@ export function ReviewCard({
                 )}
                 dir="auto"
               >
-                {back}
+                <FieldText text={backField} />
               </motion.p>
               {/* A line of its own stands under the cue's term, which keeps its room; this is only a drawn reading's screen-reader line. */}
               {mode.cue === "term" && reading && !separate && pronunciation}
@@ -1002,7 +1016,7 @@ export function ReviewCard({
                           <TermText card={card} hidden={!cueReading} />
                         )
                       ) : (
-                        front
+                        <FieldText text={frontField} />
                       )}
                       {mode.cue === "term" && audio("z-20")}
                     </p>

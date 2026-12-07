@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { EmptyState } from "../ui/empty-state";
+import { FieldText } from "../ui/notation";
 import { Plate, Press, RowArrow, SectionTitle, Text } from "../ui/primitives";
 import { Segmented } from "../ui/segmented";
 import { Skeleton } from "../ui/skeleton";
@@ -275,9 +276,7 @@ function OftenForgotten({ leeches }: { leeches: InsightsOut["leeches"] }) {
               className={`min-h-[52px] flex-row items-center gap-3 ps-4 pe-4 py-3 ${i > 0 ? "border-t border-edge" : ""}`}
             >
               {/* The term and how often it slipped: the card in its deck holds the rest. */}
-              <Text className="flex-1 text-md text-ink" numberOfLines={2}>
-                {c.term}
-              </Text>
+              <FieldText text={c.term} className="flex-1 text-md text-ink" numberOfLines={2} />
               <Text className="text-md text-ink-muted">{t`${plural(c.lapses, { one: "# forgotten", other: "# forgotten" })}`}</Text>
               <RowArrow />
             </View>

@@ -47,6 +47,7 @@ import { ExampleAudioButton, useExampleAudio } from "../components/example-audio
 import { ExampleLines } from "../components/example-lines";
 import { GRADES, GradeMark, Mark } from "../components/grade";
 import { PlaceBar } from "../components/layout/place-bar";
+import { FieldText } from "../components/notation";
 import { PitchChart } from "../components/pitch-chart";
 import { ReviewTimeline } from "../components/review-timeline";
 import { Skeleton } from "../components/skeleton";
@@ -336,7 +337,7 @@ function ReadField({
               empty ? "text-ink-muted" : "text-ink",
             )}
           >
-            {value}
+            {value && <FieldText text={value} />}
           </p>
         ))
       )}

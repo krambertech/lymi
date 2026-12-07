@@ -35,6 +35,7 @@ import {
 } from "@lymi/core";
 import { CARD_STATES } from "@lymi/core/analytics";
 import { and, eq, gte, isNull, ne, type SQL } from "@lymi/core/db";
+import { notationOf } from "@lymi/core/notes";
 import { schema } from "../db";
 import { track } from "./analytics";
 import { recordFirstReview } from "./analytics-review";
@@ -341,6 +342,9 @@ export async function gradeCard(
       language: schema.cards.language,
       pronunciation: schema.cards.pronunciation,
       example: schema.cards.example,
+      meaning: schema.cards.meaning,
+      hint: schema.cards.hint,
+      notes: schema.cards.notes,
     })
     .from(schema.cardStates)
     .innerJoin(schema.cards, eq(schema.cards.id, schema.cardStates.cardId))
@@ -509,6 +513,7 @@ export async function gradeCard(
       fadedReadings(row, input.readingsFaded),
     ),
     ...(textDirection(row.language) === "rtl" ? { text_direction: "rtl" as const } : {}),
+    ...notationOf([row]),
   });
   recordFirstReview(ctx, row.deckId, { id: reviewId, reviewedAt });
   // Readiness only moves when a card leaves New or becomes Known, so other grades skip the check.

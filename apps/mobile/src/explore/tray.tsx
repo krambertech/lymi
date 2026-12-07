@@ -4,6 +4,7 @@ import { hues } from "@lymi/design";
 import { Image, View } from "react-native";
 import { API_URL } from "../auth/client";
 import { usePalette, useRoom } from "../theme/palette";
+import { FieldText } from "../ui/notation";
 import { Text } from "../ui/primitives";
 
 type Surface = keyof Omit<typeof hues, "nightCard">;
@@ -71,7 +72,8 @@ export function CardFace({ card, cw }: { card: TrayCard; cw: number }) {
           />
         </View>
       ) : (
-        <Text
+        <FieldText
+          text={cueText}
           numberOfLines={3}
           className="font-medium text-ink"
           style={{
@@ -81,9 +83,7 @@ export function CardFace({ card, cw }: { card: TrayCard; cw: number }) {
             letterSpacing: -0.03 * size,
           }}
           maxFontSizeMultiplier={1}
-        >
-          {cueText}
-        </Text>
+        />
       )}
       <View
         style={{
@@ -93,14 +93,13 @@ export function CardFace({ card, cw }: { card: TrayCard; cw: number }) {
           borderTopColor: p["edge-strong"],
         }}
       >
-        <Text
+        <FieldText
+          text={target === "term" ? card.term : card.meaning}
           numberOfLines={2}
           className={target === "term" ? "font-medium text-ink" : "text-ink-secondary"}
           style={{ fontSize: Math.max(12, cw * 0.074), lineHeight: Math.max(12, cw * 0.074) * 1.3 }}
           maxFontSizeMultiplier={1}
-        >
-          {target === "term" ? card.term : card.meaning}
-        </Text>
+        />
       </View>
     </>
   );

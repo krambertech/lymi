@@ -2166,13 +2166,13 @@ msgid "Couldn’t save that change. Check your connection and try again."
 msgstr "Не вдалося зберегти зміну. Перевір з’єднання й повтори спробу."
 
 msgid "Couldn’t save that. Check your connection and try again."
-msgstr "Не вдалося зберегти. Перевір з’єднання й повтори спробу."
+msgstr "Не вдалося зберегти. Перевір з’єднання і спробуй ще раз."
 
 msgid "Couldn’t save that. Try again."
 msgstr "Не вдалося зберегти. Спробуйте ще раз."
 
 msgid "Couldn’t save the choice. Check your connection and try again."
-msgstr "Не вдалося зберегти вибір. Перевір з’єднання й повтори спробу."
+msgstr "Не вдалося зберегти вибір. Перевір з’єднання і спробуй ще раз."
 
 msgid "Couldn’t save the grade. Check your connection and try again."
 msgstr "Не вдалося зберегти оцінку. Перевір з’єднання й спробуй ще раз."
@@ -2229,7 +2229,7 @@ msgid "Couldn’t turn on the join link. Try again."
 msgstr "Не вдалося увімкнути посилання для приєднання. Спробуй ще раз."
 
 msgid "Couldn’t turn the reminder on. Check your connection and try again."
-msgstr "Не вдалося ввімкнути нагадування. Перевір з’єднання й повтори спробу."
+msgstr "Не вдалося ввімкнути нагадування. Перевір з’єднання і спробуй ще раз."
 
 msgid "Couldn’t turn them off. Check your connection and try again."
 msgstr "Не вдалося їх вимкнути. Перевір з’єднання й спробуй ще раз."

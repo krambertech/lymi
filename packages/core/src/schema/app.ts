@@ -350,6 +350,8 @@ export const userSettings = sqliteTable("user_settings", {
   dailyGoal: integer("daily_goal").notNull().default(50),
   /** When the learner chose the goal. Null until they do, so the first review can ask. */
   dailyGoalChosenAt: integer("daily_goal_chosen_at", { mode: "timestamp_ms" }),
+  recallLevel: real("recall_level").notNull().default(0.9),
+  recallLevelChosenAt: integer("recall_level_chosen_at", { mode: "timestamp_ms" }),
   /** IANA zone that decides where a review day begins. Null until a visible page reports one. */
   reviewTimezone: text("review_timezone"),
   /** Automatic follows the foregrounded device; manual keeps the zone chosen in Settings. */

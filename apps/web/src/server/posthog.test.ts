@@ -27,7 +27,7 @@ describe("PostHog delivery", () => {
       { ...production, EVENTS: { writeDataPoint } as AnalyticsEngineDataset },
       "learner-1",
       undefined,
-      async () => ({ allowed: true, ui_locale: "uk", is_internal: true }),
+      async () => ({ allowed: true, ui_locale: "uk", recall_level: 95, is_internal: true }),
     );
     const event = {
       name: "card_added" as const,
@@ -48,7 +48,7 @@ describe("PostHog delivery", () => {
         source: "manual",
         $geoip_disable: true,
         ui_locale: "uk",
-        $set: { ui_locale: "uk", is_internal: true },
+        $set: { ui_locale: "uk", recall_level: 95, is_internal: true },
       },
     });
     expect(bodies.join()).not.toContain("private term");

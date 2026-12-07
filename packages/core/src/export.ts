@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Id } from "./bounds";
 import { OPEN } from "./responses/common";
-import { Actor, FieldSource, Rating, ReviewModeKey } from "./types";
+import { Actor, FieldSource, Rating, RecallLevel, ReviewModeKey } from "./types";
 
 /**
  * What an export writes: a Lymi zip that Lymi imports back without loss, or a legacy Anki
@@ -193,5 +193,9 @@ export const LymiFileManifest = z.object({
   series: z.array(z.object({ id: z.string(), name: z.string(), position: z.number().int() })),
   decks: z.array(LymiFileDeck),
   counts: ExportCounts,
+  recallLevel: RecallLevel.optional().meta({
+    description:
+      "The exporting learner's recall level; files written before it was kept leave it out",
+  }),
 });
 export type LymiFileManifest = z.infer<typeof LymiFileManifest>;

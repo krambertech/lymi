@@ -111,6 +111,34 @@ describe("retrievabilityBand", () => {
   });
 });
 
+describe("scheduling at a recall level", () => {
+  const now = new Date("2026-09-05T20:00:00Z");
+  const day = 86_400_000;
+  const known = schedule(emptyState(now), 3, now).card;
+  const at = known.due;
+  const days = (retention: number) =>
+    (schedule(known, 3, at, { retention }).card.due.getTime() - at.getTime()) / day;
+
+  it("schedules Good closer at a higher level and further at a lower one", () => {
+    expect(days(0.85)).toBe(24);
+    expect(days(0.9)).toBe(13);
+    expect(days(0.95)).toBe(5);
+  });
+
+  it("keeps the standard schedule when no level is given", () => {
+    expect((schedule(known, 3, at).card.due.getTime() - at.getTime()) / day).toBe(13);
+  });
+
+  it("previews the dates the grade then schedules at the same level", () => {
+    for (const retention of [0.85, 0.9, 0.95]) {
+      const next = preview(known, at, { retention });
+      for (const rating of [1, 2, 3, 4] as const) {
+        expect(next[rating]).toEqual(schedule(known, rating, at, { retention }).card.due);
+      }
+    }
+  });
+});
+
 describe("readFsrs", () => {
   const fsrs = JSON.stringify(emptyState());
 

@@ -17,6 +17,7 @@ import {
   modesFromDirections,
   newId,
   type Rating,
+  RecallLevel,
   translationStale,
 } from "@lymi/core";
 import { and, asc, desc, eq, getTableColumns, isNotNull, lt, sql } from "@lymi/core/db";
@@ -509,13 +510,14 @@ async function manifest(
   now: Date,
 ): Promise<LymiFileManifest> {
   const deckIds = JSON.stringify(decks.map((deck) => deck.id));
-  const [sections, series] = await Promise.all([
+  const [sections, series, settings] = await Promise.all([
     ctx.db
       .select()
       .from(schema.sections)
       .where(sql`${schema.sections.deckId} in (select value from json_each(${deckIds}))`)
       .orderBy(asc(schema.sections.position)),
     ctx.db.select().from(schema.series).where(eq(schema.series.userId, ctx.userId)),
+    getSettings(ctx),
   ]);
   const usedSeries = new Set(decks.map((deck) => deck.seriesId));
   return {
@@ -545,6 +547,7 @@ async function manifest(
       createdAt: deck.createdAt.getTime(),
     })),
     counts,
+    recallLevel: RecallLevel.safeParse(settings.recallLevel).data,
   };
 }
 

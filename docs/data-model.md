@@ -165,6 +165,8 @@ erDiagram
     text meaning_language "default en"
     int daily_goal "recall attempts, default 50"
     int daily_goal_chosen_at "nullable until chosen"
+    real recall_level "0.85 | 0.9 | 0.95, default 0.9"
+    int recall_level_chosen_at "nullable until chosen"
     text review_timezone "nullable IANA zone"
     text review_timezone_mode "automatic | manual"
     int review_timezone_updated_at "nullable"
@@ -387,6 +389,8 @@ The learner's upload and the Google fallback sit in separate columns, and the up
 
 The scheduler has one 10-minute learning and relearning step. A row written under the earlier two-step ladder is clamped to the single step when it is read, so a miss on it stays in learning rather than graduating.
 
+Each grade, and the four dates its buttons preview, is scheduled with the learner's `SchedulingProfile`: `retention` from `user_settings.recall_level`, on the standard weights until per-learner fits ship. `schedulerFor` in `packages/core/src/fsrs.ts` keeps one ts-fsrs instance per distinct profile. Changing the level writes no `card_states` row, so a card's due date moves only at its next grade. Imported history is replayed at the standard level.
+
 ### The review draw
 
 Nothing about a review is stored. `services/draw.ts` loads every asked state due before the learner-local day ends or reviewed today, with its sibling direction, plus today's non-undone reviews in every scope, and hands them to `draw` in `packages/core`. The queue, each deck's count, day exhaustion and the reminder count are that one function over the same rows, so they cannot disagree. The rules are in [ADR 0019](adr/0019-the-review-queue-is-a-deterministic-weighted-draw.md).
@@ -441,7 +445,7 @@ Archiving an import stamps its own `archived_at` on every card it added that is 
 
 ### Exports
 
-An export reads only decks the learner owns, archived ones included, or one owned deck. Library exports omit decks owned by someone else. Cards and pictures are the deck's; states and reviews are the exporting learner's own, and undone reviews are left out. Every export writes a `create` and a `complete` audit row with entity `export`, so Activity lists it. `downloadUrl` is set only while the file exists; object keys never leave the server. `POST /api/exports` takes the read scope, since it reads.
+An export reads only decks the learner owns, archived ones included, or one owned deck. Library exports omit decks owned by someone else. Cards and pictures are the deck's; states and reviews are the exporting learner's own, and undone reviews are left out. A Lymi file's `lymi.json` carries the learner's `recallLevel`; importing a file leaves the importing learner's level as it is. Every export writes a `create` and a `complete` audit row with entity `export`, so Activity lists it. `downloadUrl` is set only while the file exists; object keys never leave the server. `POST /api/exports` takes the read scope, since it reads.
 
 ### Feedback
 

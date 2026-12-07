@@ -70,6 +70,34 @@ export const RoundsOut = z
   .meta({ id: "ReviewRounds" });
 export type RoundsOut = z.infer<typeof RoundsOut>;
 
+export const RecallLevelForecastOut = z
+  .object({
+    recallLevel: z.number().meta({ description: "0.85, 0.9 or 0.95" }),
+    reviews: z.array(z.number()).meta({
+      description:
+        "Expected reviews on each day, today first, to one decimal: every attempt counts, as the daily goal counts them",
+    }),
+    average: z.number().meta({ description: "Expected reviews a day over the whole window" }),
+  })
+  .meta({ id: "RecallLevelForecast" });
+
+export const ReviewForecastOut = z
+  .object({
+    start: z.string().meta({ description: "The learner-local date of the first day, YYYY-MM-DD" }),
+    days: z.number().int().meta({ description: "Days forecast: 30" }),
+    goal: z.number().int().meta({ description: "The learner's daily goal, in recall attempts" }),
+    recallLevel: z.number().meta({ description: "The learner's recall level now" }),
+    newPerDay: z.number().meta({
+      description:
+        "New cards started a day over the last 14 days, which the forecast assumes they keep up while unseen cards last",
+    }),
+    levels: z
+      .array(RecallLevelForecastOut)
+      .meta({ description: "One forecast per recall level, lowest first" }),
+  })
+  .meta({ id: "ReviewForecast" });
+export type ReviewForecastOut = z.infer<typeof ReviewForecastOut>;
+
 const DrawModeOut = z
   .object({
     mode: ReviewMode.meta({ description: "Show the cue before reveal and grade the target" }),

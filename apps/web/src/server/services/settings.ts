@@ -1,6 +1,8 @@
 import {
   type AnalyticsConsentInput,
+  DESIRED_RETENTION,
   type OnboardingInput,
+  type SchedulingProfile,
   type SettingsPatch,
   STARTING_DAILY_GOAL,
 } from "@lymi/core";
@@ -13,6 +15,8 @@ import { applyGoalToToday } from "./review-days";
 
 type UserSettings = typeof schema.userSettings.$inferSelect;
 
+const RECALL_PERCENT = { 0.85: 85, 0.9: 90, 0.95: 95 } as const;
+
 /** The learner's settings; reading never writes, so a read-only caller stays read-only. */
 export async function getSettings({ db, userId }: ServiceContext): Promise<UserSettings> {
   const [row] = await db
@@ -20,6 +24,10 @@ export async function getSettings({ db, userId }: ServiceContext): Promise<UserS
     .from(schema.userSettings)
     .where(eq(schema.userSettings.userId, userId));
   return row ?? defaultSettings(userId);
+}
+
+export function schedulingProfile(settings: Pick<UserSettings, "recallLevel">): SchedulingProfile {
+  return { retention: settings.recallLevel };
 }
 
 /** Mirrors the column defaults in the schema; `settings.test.ts` compares them with a stored row. */
@@ -37,6 +45,8 @@ export function defaultSettings(userId: string): UserSettings {
     meaningLanguage: "en",
     dailyGoal: 50,
     dailyGoalChosenAt: null,
+    recallLevel: DESIRED_RETENTION,
+    recallLevelChosenAt: null,
     reviewTimezone: null,
     reviewTimezoneMode: "automatic",
     reviewTimezoneUpdatedAt: null,
@@ -69,7 +79,8 @@ export async function updateSettings(ctx: ServiceContext, patch: SettingsPatch) 
     patch.appLanguage === undefined &&
     patch.dailyGoal === undefined &&
     patch.sessionReplay === undefined &&
-    patch.learningEmails === undefined
+    patch.learningEmails === undefined &&
+    patch.recallLevel === undefined
   )
     return getSettings(ctx);
   const before = await getSettings(ctx);
@@ -79,6 +90,9 @@ export async function updateSettings(ctx: ServiceContext, patch: SettingsPatch) 
   const emailsChanged =
     patch.learningEmails !== undefined &&
     patch.learningEmails !== (before.learningEmails !== false);
+  const levelChanged =
+    patch.recallLevel !== undefined &&
+    (patch.recallLevel !== before.recallLevel || !before.recallLevelChosenAt);
   const update = ctx.db
     .update(schema.userSettings)
     .set({
@@ -92,10 +106,11 @@ export async function updateSettings(ctx: ServiceContext, patch: SettingsPatch) 
       }),
       ...(patch.sessionReplay !== undefined && { sessionReplay: patch.sessionReplay }),
       ...(patch.learningEmails !== undefined && { learningEmails: patch.learningEmails }),
+      ...(levelChanged && { recallLevel: patch.recallLevel, recallLevelChosenAt: new Date() }),
       updatedAt: new Date(),
     })
     .where(eq(schema.userSettings.userId, ctx.userId));
-  if (replayChanged || emailsChanged) {
+  if (replayChanged || emailsChanged || levelChanged) {
     await ctx.db.batch([
       update,
       ...(replayChanged
@@ -118,7 +133,23 @@ export async function updateSettings(ctx: ServiceContext, patch: SettingsPatch) 
             }),
           ]
         : []),
+      ...(levelChanged
+        ? [
+            auditStatement(ctx, {
+              entity: "account",
+              action: "recall_level.set",
+              id: ctx.userId,
+              details: { value: patch.recallLevel, from: before.recallLevel },
+            }),
+          ]
+        : []),
     ]);
+    if (levelChanged && patch.recallLevel !== undefined)
+      track(ctx.analytics, {
+        name: "recall_level_set",
+        value: RECALL_PERCENT[patch.recallLevel],
+        is_change: before.recallLevelChosenAt !== null,
+      });
     if (replayChanged)
       track(ctx.analytics, { name: "session_replay_set", on: patch.sessionReplay === true });
     if (emailsChanged && patch.learningEmails === false)

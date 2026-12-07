@@ -132,6 +132,10 @@ function Chart({ learner, level, onLevel }: TakeProps) {
 }
 
 function Tiles({ learner, level, onLevel }: TakeProps) {
+  const top = Math.max(
+    learner.goal * 1.25,
+    ...LEVELS.flatMap((l) => forecast(learner, l.value).map((d) => d.count)),
+  );
   return (
     <div className="grid gap-3">
       <RadioGroup<Level>
@@ -147,7 +151,7 @@ function Tiles({ learner, level, onLevel }: TakeProps) {
               <span className="grid flex-1 gap-2">
                 <span className="text-base font-medium text-ink">{l.name}</span>
                 <span className="text-sm text-ink-secondary">Remember about {l.percent}%</span>
-                <Bars days={days} goal={learner.goal} height="h-14" thin />
+                <Bars days={days} goal={learner.goal} height="h-14" thin top={top} />
                 <span className="text-sm tabular-nums text-ink">
                   About <span className="font-medium">{average(days)}</span> a day
                 </span>
@@ -167,14 +171,16 @@ function Bars({
   goal,
   height,
   thin,
+  top: shared,
 }: {
   days: Day[];
   goal: number;
   height: string;
   thin?: boolean;
+  top?: number;
 }) {
   const counts = days.map((d) => d.count);
-  const top = Math.max(goal * 1.25, ...counts);
+  const top = shared ?? Math.max(goal * 1.25, ...counts);
   return (
     <div
       className={clsx(
@@ -237,7 +243,9 @@ function Summary({ learner, level }: { learner: Learner; level: Level }) {
     <p className="text-sm text-ink-secondary">
       {busy === 0
         ? `About ${avg} reviews a day over the next month, within your daily goal of ${learner.goal}.`
-        : `About ${avg} reviews a day over the next month. On ${busy} of 30 days that’s more than your goal of ${learner.goal}, and the rest can wait.`}
+        : busy === days.length
+          ? `About ${avg} reviews a day over the next month, more than your daily goal of ${learner.goal} every day. Cards past your goal wait for another day.`
+          : `About ${avg} reviews a day over the next month. On ${busy} days that’s more than your goal of ${learner.goal}, and the extra cards wait for another day.`}
     </p>
   );
 }

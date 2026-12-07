@@ -2109,6 +2109,9 @@ msgstr "Couldn’t load this deck"
 msgid "Couldn’t load this import"
 msgstr "Couldn’t load this import"
 
+msgid "Couldn’t load this setting. Check your connection and try again."
+msgstr "Couldn’t load this setting. Check your connection and try again."
+
 msgid "Couldn’t load this shelf"
 msgstr "Couldn’t load this shelf"
 

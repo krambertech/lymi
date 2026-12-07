@@ -157,6 +157,8 @@ test("adapting waits for enough reviews, and turning it off saves and says so", 
   await renderSection();
   await expect.element(page.getByText("Starts after about 38 more reviews.")).toBeVisible();
   await userEvent.click(page.getByRole("switch", { name: "Adapt to my memory" }));
+  await expect.poll(() => server.updateSettings.mock.calls).toEqual([[{ tunedSchedule: false }]]);
+  await new Promise((done) => setTimeout(done, 50));
   await expect.element(page.getByText("Off. Cards use the standard timing.")).toBeVisible();
-  expect(server.updateSettings).toHaveBeenCalledWith({ tunedSchedule: false });
+  await expect.element(page.getByRole("switch", { name: "Adapt to my memory" })).not.toBeChecked();
 });

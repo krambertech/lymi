@@ -142,7 +142,9 @@ function TunedScheduleChoice() {
     mutationFn: (tunedSchedule: boolean) => api.updateSettings({ tunedSchedule }),
     onSuccess: (next) => qc.setQueryData<Settings>(settingsQuery.queryKey, next),
   });
-  const on = save.isPending ? save.variables : settings.data?.tunedSchedule !== false;
+  const on = save.isPending
+    ? save.variables
+    : settings.data && settings.data.tunedSchedule !== false;
   const waiting = settings.data?.reviewsUntilTuned ?? 0;
 
   return (
@@ -164,7 +166,9 @@ function TunedScheduleChoice() {
               <Trans>Adapt to my memory</Trans>
             </FieldLabel>
             <FieldDescription>
-              {!on ? (
+              {on === undefined ? (
+                <Skeleton className="mt-1 h-4 w-48 rounded-sm" />
+              ) : !on ? (
                 t`Off. Cards use the standard timing.`
               ) : waiting > 0 ? (
                 <Plural
@@ -179,11 +183,16 @@ function TunedScheduleChoice() {
           </FieldContent>
           <Switch
             className="self-center"
-            checked={on}
+            checked={on ?? false}
             onCheckedChange={(next) => save.mutate(next)}
           />
         </Field>
       </div>
+      {settings.isError && !settings.data && (
+        <InlineError className="mt-2">
+          <Trans>Couldn’t load this setting. Check your connection and try again.</Trans>
+        </InlineError>
+      )}
       {save.isError && (
         <InlineError className="mt-2">
           <Trans>Couldn’t save the choice. Check your connection and try again.</Trans>

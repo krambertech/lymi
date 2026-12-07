@@ -2109,6 +2109,9 @@ msgstr "Не вдалося завантажити цю колоду"
 msgid "Couldn’t load this import"
 msgstr "Не вдалося завантажити цей імпорт"
 
+msgid "Couldn’t load this setting. Check your connection and try again."
+msgstr "Не вдалося завантажити це налаштування. Перевір з’єднання і спробуй ще раз."
+
 msgid "Couldn’t load this shelf"
 msgstr "Не вдалося завантажити полицю"
 

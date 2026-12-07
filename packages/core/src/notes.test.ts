@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type NoteBlock, notesToText, parseNotes } from "./notes";
+import { type NoteBlock, notationOf, notesToText, parseNotes } from "./notes";
 
 const text = (value: string) => ({ type: "text", value }) as const;
 const br = { type: "break" } as const;
@@ -306,5 +306,21 @@ describe("parseNotes with notation", () => {
   it("reads an unclosed \\( or \\[ as an ordinary Markdown escape", () => {
     expect(notation("\\(x")).toEqual([paragraph(text("(x"))]);
     expect(notation("\\[x")).toEqual([paragraph(text("[x"))]);
+  });
+});
+
+describe("notationOf", () => {
+  it("names each kind once, in a fixed order, across fields and cards", () => {
+    expect(
+      notationOf([{ term: "`map()`", meaning: "$x^2$" }, { notes: "- $$\\ce{H2O}$$\n" }]),
+    ).toEqual({ notation: ["math", "chemistry", "code"] });
+  });
+  it("reads display blocks and fences in notes", () => {
+    expect(notationOf([{ notes: "$$\na+b\n$$" }])).toEqual({ notation: ["math"] });
+    expect(notationOf([{ notes: "```\nx\n```" }])).toEqual({ notation: ["code"] });
+    expect(notationOf([{ notes: "~~~\nprint(1)\n~~~" }])).toEqual({ notation: ["code"] });
+  });
+  it("names nothing for plain text and currency", () => {
+    expect(notationOf([{ term: "м`ясо", meaning: "$5 and $10", hint: "\\$x\\$" }])).toEqual({});
   });
 });

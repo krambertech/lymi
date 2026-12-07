@@ -12,6 +12,7 @@ import { DeckMeta, DeckTile, HAND_FANS, TrayCardFace } from "../components/deck-
 import { ErrorState } from "../components/empty-state";
 import { Screen } from "../components/layout/screen";
 import { NavLink } from "../components/nav-link";
+import { FieldText } from "../components/notation";
 import { PublisherMark } from "../components/publisher-mark";
 import { Skeleton } from "../components/skeleton";
 import { tagLabel } from "../lib/explore";
@@ -390,13 +391,13 @@ export function ExploreDeckView({
                           dir={textDirection(deck.language)}
                           className="whitespace-pre-line text-base text-ink [overflow-wrap:anywhere]"
                         >
-                          {card.term}
+                          <FieldText text={card.term} />
                         </span>
                         <span
                           lang={deck.meaningLanguage}
                           className="whitespace-pre-line text-base text-ink-secondary [overflow-wrap:anywhere]"
                         >
-                          {card.meaning}
+                          <FieldText text={card.meaning} />
                         </span>
                       </li>
                     ))}

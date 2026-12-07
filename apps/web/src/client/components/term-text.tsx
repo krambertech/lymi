@@ -9,6 +9,7 @@ import {
 } from "@lymi/core";
 import { useMemo } from "react";
 import { Furigana } from "./furigana";
+import { FieldInlines, useFieldNotation } from "./notation";
 
 interface TermTextProps {
   card: {
@@ -36,6 +37,12 @@ export function TermText({ card, hidden, room }: TermTextProps) {
 }
 
 function TermRuns({ card, hidden, room }: TermTextProps) {
+  const notation = useFieldNotation(card.term);
+  if (notation) return <FieldInlines nodes={notation} />;
+  return <TermReadings card={card} hidden={hidden} room={room} />;
+}
+
+function TermReadings({ card, hidden, room }: TermTextProps) {
   const { term, language, pronunciation } = card;
   const segments = useMemo(
     () => termReading({ term, language, pronunciation }),
@@ -62,13 +69,22 @@ interface ExampleTextProps {
 
 /** An example, with its inline readings drawn in its language's notation: furigana, or pinyin and Jyutping for Chinese and Cantonese. */
 export function ExampleText({ text, lang, known }: ExampleTextProps) {
+  const notation = useFieldNotation(text);
+  return (
+    <span lang={lang} dir={textDirection(lang)}>
+      {notation ? (
+        <FieldInlines nodes={notation} />
+      ) : (
+        <ExampleReadings text={text} lang={lang} known={known} />
+      )}
+    </span>
+  );
+}
+
+function ExampleReadings({ text, lang, known }: ExampleTextProps) {
   const segments = useMemo(
     () => markKnownReadings(exampleSegments(text, lang), known, lang),
     [text, known, lang],
   );
-  return (
-    <span lang={lang} dir={textDirection(lang)}>
-      <Furigana segments={segments} lang={lang} />
-    </span>
-  );
+  return <Furigana segments={segments} lang={lang} />;
 }

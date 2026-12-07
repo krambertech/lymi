@@ -127,6 +127,37 @@ describe("canSpeakTerm", () => {
   it("never speaks a card without a language", () => {
     expect(canSpeakTerm({ term: "Hund", language: null })).toBe(false);
   });
+  it("never speaks a term that is only a formula or code", () => {
+    expect(canSpeakTerm({ term: "$E = mc^2$", language: "en" })).toBe(false);
+    expect(canSpeakTerm({ term: "`map()`", language: "en" })).toBe(false);
+    expect(canSpeakTerm({ term: "$\\ce{H2O}$.", language: "en" })).toBe(false);
+  });
+  it("speaks the words around a formula", () => {
+    expect(canSpeakTerm({ term: "Speed of light, $c$", language: "en" })).toBe(true);
+    expect(canSpeakTerm({ term: "costs $5", language: "en" })).toBe(true);
+  });
+});
+
+describe("speech leaves notation out", () => {
+  it("says only the words of a term", () => {
+    expect(spokenText({ term: "Speed of light, $c$", language: "en" })).toBe("Speed of light,");
+    expect(spokenText({ term: "the `map()` method", language: "en" })).toBe("the method");
+  });
+  it("leaves notation out of a stress-marked reading", () => {
+    expect(spokenText({ term: "Энергия $E$", pronunciation: "Эне́ргия $E$", language: "ru" })).toBe(
+      "Эне́ргия",
+    );
+  });
+  it("keeps a dollar that is not math", () => {
+    expect(spokenText({ term: "$5 and $10", language: "en" })).toBe("$5 and $10");
+    expect(spokenText({ term: "a \\$ sign", language: "en" })).toBe("a $ sign");
+  });
+  it("says only the words of an example", () => {
+    expect(spokenExample({ example: "Here $x^2$ grows fast.", language: "en" })).toBe(
+      "Here grows fast.",
+    );
+    expect(spokenExample({ example: "$x^2$", language: "en" })).toBe("");
+  });
 });
 
 describe("headword", () => {

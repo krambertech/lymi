@@ -10,7 +10,7 @@ const INLINE_ROOM = { paddingVertical: ROOM, marginVertical: -ROOM } as const;
 interface TextWithControlProps extends Omit<ComponentProps<typeof Text>, "children"> {
   control: ReactNode;
   lift: number;
-  children: string;
+  children: ReactNode;
 }
 
 export function TextWithControl({

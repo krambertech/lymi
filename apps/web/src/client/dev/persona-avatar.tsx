@@ -201,6 +201,27 @@ const LOOKS: Record<string, Look> = {
       </g>
     ),
   },
+  exam: {
+    bg: "var(--av-bg-sky)",
+    skin: "var(--av-skin-2)",
+    shirt: "var(--av-shirt-light)",
+    front: (
+      <>
+        <path
+          d="M12.3 17.6C12.5 11.9 15.8 9.1 20 9.1s7.5 2.8 7.7 8.5c-2.4-1.9-5.1-2.9-7.7-2.9s-5.3 1-7.7 2.9z"
+          fill="var(--av-hair-dark)"
+        />
+        <path d="M27.4 12.4l3.4-3.4" stroke="var(--av-bg-amber)" strokeWidth={1.4} />
+      </>
+    ),
+    eyes: (
+      <g stroke="var(--av-ink)" strokeWidth={0.8} fill="none">
+        <circle cx={16.9} cy={19.4} r={2.2} />
+        <circle cx={23.1} cy={19.4} r={2.2} />
+        <path d="M19.1 19.3h1.8" />
+      </g>
+    ),
+  },
   // Long German cards: reading glasses.
   long: {
     bg: "var(--av-bg-teal)",

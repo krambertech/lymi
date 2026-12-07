@@ -7,6 +7,7 @@ import { Check, Plus } from "lucide-react";
 import type { CSSProperties } from "react";
 import { Button } from "./button";
 import { NavLink } from "./nav-link";
+import { FieldText } from "./notation";
 
 /** How many blank sheets sit behind the card: the deck's own depth, never more than two. */
 function paperFor(cardCount: number): number {
@@ -78,7 +79,7 @@ export function TrayCardFace({
           className="deck-tray-term"
           style={{ "--t": cueStep(cueText) } as CSSProperties}
         >
-          {cueText}
+          <FieldText text={cueText} />
         </p>
       )}
       <p
@@ -86,7 +87,7 @@ export function TrayCardFace({
         className="deck-tray-meaning"
         data-target={target}
       >
-        {target === "term" ? card.term : card.meaning}
+        <FieldText text={target === "term" ? card.term : card.meaning} />
       </p>
     </>
   );

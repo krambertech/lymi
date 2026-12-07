@@ -5,19 +5,19 @@ export const LEVELS: { value: Level; name: string; percent: number; line: string
     value: "fewer",
     name: "Fewer reviews",
     percent: 85,
-    line: "Remember about 85% of cards when they come up.",
+    line: "Remember about 85%.",
   },
   {
     value: "balanced",
     name: "Balanced",
     percent: 90,
-    line: "Remember about 90%. Lymi’s standard.",
+    line: "Remember about 90%. The default.",
   },
   {
     value: "more",
     name: "Remember more",
     percent: 95,
-    line: "Remember about 95%, with more reviews each day.",
+    line: "Remember about 95%.",
   },
 ];
 
@@ -26,12 +26,13 @@ export interface Learner {
   name: string;
   goal: number;
   balanced: number;
+  reviewsToAdapt: number;
 }
 
 export const LEARNERS: Learner[] = [
-  { id: "light", name: "Light, goal 20", goal: 20, balanced: 14 },
-  { id: "steady", name: "Steady, goal 50", goal: 50, balanced: 46 },
-  { id: "heavy", name: "Big library, goal 60", goal: 60, balanced: 107 },
+  { id: "light", name: "New, goal 20", goal: 20, balanced: 14, reviewsToAdapt: 38 },
+  { id: "steady", name: "Steady, goal 50", goal: 50, balanced: 46, reviewsToAdapt: 0 },
+  { id: "heavy", name: "Big library, goal 60", goal: 60, balanced: 107, reviewsToAdapt: 0 },
 ];
 
 const LOAD: Record<Level, number> = { fewer: 74 / 107, balanced: 1, more: 152 / 107 };

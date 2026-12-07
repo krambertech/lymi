@@ -21,6 +21,7 @@ import { ExportSheet } from "../export/export-sheet";
 import { usePalette } from "../theme/palette";
 import { Chip } from "../ui/chip";
 import type { IconName } from "../ui/icons";
+import { FieldText } from "../ui/notation";
 import { Button, Icon, Plate, Press, RowArrow, Text } from "../ui/primitives";
 import { Sheet, SheetGroup, SheetRow } from "../ui/sheet";
 import { Skeleton } from "../ui/skeleton";
@@ -452,13 +453,9 @@ function CardRow({ card, onPress }: { card: ActivityCard; onPress: () => void })
   const face = (
     <View className="min-h-[52px] flex-row items-center gap-3 py-2.5 ps-4 pe-3.5">
       <View className="flex-1 gap-0.5">
-        <Text className="text-md font-medium text-ink" numberOfLines={1}>
-          {card.term}
-        </Text>
+        <FieldText text={card.term} className="text-md font-medium text-ink" numberOfLines={1} />
         {card.meaning && (
-          <Text className="text-sm text-ink-muted" numberOfLines={1}>
-            {card.meaning}
-          </Text>
+          <FieldText text={card.meaning} className="text-sm text-ink-muted" numberOfLines={1} />
         )}
       </View>
       {card.archived && <Chip size="sm">{t`Archived`}</Chip>}

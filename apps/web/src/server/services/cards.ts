@@ -38,7 +38,7 @@ import {
 } from "@lymi/core";
 import { eventLanguages, TYPED_CARD_FIELDS, type TypedCardField } from "@lymi/core/analytics";
 import { and, asc, desc, eq, inArray, isNull, sql } from "@lymi/core/db";
-import { notesToText } from "@lymi/core/notes";
+import { notationOf, notesToText } from "@lymi/core/notes";
 import type { Card } from "@lymi/core/schema";
 import { type Db, schema } from "../db";
 import { log } from "../log";
@@ -284,6 +284,7 @@ export async function addCards(
   let replayedWorking = false;
   // Which optional fields the new cards hold, for the typed add's event; never their text.
   const filled = new Set<TypedCardField>();
+  const addedCards: Card[] = [];
 
   for (const { input, deck, language, key, normalized } of prepared) {
     const again = input.id ? replayed.get(input.id) : undefined;
@@ -373,6 +374,7 @@ export async function addCards(
       updatedAt: now,
       revision: 1,
     };
+    addedCards.push(card);
     if (card.example) filled.add("example");
     if (card.pronunciation) filled.add("pronunciation");
     if (card.notes) filled.add("notes");
@@ -450,6 +452,7 @@ export async function addCards(
         : {}),
       ...(converted > 0 ? { normalized: converted } : {}),
       ...(options.entry ? { entry: options.entry } : {}),
+      ...notationOf(addedCards),
     });
   }
   // The run is named after the add's first card, so the same add sent again finds it. A replay

@@ -3,6 +3,7 @@ import { clsx } from "clsx";
 import { Play } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useState } from "react";
+import { FieldText } from "./notation";
 
 interface Card {
   term: string;
@@ -69,11 +70,11 @@ export function CardStream({ cards, language, direction, className }: Props) {
             )}
             dir="auto"
           >
-            {card.term}
+            <FieldText text={card.term} />
           </span>
           {card.meaning && (
             <span className={clsx("line-clamp-2 text-ink-secondary", up ? "text-md" : "text-base")}>
-              {card.meaning}
+              <FieldText text={card.meaning} />
             </span>
           )}
         </li>

@@ -3,6 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { DeckSummary } from "@lymi/client/api";
 import { cardSearchQuery } from "@lymi/client/queries";
 import { drawsTermReading, isolate } from "@lymi/core";
+import { notationText } from "@lymi/core/notation";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { type Href, useLocalSearchParams, useRouter } from "expo-router";
 import { ScrollView, View } from "react-native";
@@ -16,6 +17,7 @@ import { EmptyState } from "../ui/empty-state";
 import { DISMISS_ON_DRAG, KeyboardRoom } from "../ui/keyboard";
 import { ListRow } from "../ui/list-row";
 import { useLoadFailed } from "../ui/load-failed";
+import { FieldText } from "../ui/notation";
 import { Plate, Press, SectionTitle, Text } from "../ui/primitives";
 import { RowMenu } from "../ui/row-menu";
 import { SearchBar, useSearchText } from "../ui/search-bar";
@@ -128,7 +130,7 @@ export default function Search() {
                       key={c.id}
                       surface="card_row"
                       href={`/library/card/${c.id}?deck=${c.deckId}` as Href}
-                      label={`${c.term}, ${meaning}, ${c.deckName}`}
+                      label={`${notationText(c.term)}, ${notationText(meaning)}, ${c.deckName}`}
                       items={cardMenu(c)}
                       preview={{
                         node: <CardPeek card={c} deckName={c.deckName} />,
@@ -150,9 +152,11 @@ export default function Search() {
                             {c.deckName}
                           </Text>
                         </View>
-                        <Text className="text-base text-ink-secondary" numberOfLines={2}>
-                          {meaning}
-                        </Text>
+                        <FieldText
+                          text={meaning}
+                          className="text-base text-ink-secondary"
+                          numberOfLines={2}
+                        />
                       </View>
                     </RowMenu>
                   );

@@ -10,6 +10,7 @@ import { AuthFrame } from "../components/auth-frame";
 import { Button } from "../components/button";
 import { GRADES } from "../components/grade";
 import { InlineError } from "../components/inline-error";
+import { FieldText } from "../components/notation";
 import { ExampleText, TermText } from "../components/term-text";
 import { ApiError, api } from "../lib/api";
 import { activate, isAppLanguage, readStoredLanguage } from "../lib/i18n";
@@ -101,7 +102,11 @@ function TurningCard({ view }: { view: Shown }) {
     onSuccess: () => window.location.assign(`/review?${from}`),
   });
 
-  const meaning = <span>{card.meaning}</span>;
+  const meaning = (
+    <span>
+      <FieldText text={card.meaning} />
+    </span>
+  );
   const term = <TermText card={card} />;
   const front = mode.cue === "meaning" ? meaning : term;
   const back = mode.cue === "meaning" ? term : meaning;

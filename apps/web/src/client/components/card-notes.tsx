@@ -1,11 +1,16 @@
 import { type NoteBlock, type NoteInline, parseNotes } from "@lymi/core/notes";
 import { cn } from "cn";
 import { useMemo } from "react";
+import { notationRenders } from "../lib/notation-switch";
+import { CodeBlock, Formula, InlineCode } from "./notation";
 
 function Inlines({ nodes }: { nodes: readonly NoteInline[] }) {
   return nodes.map((node, i) => {
     if (node.type === "text") return node.value;
-    if (node.type === "math" || node.type === "code") return node.source;
+    // oxlint-disable-next-line react/no-array-index-key -- a note part has no identity beyond its order
+    if (node.type === "code") return <InlineCode key={i} value={node.value} />;
+    // oxlint-disable-next-line react/no-array-index-key -- a note part has no identity beyond its order
+    if (node.type === "math") return <Formula key={i} tex={node.tex} source={node.source} />;
     // oxlint-disable-next-line react/no-array-index-key -- a note part has no identity beyond its order
     if (node.type === "break") return <br key={i} />;
     if (node.type === "link") {
@@ -45,13 +50,13 @@ function Blocks({ blocks }: { blocks: readonly NoteBlock[] }) {
         </p>
       );
     }
-    if (block.type === "displayMath" || block.type === "codeBlock") {
-      return (
-        // oxlint-disable-next-line react/no-array-index-key -- a note part has no identity beyond its order
-        <p key={i} className="whitespace-pre-wrap">
-          {block.source}
-        </p>
-      );
+    if (block.type === "displayMath") {
+      // oxlint-disable-next-line react/no-array-index-key -- a note part has no identity beyond its order
+      return <Formula key={i} tex={block.tex} source={block.source} display />;
+    }
+    if (block.type === "codeBlock") {
+      // oxlint-disable-next-line react/no-array-index-key -- a note part has no identity beyond its order
+      return <CodeBlock key={i} value={block.value} />;
     }
     const List = block.ordered ? "ol" : "ul";
     return (
@@ -79,7 +84,7 @@ interface Props {
 
 /** A card's notes, formatted from their Markdown subset. Text sizes and colour come from the holder. */
 export function CardNotes({ source, className }: Props) {
-  const blocks = useMemo(() => parseNotes(source), [source]);
+  const blocks = useMemo(() => parseNotes(source, { notation: notationRenders }), [source]);
   return (
     <div
       dir="auto"

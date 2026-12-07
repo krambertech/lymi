@@ -458,3 +458,14 @@
 @utility pb-safe-nav {
   padding-bottom: calc(env(safe-area-inset-bottom) + 96px);
 }
+
+.notation-math .katex,
+.notation-display .katex {
+  font-size: 1.1em;
+}
+.notation-display .katex-display {
+  margin: 0;
+}
+.notation-display .katex-display > .katex {
+  text-align: start;
+}

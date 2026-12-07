@@ -46,6 +46,7 @@ import { captureAnalytics } from "../lib/telemetry";
 import { toggleTheme } from "../lib/theme";
 import { InlineError } from "./inline-error";
 import { Kbd } from "./kbd";
+import { FieldText } from "./notation";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 import {
   CommandEmpty,
@@ -613,11 +614,15 @@ function RowBody({ row, active }: { row: Row; active: boolean }) {
       <>
         <RectangleHorizontal className="size-4 text-ink" aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate">
-          <bdi className="font-medium">{row.card.term}</bdi>
+          <bdi className="font-medium">
+            <FieldText text={row.card.term} />
+          </bdi>
           {row.card.meaning && (
             <span className="text-ink-muted">
               {" · "}
-              <bdi>{row.card.meaning}</bdi>
+              <bdi>
+                <FieldText text={row.card.meaning} />
+              </bdi>
             </span>
           )}
         </span>

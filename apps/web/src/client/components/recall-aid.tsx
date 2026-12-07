@@ -11,6 +11,7 @@ import type { Card } from "../lib/api";
 import { useReduceMotion } from "../lib/use-reduce-motion";
 import { Button } from "./button";
 import { HintIcon } from "./hint-icon";
+import { FieldText } from "./notation";
 
 /**
  * One step of help before the reveal. Steps come in the order review offers them, so a later
@@ -177,7 +178,7 @@ function AidLine({ step }: { step: AidStep }) {
       <Icon className="mt-[3px] size-4 shrink-0 text-ink-muted" aria-hidden="true" />
       <span className="min-w-0 [overflow-wrap:anywhere]">
         <span className="sr-only">{i18n._(name)} </span>
-        {step.text}
+        <FieldText text={step.text} />
       </span>
     </p>
   );

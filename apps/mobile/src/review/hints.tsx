@@ -23,6 +23,7 @@ import { ALWAYS, CROSSFADE, curve, useReduceMotion } from "../theme/motion";
 import { usePalette } from "../theme/palette";
 import { inputCap } from "../theme/type";
 import { alert } from "../ui/alert";
+import { FieldText } from "../ui/notation";
 import { Button, Icon, Text } from "../ui/primitives";
 import { Sheet } from "../ui/sheet";
 import { useSheetFocus } from "../ui/sheet-focus";
@@ -95,7 +96,7 @@ export function HintLine({ text, still }: { text: string; still: boolean }) {
       <View className="pt-1">
         <Icon name="hint" size={16} colour={p["ink-muted"]} />
       </View>
-      <Text className="min-w-0 flex-1 text-md text-ink-secondary">{text}</Text>
+      <FieldText text={text} className="min-w-0 flex-1 text-md text-ink-secondary" />
     </Animated.View>
   );
 }

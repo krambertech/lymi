@@ -36,6 +36,7 @@ import { SOURCE_NAMES } from "../components/import-parts";
 import { InlineError } from "../components/inline-error";
 import { Screen } from "../components/layout/screen";
 import { Go } from "../components/next-steps";
+import { FieldText } from "../components/notation";
 import { Skeleton } from "../components/skeleton";
 import type { ActivityCard, ActivityEntry, Export, Import } from "../lib/api";
 import { useReduceMotion } from "../lib/use-reduce-motion";
@@ -438,8 +439,14 @@ function CardRow({ card, link }: { card: ActivityCard; link: CardLink }) {
   const face = (
     <>
       <span className="grid min-w-0 flex-1 gap-0.5">
-        <bdi className="truncate text-base font-medium">{card.term}</bdi>
-        {card.meaning && <bdi className="truncate text-sm text-ink-muted">{card.meaning}</bdi>}
+        <bdi className="truncate text-base font-medium">
+          <FieldText text={card.term} />
+        </bdi>
+        {card.meaning && (
+          <bdi className="truncate text-sm text-ink-muted">
+            <FieldText text={card.meaning} />
+          </bdi>
+        )}
       </span>
       {card.archived && <Chip size="sm">{t`Archived`}</Chip>}
     </>

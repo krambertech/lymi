@@ -9,6 +9,7 @@ import { usePalette, useRoom } from "../theme/palette";
 import { StateChip } from "../ui/chip";
 import { ExampleLines } from "../ui/example-lines";
 import { Icon } from "../ui/icons";
+import { FieldText } from "../ui/notation";
 import { LIFT, Text } from "../ui/primitives";
 import { TermText } from "../ui/term-text";
 import { peekHeight } from "./peek-height";
@@ -79,13 +80,12 @@ export function CardPeek({
       </View>
       <View className="h-px bg-edge" />
       <View className="gap-2">
-        <Text
+        <FieldText
+          text={card.meaning || t`No meaning yet`}
           className="text-xl text-ink"
           numberOfLines={3}
           style={card.meaning ? undefined : { color: p["ink-muted"] }}
-        >
-          {card.meaning || t`No meaning yet`}
-        </Text>
+        />
         {card.pronunciation && !reading && (
           <Text className="text-md text-ink-muted" numberOfLines={1}>
             {pronunciationText(card)}

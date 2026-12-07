@@ -46,6 +46,7 @@ import { ExampleLines } from "../../../../ui/example-lines";
 import { GRADES, GradeMark } from "../../../../ui/grade";
 import { Icon, type IconName } from "../../../../ui/icons";
 import { LoadFailed, useLoadFailed } from "../../../../ui/load-failed";
+import { FieldText } from "../../../../ui/notation";
 import { PitchChart } from "../../../../ui/pitch-chart";
 import { Plate, Press, Text } from "../../../../ui/primitives";
 import { useAccessibilitySizes } from "../../../../ui/row";
@@ -318,9 +319,10 @@ export default function CardPage() {
       {waiting("meaning") ? (
         <Working />
       ) : (
-        <Text className={`text-md ${card.meaning ? "text-ink" : "text-ink-muted"}`}>
-          {card.meaning || t`No meaning yet`}
-        </Text>
+        <FieldText
+          text={card.meaning || t`No meaning yet`}
+          className={`text-md ${card.meaning ? "text-ink" : "text-ink-muted"}`}
+        />
       )}
     </Field>,
     card.example ? (
@@ -393,7 +395,7 @@ export default function CardPage() {
         field="hint"
         onPress={edit("hint")}
       >
-        <Text className="text-md text-ink">{card.hint}</Text>
+        <FieldText text={card.hint} className="text-md text-ink" />
       </Field>
     ),
   ].filter(Boolean);

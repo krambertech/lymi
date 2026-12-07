@@ -2,6 +2,7 @@ import { type ReactNode, useState } from "react";
 import { type LayoutChangeEvent, type TextStyle, useWindowDimensions } from "react-native";
 import { fitType, INLINE_LIFT, textStart } from "../theme/type";
 import { RunControl, TextWithControl } from "../ui/inline-control";
+import { NotationRuns, notationLabel } from "../ui/notation";
 import { TermText } from "../ui/term-text";
 
 // The review card's type on the phone's ramp, which steps down at most twice to fit. phone.md "Review".
@@ -93,6 +94,7 @@ export function CardLine({
   // The cue is sized for the text size already; the answer grows, short of the cue.
   const limit = grows ? ANSWER_GROWS : 1;
   const drawn = fitType(style.fontSize, fontScale, limit).drawn;
+  const look = { size: style.fontSize, drawn, color: muted };
   const plain = (text: string) => (
     <TextWithControl
       className="text-ink"
@@ -101,8 +103,9 @@ export function CardLine({
       lang={lang}
       control={after}
       lift={Math.round(16 - drawn * INLINE_LIFT)}
+      accessibilityLabel={notationLabel(text)}
     >
-      {text}
+      <NotationRuns text={text} look={look} />
     </TextWithControl>
   );
   if (!term) return plain(children);

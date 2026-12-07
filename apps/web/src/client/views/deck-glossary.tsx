@@ -51,6 +51,7 @@ import {
   useState,
 } from "react";
 import { Button, IconButton } from "../components/button";
+import { FieldText } from "../components/notation";
 import { SectionRing } from "../components/section-ring";
 import { StateIcon, stateMarks } from "../components/state-mark";
 import { TermText } from "../components/term-text";
@@ -239,7 +240,7 @@ function MovableGlossary(props: GlossaryProps & { editing: SectionEditing }) {
             </span>
             {activeRow.card.meaning && (
               <span className="min-w-0 flex-1 truncate text-md text-ink-secondary">
-                {activeRow.card.meaning}
+                <FieldText text={activeRow.card.meaning} />
               </span>
             )}
             {count > 1 && (
@@ -694,7 +695,7 @@ const GlossaryRow = memo(function GlossaryRow({
           !card.meaning || waiting ? "text-ink-muted" : "text-ink-secondary",
         )}
       >
-        {card.meaning ?? <Trans>No meaning yet</Trans>}
+        {card.meaning ? <FieldText text={card.meaning} /> : <Trans>No meaning yet</Trans>}
       </span>
       {date && (
         <span className="col-start-3 row-start-1 whitespace-nowrap text-end text-sm text-ink-muted @xl/list:col-start-4">

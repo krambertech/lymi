@@ -11,6 +11,8 @@ import { type ComponentProps, type ReactNode, useMemo } from "react";
 import { StyleSheet } from "react-native";
 import { textStart } from "../theme/type";
 import { Furigana } from "./furigana";
+import { FieldInlines, notationLabel, useFieldNotation, useTextLook } from "./notation";
+import { Text } from "./primitives";
 
 type FuriganaProps = Omit<ComponentProps<typeof Furigana>, "segments" | "room">;
 
@@ -29,6 +31,8 @@ export function TermText({
   plain?: (text: string) => ReactNode;
 }) {
   const { term, language, pronunciation } = card;
+  const notation = useFieldNotation(term);
+  const look = useTextLook(props.className, props.style);
   const segments = useMemo(
     () => termReading({ term, language, pronunciation }),
     [term, language, pronunciation],
@@ -38,6 +42,23 @@ export function TermText({
     [term, language, pronunciation],
   );
   const text = marked !== null && !props.hidden ? marked : term;
+  if (notation && plain !== undefined) return plain(term);
+  if (notation) {
+    return (
+      <Text
+        className={props.className}
+        style={props.style}
+        numberOfLines={props.lines}
+        lang={language}
+        maxFontSizeMultiplier={props.maxFontSizeMultiplier}
+        accessibilityRole={props.accessibilityRole ?? "text"}
+        accessibilityLabel={notationLabel(term)}
+      >
+        <FieldInlines nodes={notation} look={look} />
+        {props.after}
+      </Text>
+    );
+  }
   if (!segments && plain !== undefined) return plain(text);
   return (
     <Furigana
@@ -60,8 +81,25 @@ export function ExampleText({
   plain?: boolean | undefined;
 }) {
   const { lang } = props;
+  const notation = useFieldNotation(text);
+  const look = useTextLook(props.className, props.style);
   const drawn = useExampleSegments(text, known, lang);
   const written = useMemo(() => [{ text: stripReadings(text, lang) }], [text, lang]);
+  if (notation) {
+    return (
+      <Text
+        className={props.className}
+        style={[StyleSheet.flatten(props.style), textStart(lang)]}
+        numberOfLines={props.lines}
+        lang={lang}
+        maxFontSizeMultiplier={props.maxFontSizeMultiplier}
+        accessibilityRole={props.accessibilityRole ?? "text"}
+        accessibilityLabel={notationLabel(text)}
+      >
+        <FieldInlines nodes={notation} look={look} />
+      </Text>
+    );
+  }
   return (
     <Furigana
       segments={plain ? written : drawn}

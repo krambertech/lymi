@@ -28,6 +28,7 @@ import {
   sourceLink,
   termShowsPronunciation,
 } from "@lymi/core";
+import { notationText } from "@lymi/core/notation";
 import {
   END_OF_REVIEW as AT,
   COUNT_ROLL,
@@ -122,6 +123,7 @@ import { Chip, StateChip } from "../ui/chip";
 import { ExampleLines } from "../ui/example-lines";
 import { Furigana } from "../ui/furigana";
 import { GRADES } from "../ui/grade";
+import { FieldText } from "../ui/notation";
 import { PitchChart } from "../ui/pitch-chart";
 import { Button, Icon, IconButton, LIFT, Press, Text } from "../ui/primitives";
 import { SevenLights } from "../ui/seven-lights";
@@ -990,7 +992,8 @@ function CardPlate({
   };
   const noMeaning = t`No meaning yet`;
   const back = mode.target === "term" ? card.term : (card.meaning ?? noMeaning);
-  const cue = mode.cue === "meaning" ? (card.meaning ?? card.term) : card.term;
+  const cueField = mode.cue === "meaning" ? (card.meaning ?? card.term) : card.term;
+  const cue = notationText(cueField);
   const reading = useMemo(() => pronunciationText(card), [card]);
   // Furigana, pinyin or stress marks on the term: on the cue until the card is Known or the learner hid them, and always on the answer.
   const furigana = useMemo(() => termShowsPronunciation(card), [card]);
@@ -1178,7 +1181,7 @@ function CardPlate({
                         ) : undefined
                       }
                     >
-                      {cue}
+                      {cueField}
                     </CardLine>
                   )}
                   {/* Its room is kept before the reveal, so a peeked hint under it never moves. */}
@@ -1273,8 +1276,8 @@ function CardPlate({
                         <Animated.View entering={arrive()} className="flex-row items-center gap-3">
                           <View className="shrink">
                             {mode.target === "term" ? (
-                              <Furigana
-                                segments={[{ text: card.meaning ?? "" }]}
+                              <FieldText
+                                text={card.meaning ?? ""}
                                 className="text-lg text-ink-secondary"
                               />
                             ) : separate ? (
@@ -1356,7 +1359,7 @@ function CardPlate({
                       after={mode.cue === "term" ? speaker : undefined}
                       term={mode.cue === "term" ? termCard : null}
                     >
-                      {cue}
+                      {cueField}
                     </CardLine>
                     {hint && (
                       <View className="pt-3" style={{ minHeight: HINT_ROOM }}>

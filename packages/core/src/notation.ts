@@ -2,6 +2,9 @@ export type NotationSpan =
   | { type: "math"; tex: string; source: string }
   | { type: "code"; value: string; source: string };
 
+export const NOTATION_KINDS = ["math", "chemistry", "code"] as const;
+export type NotationKind = (typeof NOTATION_KINDS)[number];
+
 export type FieldInline = { type: "text"; value: string } | NotationSpan;
 
 export type Scan = { span: NotationSpan; end: number } | { literal: string; end: number };
@@ -101,4 +104,26 @@ export function parseFieldNotation(field: string): FieldInline[] {
   }
   flush();
   return nodes;
+}
+
+export function withoutNotation(field: string): string {
+  if (!NOTATION.test(field)) return field;
+  return parseFieldNotation(field)
+    .map((node) => (node.type === "text" ? node.value : " "))
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function hasSpokenWords(field: string): boolean {
+  return /[\p{L}\p{N}]/u.test(withoutNotation(field));
+}
+
+export function notationText(field: string): string {
+  if (!NOTATION.test(field)) return field;
+  return parseFieldNotation(field)
+    .map((node) =>
+      node.type === "text" ? node.value : node.type === "math" ? node.tex : node.value,
+    )
+    .join("");
 }

@@ -25,6 +25,7 @@ import {
   modesFromDirections,
   preview,
   readingEngine,
+  retrievabilityBand,
   roundOrder,
   schedule,
   serializeState,
@@ -396,7 +397,9 @@ export async function gradeCard(
     return duplicate();
   }
 
-  const result = schedule(deserializeState(state.fsrs), rating, reviewedAt);
+  const fsrsBefore = deserializeState(state.fsrs);
+  const band = retrievabilityBand(fsrsBefore, reviewedAt);
+  const result = schedule(fsrsBefore, rating, reviewedAt);
   const reviewDay = await openDay(ctx, date, zone, settings.dailyGoal);
   const before: StateBefore = {
     fsrs: state.fsrs,
@@ -495,6 +498,8 @@ export async function gradeCard(
     mode: key,
     grade: rating,
     ...(CARD_STATES[state.state] ? { state: CARD_STATES[state.state] } : {}),
+    scheduler: "default",
+    ...(band === null ? {} : { retrievability: band }),
     ...(input.aid ? { aid: gradeAid(input.aid) } : {}),
     ...readingsDrawn(
       row,

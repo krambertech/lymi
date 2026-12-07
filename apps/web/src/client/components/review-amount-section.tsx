@@ -1,6 +1,6 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import {
   DESIRED_RETENTION,
   RECALL_LEVELS,
@@ -8,6 +8,7 @@ import {
   type ReviewForecastOut,
 } from "@lymi/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Waves } from "lucide-react";
 import { useId } from "react";
 import { api, type Settings } from "../lib/api";
 import { forecastQuery, settingsQuery } from "../lib/queries";
@@ -15,7 +16,9 @@ import { InlineError } from "./inline-error";
 import { RadioCard } from "./radio-card";
 import { SettingsGroup } from "./settings-group";
 import { Skeleton } from "./skeleton";
+import { Field, FieldContent, FieldDescription, FieldLabel } from "./ui/field";
 import { RadioGroup } from "./ui/radio-group";
+import { Switch } from "./ui/switch";
 
 const NAMES: Record<RecallLevel, MessageDescriptor> = {
   0.85: msg({ message: "Fewer reviews", context: "recall level" }),
@@ -89,6 +92,7 @@ export function ReviewAmountSection() {
           </InlineError>
         )}
       </div>
+      <TunedScheduleChoice />
     </SettingsGroup>
   );
 }
@@ -126,4 +130,77 @@ function PerDay({ forecast, level }: { forecast: ReviewForecastOut; level: Recal
 
 function hasReviews(forecast: ReviewForecastOut): boolean {
   return forecast.levels.some((l) => l.average >= 0.5);
+}
+
+function TunedScheduleChoice() {
+  const { t } = useLingui();
+  const qc = useQueryClient();
+  const settings = useQuery(settingsQuery);
+  const save = useMutation({
+    meta: { failure: "inline" },
+    scope: { id: "tuned-schedule" },
+    mutationFn: (tunedSchedule: boolean) => api.updateSettings({ tunedSchedule }),
+    onSuccess: (next) => {
+      qc.setQueryData<Settings>(settingsQuery.queryKey, next);
+      return qc.invalidateQueries({ queryKey: forecastQuery.queryKey });
+    },
+  });
+  const on = save.isPending
+    ? save.variables
+    : settings.data && settings.data.tunedSchedule !== false;
+  const waiting = settings.data?.reviewsUntilTuned ?? 0;
+
+  return (
+    <div className="grid">
+      <div className="edge grid rounded-md bg-plate">
+        <Field
+          orientation="horizontal"
+          disabled={!settings.data}
+          className="relative gap-3 px-4 py-3.5"
+        >
+          <span
+            className="grid size-9 shrink-0 place-items-center self-center rounded-full bg-plate-nested text-ink-secondary"
+            aria-hidden="true"
+          >
+            <Waves className="size-4" />
+          </span>
+          <FieldContent className="gap-0.5">
+            <FieldLabel className="text-base text-ink after:absolute after:inset-0 after:content-['']">
+              <Trans>Adapt to my memory</Trans>
+            </FieldLabel>
+            <FieldDescription>
+              {on === undefined ? (
+                <Skeleton className="mt-1 h-4 w-48 rounded-sm" />
+              ) : !on ? (
+                t`Off. Cards use the standard timing.`
+              ) : waiting > 0 ? (
+                <Plural
+                  value={waiting}
+                  one="Starts after about # more review."
+                  other="Starts after about # more reviews."
+                />
+              ) : (
+                t`Times each card to how fast you forget.`
+              )}
+            </FieldDescription>
+          </FieldContent>
+          <Switch
+            className="self-center"
+            checked={on ?? false}
+            onCheckedChange={(next) => save.mutate(next)}
+          />
+        </Field>
+      </div>
+      {settings.isError && !settings.data && (
+        <InlineError className="mt-2">
+          <Trans>Couldn’t load this setting. Check your connection and try again.</Trans>
+        </InlineError>
+      )}
+      {save.isError && (
+        <InlineError className="mt-2">
+          <Trans>Couldn’t save the choice. Check your connection and try again.</Trans>
+        </InlineError>
+      )}
+    </div>
+  );
 }

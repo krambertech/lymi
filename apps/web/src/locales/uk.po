@@ -908,6 +908,9 @@ msgstr "{total, plural, one {Знято позначку «важлива» з {
 msgid "{total, plural, one {Tags for # card} other {Tags for # cards}}"
 msgstr "{total, plural, one {Теги для # картки} few {Теги для # карток} many {Теги для # карток} other {Теги для # картки}}"
 
+msgid "{waiting, plural, one {Starts after about # more review.} other {Starts after about # more reviews.}}"
+msgstr "{waiting, plural, one {Почнеться приблизно ще через # повторення.} few {Почнеться приблизно ще через # повторення.} many {Почнеться приблизно ще через # повторень.} other {Почнеться приблизно ще через # повторення.}}"
+
 msgid "{weekday, select, sun {See you on Sunday} mon {See you on Monday} tue {See you on Tuesday} wed {See you on Wednesday} thu {See you on Thursday} fri {See you on Friday} sat {See you on Saturday} other {See you soon}}"
 msgstr "{weekday, select, sun {До зустрічі в неділю} mon {До зустрічі в понеділок} tue {До зустрічі у вівторок} wed {До зустрічі в середу} thu {До зустрічі в четвер} fri {До зустрічі в п’ятницю} sat {До зустрічі в суботу} other {До скорої зустрічі}}"
 
@@ -1053,6 +1056,9 @@ msgstr "Дії"
 
 msgid "Activity"
 msgstr "Активність"
+
+msgid "Adapt to my memory"
+msgstr "Підлаштовуватися під мою пам’ять"
 
 msgid "Adaptive pronunciation"
 msgstr "Адаптивна вимова"
@@ -2102,6 +2108,9 @@ msgstr "Не вдалося завантажити цю колоду"
 
 msgid "Couldn’t load this import"
 msgstr "Не вдалося завантажити цей імпорт"
+
+msgid "Couldn’t load this setting. Check your connection and try again."
+msgstr "Не вдалося завантажити це налаштування. Перевір з’єднання і спробуй ще раз."
 
 msgid "Couldn’t load this shelf"
 msgstr "Не вдалося завантажити полицю"
@@ -4074,6 +4083,9 @@ msgstr "Зараз у «{elsewhere}»"
 msgid "Off for mobile and web. Existing card text and saved audio stay."
 msgstr "Вимкнено в мобільному застосунку й у вебверсії. Наявний текст карток і збережене аудіо залишаються."
 
+msgid "Off. Cards use the standard timing."
+msgstr "Вимкнено. Картки йдуть за стандартним розкладом."
+
 msgid "Off. We don’t see how you move through Lymi."
 msgstr "Вимкнено. Ми не бачимо, як ти користуєшся Lymi."
 
@@ -5734,6 +5746,9 @@ msgstr "Час"
 
 msgid "Time each day"
 msgstr "Час щодня"
+
+msgid "Times each card to how fast you forget."
+msgstr "Підбирає час кожної картки під те, як швидко ти забуваєш."
 
 #. placeholder {0}: field("Update last card")
 msgid "To add them to the word you just looked up, set asbplayer’s mining button to {0}."

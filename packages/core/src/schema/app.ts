@@ -366,8 +366,28 @@ export const userSettings = sqliteTable("user_settings", {
   learningKind: text("learning_kind", { enum: ["language", "test", "subject", "other"] }),
   /** The language they said they are learning: a BCP 47 tag, or the name they typed. */
   learningLanguage: text("learning_language"),
+  tunedSchedule: integer("tuned_schedule", { mode: "boolean" }).notNull().default(true),
   ...timestamps,
 });
+
+export const learnerSchedulers = sqliteTable(
+  "learner_schedulers",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => user.id, { onDelete: "cascade" }),
+    weights: text("weights", { mode: "json" }).$type<number[]>(),
+    adoptedAt: integer("adopted_at", { mode: "timestamp_ms" }),
+    candidates: text("candidates", { mode: "json" }).$type<number[][]>(),
+    importedAt: integer("imported_at", { mode: "timestamp_ms" }),
+    queuedAt: integer("queued_at", { mode: "timestamp_ms" }),
+    fittedAt: integer("fitted_at", { mode: "timestamp_ms" }),
+    fittedReviews: integer("fitted_reviews").notNull().default(0),
+    retryAtReviews: integer("retry_at_reviews"),
+    ...timestamps,
+  },
+  (t) => [index("learner_schedulers_queued_idx").on(t.queuedAt)],
+);
 
 /** When a learner's own client last opened Lymi. Web push stops a week after it. */
 export const learnerOpenings = sqliteTable("learner_openings", {

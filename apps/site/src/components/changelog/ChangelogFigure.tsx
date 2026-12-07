@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import { type ComponentType, lazy, Suspense } from "react";
 import type { ChangelogFigureName } from "../../lib/changelog-figures";
 import { AssistantChat } from "../landing/AssistantChat";
 import { EnrichDemo } from "../landing/EnrichDemo";
@@ -34,6 +34,12 @@ import { TagsFigure } from "./TagsFigure";
 import { VoicesFigure } from "./VoicesFigure";
 import { WelcomeFigure } from "./WelcomeFigure";
 
+const FormulasFigureWithKatexLoadedOnlyHere = lazy(() =>
+  import("./FormulasFigure").then((module) => ({
+    default: module.FormulasFigureOfThreeCardsFanningOut,
+  })),
+);
+
 const FIGURES: Record<ChangelogFigureName, ComponentType> = {
   review: ReviewDemo,
   enrich: EnrichDemo,
@@ -68,6 +74,7 @@ const FIGURES: Record<ChangelogFigureName, ComponentType> = {
   "pitch-accent": PitchAccentFigure,
   iphone: IPhoneFigure,
   android: AndroidFigure,
+  formulas: FormulasFigureWithKatexLoadedOnlyHere,
 };
 
 interface Props {
@@ -80,7 +87,9 @@ export default function ChangelogFigure({ figure, locale }: Props) {
   const Figure = FIGURES[figure];
   return (
     <Localized locale={locale}>
-      <Figure />
+      <Suspense>
+        <Figure />
+      </Suspense>
     </Localized>
   );
 }

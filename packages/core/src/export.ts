@@ -193,6 +193,12 @@ export const LymiFileManifest = z.object({
   series: z.array(z.object({ id: z.string(), name: z.string(), position: z.number().int() })),
   decks: z.array(LymiFileDeck),
   counts: ExportCounts,
+  scheduler: z
+    .object({
+      tuned: z.boolean(),
+      weights: z.array(z.number()).length(21).nullable(),
+    })
+    .optional(),
   recallLevel: RecallLevel.optional().meta({
     description:
       "The exporting learner's recall level; files written before it was kept leave it out",

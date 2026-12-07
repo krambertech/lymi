@@ -73,7 +73,9 @@
     { "name": "lymi-import", "binding": "IMPORT_WORKFLOW", "class_name": "ImportWorkflow" },
     { "name": "lymi-export", "binding": "EXPORT_WORKFLOW", "class_name": "ExportWorkflow" },
     // Fills the empty fields on cards an add left behind. ADR 0002.
-    { "name": "lymi-enrich", "binding": "ENRICH_WORKFLOW", "class_name": "EnrichWorkflow" }
+    { "name": "lymi-enrich", "binding": "ENRICH_WORKFLOW", "class_name": "EnrichWorkflow" },
+    // Fits one learner's FSRS weights to their own grades. docs/review.md.
+    { "name": "lymi-schedule-fit", "binding": "FIT_WORKFLOW", "class_name": "FitWorkflow" }
   ],
   // Workers AI, for Clef-flash deciding which terms of a lesson are worth a card.
   "ai": { "binding": "AI", "remote": true },

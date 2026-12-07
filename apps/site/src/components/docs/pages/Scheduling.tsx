@@ -180,6 +180,12 @@ export function Scheduling({ guide }: { guide: SchedulingGuide }) {
         <a href="https://docs.ankiweb.net/deck-options.html">Anki manual</a> warns that the workload
         climbs fast above 90%. A lower target means fewer reviews and more forgotten cards.
       </p>
+      <p>
+        You choose the target in Settings, under How much to review: 85% for fewer reviews, 90% by
+        default, or 95% to remember more. Each option shows about how many reviews a day it would
+        take with your own cards. A new target reaches each card at its next review, so no due date
+        jumps.
+      </p>
 
       <H3>The first grade sets the pace</H3>
       <p>Each row is a new card: one grade, then Good every time it comes due.</p>

@@ -65,6 +65,8 @@ const resetPageScale: BrowserCommand<[]> = async (context) => {
   await session.detach();
 };
 
+const depsImportingTheirOwnPackageRoot = ["fsrs-browser"];
+
 export default defineConfig({
   define: {
     __QUERY_CACHE_BUSTER__: JSON.stringify(buildId),
@@ -195,6 +197,7 @@ export default defineConfig({
   optimizeDeps: {
     include: ["motion/react", "react", "react-dom", "react-dom/client", "posthog-js/no-external"],
   },
+  environments: { lymi: { optimizeDeps: { exclude: depsImportingTheirOwnPackageRoot } } },
   // E2E preflights must reach the Worker’s credentialed CORS policy.
   server: { port: 5173, ...(isE2E && { cors: false }) },
   test: {

@@ -3027,6 +3027,9 @@ msgstr "«Не помню», «Трудно», «Хорошо» или «Лег�
 msgid "Format from 11 April 2026"
 msgstr "Формат с 11 апреля 2026 года"
 
+msgid "Forming water"
+msgstr "Образование воды"
+
 msgid "Four ways to ask"
 msgstr "Четыре способа спрашивать"
 
@@ -4258,6 +4261,9 @@ msgstr "Ключ"
 
 msgid "Keyboard first"
 msgstr "Всё с клавиатуры"
+
+msgid "Kinetic energy"
+msgstr "Кинетическая энергия"
 
 msgid "Know where you stand."
 msgstr "Знай, где ты сейчас."
@@ -5975,6 +5981,9 @@ msgstr "Ресторан"
 
 msgid "Retention and account deletion"
 msgstr "Хранение и удаление аккаунта"
+
+msgid "Returns a new array."
+msgstr "Возвращает новый массив."
 
 msgid "Reveal the meaning, then grade the recall."
 msgstr "Открой значение и оцени, насколько хорошо ты его помнишь."

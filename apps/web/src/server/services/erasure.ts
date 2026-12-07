@@ -84,6 +84,7 @@ export const ERASURE = {
   },
   userSettings: { by: "cascade" },
   learnerOpenings: { by: "cascade" },
+  learnerSchedulers: { by: "cascade" },
   learningEmails: { by: "cascade" },
   analyticsReviewStarts: { by: "cascade" },
   userAvatars: { by: "cascade" },

@@ -28,6 +28,7 @@ interface __BaseEnv_Env {
 	IMPORT_WORKFLOW: Workflow<Parameters<import("./src/server/index").ImportWorkflow['run']>[0]['payload']>;
 	EXPORT_WORKFLOW: Workflow<Parameters<import("./src/server/index").ExportWorkflow['run']>[0]['payload']>;
 	ENRICH_WORKFLOW: Workflow<Parameters<import("./src/server/index").EnrichWorkflow['run']>[0]['payload']>;
+	FIT_WORKFLOW: Workflow<Parameters<import("./src/server/index").FitWorkflow['run']>[0]['payload']>;
 }
 declare namespace Cloudflare {
 	interface GlobalProps {

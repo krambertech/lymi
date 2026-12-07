@@ -452,6 +452,7 @@ export const analyticsEvents = {
   daily_goal_set: z.object({ value: z.number().int().min(1).max(200), is_change: z.boolean() }),
   recall_level_set: z.object({ value: z.literal([85, 90, 95]), is_change: z.boolean() }),
   session_replay_set: z.object({ on: z.boolean() }),
+  tuned_schedule_set: z.object({ on: z.boolean() }),
   reminder_prompt_shown: z.object({}),
   reminder_prompt_accepted: z.object({}),
   reminder_ask_left: z.object({
@@ -565,6 +566,12 @@ export const analyticsEvents = {
   }),
   app_connected: z.object({ assistant, write: z.boolean() }),
   app_connect_failed: z.object({ assistant, reason: z.enum(["declined", "error"]) }),
+  schedule_fitted: z.object({
+    outcome: z.enum(["adopted", "kept", "too_little_history", "failed"]),
+    trigger: z.enum(["import", "monthly", "doubled"]),
+    reviews: z.enum(["0-63", "64-499", "500-1999", "2000-9999", "10000+"]).optional(),
+    log_loss_change: z.number().min(-10).max(10).optional(),
+  }),
   enrichment_finished: z.object({
     outcome: z.enum(["enriched", "empty", "failed"]),
     count,
@@ -837,6 +844,7 @@ export const analyticsProducers = {
   daily_goal_set: ["worker"],
   recall_level_set: ["worker"],
   session_replay_set: ["worker"],
+  tuned_schedule_set: ["worker"],
   reminder_prompt_shown: ["browser", "phone"],
   reminder_prompt_accepted: ["browser", "phone"],
   reminder_ask_left: ["phone"],
@@ -861,6 +869,7 @@ export const analyticsProducers = {
   app_connected: ["worker"],
   app_connect_failed: ["worker"],
   enrichment_finished: ["worker"],
+  schedule_fitted: ["worker"],
   pitch_accent_filled: ["worker"],
   example_translated: ["worker"],
   deck_style_learned: ["worker"],

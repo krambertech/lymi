@@ -510,7 +510,7 @@ async function manifest(
   now: Date,
 ): Promise<LymiFileManifest> {
   const deckIds = JSON.stringify(decks.map((deck) => deck.id));
-  const [sections, series, settings] = await Promise.all([
+  const [sections, series, settings, scheduler] = await Promise.all([
     ctx.db
       .select()
       .from(schema.sections)
@@ -518,12 +518,20 @@ async function manifest(
       .orderBy(asc(schema.sections.position)),
     ctx.db.select().from(schema.series).where(eq(schema.series.userId, ctx.userId)),
     getSettings(ctx),
+    ctx.db
+      .select({ weights: schema.learnerSchedulers.weights })
+      .from(schema.learnerSchedulers)
+      .where(eq(schema.learnerSchedulers.userId, ctx.userId)),
   ]);
   const usedSeries = new Set(decks.map((deck) => deck.seriesId));
   return {
     format: "lymi",
     version: LYMI_FILE_VERSION,
     exportedAt: now.getTime(),
+    scheduler: {
+      tuned: settings.tunedSchedule,
+      weights: scheduler[0]?.weights?.length === 21 ? scheduler[0].weights : null,
+    },
     series: series
       .filter((item) => usedSeries.has(item.id))
       .map((item) => ({ id: item.id, name: item.name, position: item.position })),

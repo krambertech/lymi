@@ -47,6 +47,7 @@ import {
   sendEmailPreview,
 } from "../services/email";
 import { composeLearning } from "../services/learning-email";
+import { tunedWeights } from "../services/scheduler";
 import { getSettings } from "../services/settings";
 
 /**
@@ -457,6 +458,22 @@ dev.post("/slip", describe({ hide: true, open: true }), body(CountBody, "slip"),
   const ctx = ctxOf(c);
   const slipped = await slipCards(ctx, c.req.valid("json").count);
   return c.json({ slipped, counts: await devCounts(ctx) });
+});
+
+dev.post("/schedule-fit", describe({ hide: true, open: true }), async (c) => {
+  const instance = await c.env.FIT_WORKFLOW.create({
+    params: { userId: c.get("user").id, trigger: "import" },
+  });
+  return c.json({ id: instance.id });
+});
+
+dev.get("/schedule-fit/:id", describe({ hide: true, open: true }), async (c) => {
+  const instance = await c.env.FIT_WORKFLOW.get(c.req.param("id"));
+  const [status, weights] = await Promise.all([
+    instance.status(),
+    tunedWeights(c.get("db"), c.get("user").id),
+  ]);
+  return c.json({ status: status.status, output: status.output, error: status.error, weights });
 });
 
 const OftenForgottenBody = z.object({ hinted: z.boolean().optional() });

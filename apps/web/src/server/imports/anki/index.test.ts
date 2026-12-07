@@ -382,3 +382,25 @@ describe("anki adapter", () => {
     }
   });
 });
+
+describe("FSRS weights", () => {
+  it("reads each preset's weights, the newest FSRS version it holds", async () => {
+    const { summary } = await anki.inspect(file("fsrs.apkg"));
+    const rounded = (summary.schedulerWeights ?? []).map((weights) =>
+      weights.map((w) => Math.round(w * 10_000) / 10_000),
+    );
+    expect(rounded).toContainEqual([
+      0.15, 1.1, 2, 11, 6.5, 0.6, 2.8, 0.01, 1.5, 0.15, 1, 1.9, 0.1, 0.3, 2.3, 0.23, 2.9, 0.5, 0.65,
+      0.07, 0.25,
+    ]);
+    expect(rounded).toContainEqual([
+      0.4, 1.2, 3.1, 15.7, 7.2, 0.53, 1.46, 0.0046, 1.55, 0.12, 1.01, 1.93, 0.11, 0.3, 2.27, 0.25,
+      2.98, 0.52, 0.66,
+    ]);
+  });
+
+  it("finds none in a collection exported without its presets", async () => {
+    const { summary } = await anki.inspect(file("current.apkg"));
+    expect(summary.schedulerWeights).toBeUndefined();
+  });
+});

@@ -309,7 +309,11 @@
       "sha256": "ed519caa31d0253d15d17be96b1f67eaae0bb30b84b7b4b7bee56dffd9fcf309"
     },
     {
-      "name": "0077_redundant_joseph.sql",
+      "name": "0077_true_moira_mactaggert.sql",
+      "sha256": "530cf529a98cbe6850825e69bb2e4045109df59894bc539a99efdaeec3036a3f"
+    },
+    {
+      "name": "0078_numerous_warhawk.sql",
       "sha256": "00bd549c6d8f33e2d6ff4355bad582eed8c4da200b203ce46de744cb3e8b81aa"
     }
   ]

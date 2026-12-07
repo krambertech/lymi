@@ -128,7 +128,10 @@ export function StreakPlace() {
     <StreakPlaceView
       open={open}
       returnsTo={under ?? t`Back`}
-      onOpenChange={setOpen}
+      onOpenChange={(next) => {
+        if (!next) planned.stopWatching();
+        setOpen(next);
+      }}
       summary={streak.data}
       due={due}
       onGoalChange={goal.change}

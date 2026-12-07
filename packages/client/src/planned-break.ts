@@ -50,6 +50,10 @@ export function usePlannedBreak() {
     plan: (input: BreakInput, onDone?: () => void) =>
       plan.mutate(input, onDone ? { onSuccess: onDone } : undefined),
     end: () => end.mutate(),
+    stopWatching: () => {
+      plan.reset();
+      end.reset();
+    },
     saving: plan.isPending || end.isPending,
     failed: plan.isError || end.isError,
   };

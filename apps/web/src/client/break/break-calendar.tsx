@@ -7,6 +7,7 @@ import { type Away, inAway, type Look, MAX_BREAK_DAYS, type Scenario } from "./b
 
 const asDate = (date: string) => new Date(`${date}T12:00:00Z`);
 const REST_EDGE = "border-y-2 border-dashed border-amber";
+const KEY_LINE = "flex items-center gap-3 ps-[calc(100%/14-1rem)] pt-1 text-sm text-ink-secondary";
 
 export interface Picking {
   start: string | null;
@@ -225,18 +226,18 @@ export function BreakCalendar({ scenario, look, month, onMonth, shown, picking }
         </tbody>
       </table>
       {look === "a" && awayInMonth && restInMonth && !picking && (
-        <p className="flex items-center gap-3 pt-1 text-sm text-ink-secondary">
+        <p className={KEY_LINE}>
           <RestGlyph />A rest day or a break keeps your streak going.
         </p>
       )}
       {awayInMonth && shown && !picking && !(look === "a" && restInMonth) && (
-        <p className="flex items-center gap-3 pt-1 text-sm text-ink-secondary">
+        <p className={KEY_LINE}>
           <AwayGlyph look={look} />
           A break keeps your streak while you’re away.
         </p>
       )}
       {restInMonth && !picking && !(look === "a" && awayInMonth) && (
-        <p className="flex items-center gap-3 pt-1 text-sm text-ink-secondary">
+        <p className={KEY_LINE}>
           <RestGlyph />A rest day keeps the streak through one missed day a week.
         </p>
       )}

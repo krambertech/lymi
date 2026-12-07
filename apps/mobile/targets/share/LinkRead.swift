@@ -37,6 +37,7 @@ struct DailyLimit: Equatable {
 enum LinkNotice: Equatable {
   case youtube(title: String?)
   case drm(service: String?)
+  case noTranscript(title: String?)
   case siteRefused
   case invalid
   case unreadable
@@ -232,6 +233,7 @@ extension LymiAPI {
       switch detail("refused") {
       case "youtube": return .stopped(.youtube(title: detail("title")))
       case "drm": return .stopped(.drm(service: detail("service")))
+      case "no_transcript": return .stopped(.noTranscript(title: detail("title")))
       case "robots", "tdm": return .stopped(.siteRefused)
       default: return .stopped(.unreadable)
       }

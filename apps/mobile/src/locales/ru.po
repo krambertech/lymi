@@ -7,6 +7,7 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: ru\n"
 
+#. placeholder {0}: isolate(title)
 #. placeholder {0}: refusal.title
 msgid "“{0}” doesn’t publish a transcript, so Smart add can’t read it. Try another episode."
 msgstr "«{0}» не публикует транскрипт, поэтому Умное добавление не может его прочитать. Попробуй другой эпизод."

@@ -93,6 +93,10 @@ struct Strings {
       "YouTube doesn’t let apps read its captions. To learn from a video, paste its transcript into Smart add on a computer.",
     "drm": "{service} doesn’t let apps read what it plays. Paste the text instead.",
     "drmService": "This service",
+    "noTranscriptTitled":
+      "“{title}” doesn’t publish a transcript, so Smart add can’t read it. Try another episode.",
+    "noTranscript":
+      "This episode doesn’t publish a transcript, so Smart add can’t read it. Try another episode.",
     "siteRefused": "This site doesn’t allow apps to read it. Paste the text instead.",
     "linkInvalid": "Share a link to a public web page. It starts with https://.",
     "unreadable": "Smart add couldn’t read this page. Paste its text instead.",

@@ -89,6 +89,8 @@ function useLinkStrings(): Record<string, string> {
     youtube: t`YouTube doesn’t let apps read its captions. To learn from a video, paste its transcript into Smart add on a computer.`,
     drm: t`${service} doesn’t let apps read what it plays. Paste the text instead.`,
     drmService: t`This service`,
+    noTranscriptTitled: t`“${isolate(title)}” doesn’t publish a transcript, so Smart add can’t read it. Try another episode.`,
+    noTranscript: t`This episode doesn’t publish a transcript, so Smart add can’t read it. Try another episode.`,
     siteRefused: t`This site doesn’t allow apps to read it. Paste the text instead.`,
     linkInvalid: t`Share a link to a public web page. It starts with https://.`,
     unreadable: t`Smart add couldn’t read this page. Paste its text instead.`,

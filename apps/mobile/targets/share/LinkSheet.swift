@@ -84,6 +84,8 @@ final class LinkModel {
     case .youtube(let title):
       title.map { strings.text("youtubeTitled", ["title": $0]) } ?? strings["youtube"]
     case .drm(let service): strings.text("drm", ["service": service ?? strings["drmService"]])
+    case .noTranscript(let title):
+      title.map { strings.text("noTranscriptTitled", ["title": $0]) } ?? strings["noTranscript"]
     case .siteRefused: strings["siteRefused"]
     case .invalid: strings["linkInvalid"]
     case .unreadable: strings["unreadable"]

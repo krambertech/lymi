@@ -88,9 +88,9 @@ struct Strings {
     "formOf": "Another form of {term}, in {deck}",
     "anotherCard": "May belong on another card",
     "youtubeTitled":
-      "YouTube doesn’t let apps read the captions of “{title}”. To learn from it, paste its transcript into Smart add on a computer.",
+      "YouTube doesn’t let apps read the captions of “{title}”. To learn from it, paste its transcript into Smart add.",
     "youtube":
-      "YouTube doesn’t let apps read its captions. To learn from a video, paste its transcript into Smart add on a computer.",
+      "YouTube doesn’t let apps read its captions. To learn from a video, paste its transcript into Smart add.",
     "drm": "{service} doesn’t let apps read what it plays. Paste the text instead.",
     "drmService": "This service",
     "noTranscriptTitled":

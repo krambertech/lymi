@@ -5522,13 +5522,13 @@ msgstr "Твої ненадіслані повторення й картки з�
 msgid "YouTube doesn’t let apps read its captions. Paste the video’s transcript instead."
 msgstr "YouTube не дозволяє застосункам читати субтитри. Встав транскрипт відео."
 
-msgid "YouTube doesn’t let apps read its captions. To learn from a video, paste its transcript into Smart add on a computer."
-msgstr "YouTube не дозволяє застосункам читати субтитри. Щоб вчитися з відео, встав його транскрипт у Розумне додавання на комп’ютері."
+msgid "YouTube doesn’t let apps read its captions. To learn from a video, paste its transcript into Smart add."
+msgstr "YouTube не дозволяє застосункам читати субтитри. Щоб вчитися з відео, встав його транскрипт у Розумне додавання."
 
 #. placeholder {0}: refusal.title
 msgid "YouTube doesn’t let apps read the captions of “{0}”. Paste its transcript instead."
 msgstr "YouTube не дозволяє застосункам читати субтитри відео «{0}». Встав його транскрипт."
 
 #. placeholder {0}: isolate(title)
-msgid "YouTube doesn’t let apps read the captions of “{0}”. To learn from it, paste its transcript into Smart add on a computer."
-msgstr "YouTube не дозволяє застосункам читати субтитри відео «{0}». Щоб вчитися з нього, встав його транскрипт у Розумне додавання на комп’ютері."
+msgid "YouTube doesn’t let apps read the captions of “{0}”. To learn from it, paste its transcript into Smart add."
+msgstr "YouTube не дозволяє застосункам читати субтитри відео «{0}». Щоб вчитися з нього, встав його транскрипт у Розумне додавання."

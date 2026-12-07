@@ -30,7 +30,8 @@ const REST_EDGE = "border-y-2 border-dashed border-amber";
 const REST = `${REST_FILL} ${REST_EDGE}`;
 
 const PLANNED = "bg-plate-nested border-y-2 border-dashed border-ink-muted/40";
-const PICKED = "bg-[color-mix(in_oklab,var(--amber)_40%,var(--plate))] border-y-2 border-transparent";
+const PICKED =
+  "bg-[color-mix(in_oklab,var(--amber)_40%,var(--plate))] border-y-2 border-transparent";
 
 /** A local date as a Date at noon UTC, so formatting it in UTC can never slip a day. */
 const asDate = (date: string) => new Date(`${date}T12:00:00Z`);

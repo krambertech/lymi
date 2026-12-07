@@ -9,12 +9,21 @@ export function fitSource(source: string): string | undefined {
     return undefined;
   }
   if (url.protocol !== "https:" && url.protocol !== "http:") return undefined;
-  const t = url.searchParams.get("t");
-  const moment = t ? `?t=${encodeURIComponent(t)}` : "";
+  const kept = new URLSearchParams();
+  const apple = url.hostname.toLowerCase() === "podcasts.apple.com";
+  for (const key of apple ? ["i", "r"] : ["t"]) {
+    const value = url.searchParams.get(key);
+    if (value) kept.set(key, value);
+  }
+  const moment = kept.size > 0 ? `?${kept}` : "";
   const page = `${url.origin}${url.pathname}${moment}`;
   if (page.length <= CARD_LIMITS.source) return page;
   const site = `${url.origin}/${moment}`;
   return site.length <= CARD_LIMITS.source ? site : undefined;
+}
+
+function momentKey(url: URL): "r" | "t" {
+  return url.hostname.toLowerCase() === "podcasts.apple.com" ? "r" : "t";
 }
 
 export function sourceAt(url: string, at: number | null): string {
@@ -25,7 +34,7 @@ export function sourceAt(url: string, at: number | null): string {
   } catch {
     return url;
   }
-  link.searchParams.set("t", String(Math.max(0, Math.floor(at))));
+  link.searchParams.set(momentKey(link), String(Math.max(0, Math.floor(at))));
   return fitSource(link.href) ?? url;
 }
 

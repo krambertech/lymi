@@ -639,7 +639,7 @@ export const analyticsEvents = {
   }),
   lesson_read: z.object({
     client: z.enum(["web", "phone"]),
-    material: z.enum(["lesson", "article", "transcript"]),
+    material: z.enum(["lesson", "article", "transcript", "podcast"]),
     reads: count,
     refused: z.enum(LINK_REFUSALS).optional(),
     pages: count,

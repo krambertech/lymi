@@ -11,9 +11,9 @@ export function SmartAdd() {
     <div className="doc-prose">
       <Lead>
         Smart add turns a lesson into cards. Give it photos of your notebook or a handout, a PDF,
-        the text of your notes or a lesson chat, or a link to an article. Lymi lists the terms it
-        finds, sets aside the ones you already have, and you tick the ones to add. You don’t need an
-        AI assistant for this.
+        the text of your notes or a lesson chat, or a link to an article or a podcast episode. Lymi
+        lists the terms it finds, sets aside the ones you already have, and you tick the ones to
+        add. You don’t need an AI assistant for this.
       </Lead>
 
       <Note title="Smart add is in beta">
@@ -61,8 +61,9 @@ export function SmartAdd() {
               <strong>Camera</strong> on a phone, one page at a time.
             </li>
             <li>
-              <strong>Link</strong> for an article on the web. Paste its address, starting with
-              https://. A link is read on its own, so add it before anything else.
+              <strong>Link</strong> for an article on the web or an Apple Podcasts episode. Paste
+              its address, starting with https://. A link is read on its own, so add it before
+              anything else.
             </li>
           </ul>
           <p>
@@ -143,6 +144,9 @@ export function SmartAdd() {
           YouTube, which doesn’t let apps read a video’s captions. Lymi shows the video’s title and
           offers to take the transcript instead, as below.
         </li>
+        <li>
+          A podcast episode without a published transcript, as below. Lymi says so and adds nothing.
+        </li>
         <li>Netflix, Disney+ and Spotify, which don’t let apps read what they play.</li>
         <li>Anything that isn’t a public web page, such as a link to your own network.</li>
       </ul>
@@ -160,12 +164,25 @@ export function SmartAdd() {
         the link on the cards. Lymi reads nothing from YouTube except the video’s title.
       </p>
 
+      <H2 id="podcast">Reading a podcast episode</H2>
+      <p>
+        In Apple Podcasts, share the episode to copy its link, then add the link to Smart add. Lymi
+        finds the podcast’s feed through Apple and reads the transcript the podcast publishes for
+        that episode. When the transcript has times, each term on the list shows when it is said,
+        and each card’s source links to that moment, which the Apple Podcasts app opens at.
+      </p>
+      <p>
+        Lymi doesn’t listen to the audio. Many podcasts publish transcripts, but not all: an episode
+        without one isn’t read, and Lymi says so. A link to a whole show isn’t read either; share
+        one of its episodes. An episode counts like an article, one lesson for every 15,000 words.
+      </p>
+
       <H2 id="lymibot">LymiBot</H2>
       <p>
-        LymiBot is how Lymi reads an article a learner asked Smart add to read. It fetches that one
-        page when the learner presses <strong>Find terms</strong>, and never follows links or crawls
-        a site. It identifies itself as{" "}
-        <code>LymiBot/1.0 (+https://lymi.app/docs/smart-add#lymibot)</code>.
+        LymiBot is how Lymi reads an article or a podcast episode a learner asked Smart add to read.
+        It fetches that one page, or the episode’s feed and transcript, when the learner presses{" "}
+        <strong>Find terms</strong>, and never follows links or crawls a site. It identifies itself
+        as <code>LymiBot/1.0 (+https://lymi.app/docs/smart-add#lymibot)</code>.
       </p>
       <p>
         LymiBot reads robots.txt first and follows the rules for <code>LymiBot</code>, or for{" "}
@@ -184,8 +201,8 @@ export function SmartAdd() {
         <li>Up to 10 files in one lesson, of which up to 3 can be PDFs, 20 MB of PDFs in all.</li>
         <li>Up to 100,000 characters of pasted text. Lymi leaves out anything after that.</li>
         <li>
-          Articles up to 5 MB that load within 10 seconds, and up to 75,000 words or 300,000
-          characters, the day’s 5 lessons.
+          Articles and podcast transcripts up to 5 MB that load within 10 seconds, and up to 75,000
+          words or 300,000 characters, the day’s 5 lessons. A podcast’s feed can be up to 20 MB.
         </li>
         <li>Up to 5 lessons a day while Smart add is in beta.</li>
       </ul>
@@ -196,7 +213,10 @@ export function SmartAdd() {
           It doesn’t connect to italki, Preply or any other site. Copy the lesson chat or notes, or
           take a photo.
         </li>
-        <li>It doesn’t listen to audio or video. Paste a transcript instead.</li>
+        <li>
+          It doesn’t listen to audio or video. It reads a podcast episode only from the transcript
+          the podcast publishes; for anything else, paste a transcript.
+        </li>
         <li>It doesn’t follow the links in an article, only the page you paste.</li>
       </ul>
 
@@ -204,8 +224,10 @@ export function SmartAdd() {
       <p>
         Lymi sends the photos, PDFs or text you add to Anthropic to read, with what it needs from
         your decks to spot duplicates. For a link, Lymi fetches the page itself, converts it to text
-        with Cloudflare, then sends that text. Lymi keeps the cards you choose, not the lesson files
-        or the page. See the <a href="/privacy">privacy policy</a>.
+        with Cloudflare, then sends that text. For a podcast episode, Lymi asks Apple for the
+        podcast’s feed, fetches the episode’s transcript and sends its text; it never fetches the
+        audio. Lymi keeps the cards you choose, not the lesson files or the page. See the{" "}
+        <a href="/privacy">privacy policy</a>.
       </p>
 
       <H2>If something goes wrong</H2>

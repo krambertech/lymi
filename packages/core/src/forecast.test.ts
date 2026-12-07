@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { forecastReviews } from "./forecast";
-import { emptyState, type FsrsCard, schedule } from "./fsrs";
+import type { DrawLogEntry } from "./draw";
+import { type ForecastCard, forecastReviews } from "./forecast";
+import { emptyState, type FsrsCard, State, schedule } from "./fsrs";
 
 const now = new Date("2026-12-07T09:00:00Z");
 const day = 86_400_000;
@@ -16,19 +17,33 @@ function reviewed(daysAgo: number, grades: readonly (1 | 2 | 3 | 4)[]): FsrsCard
   return card;
 }
 
+const as = (state: FsrsCard, cardId = "tere", mode = "recognition"): ForecastCard => ({
+  cardId,
+  mode,
+  state,
+});
+
+const graded = (cardId: string, rating: 1 | 2 | 3 | 4, at: Date): DrawLogEntry => ({
+  cardId,
+  mode: "recognition",
+  rating,
+  stateBefore: State.New,
+  at,
+});
+
 const sum = (days: readonly number[]) => days.reduce((total, n) => total + n, 0);
 
-function library(size: number): FsrsCard[] {
+function library(size: number): ForecastCard[] {
   let seed = 7;
   const next = () => {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   };
-  return Array.from({ length: size }, () => {
+  return Array.from({ length: size }, (_, i) => {
     const grades = Array.from({ length: 1 + Math.floor(next() * 6) }, () =>
       next() < 0.1 ? (1 as const) : (3 as const),
     );
-    return reviewed(1 + Math.floor(next() * 120), grades);
+    return as(reviewed(1 + Math.floor(next() * 120), grades), `card${i}`);
   });
 }
 
@@ -38,10 +53,35 @@ describe("forecastReviews", () => {
   it("counts a card already overdue into today and leaves one due after the window out", () => {
     const overdue = { ...reviewed(60, [3]), due: new Date(now.getTime() - 3 * day) };
     const later = { ...reviewed(1, [3]), due: new Date(now.getTime() + 45 * day) };
-    const days = forecastReviews({ ...base, cards: [overdue, later] });
+    const days = forecastReviews({ ...base, cards: [as(overdue, "kass"), as(later, "koer")] });
     expect(days).toHaveLength(30);
     expect(days[0]).toBeCloseTo(1.3969, 4);
-    expect(forecastReviews({ ...base, cards: [later] })).toEqual(new Array(30).fill(0));
+    expect(forecastReviews({ ...base, cards: [as(later)] })).toEqual(new Array(30).fill(0));
+  });
+
+  it("asks one direction of a card a day, as the draw does", () => {
+    const overdue = { ...reviewed(60, [3]), due: new Date(now.getTime() - 3 * day) };
+    const apart = forecastReviews({ ...base, cards: [as(overdue, "kass"), as(overdue, "koer")] });
+    const together = forecastReviews({
+      ...base,
+      cards: [as(overdue, "kass", "recognition"), as(overdue, "kass", "production")],
+    });
+    expect(apart[0]).toBeCloseTo(2 * 1.3969, 4);
+    expect(together[0]).toBeCloseTo(1.3969, 4);
+    expect(together[1]).toBeGreaterThan(apart[1] as number);
+  });
+
+  it("holds a card reviewed today until tomorrow unless it owes its return", () => {
+    const at = new Date(now.getTime() - 3_600_000);
+    const hard = schedule(emptyState(at), 2, at).card;
+    expect(hard.due.getTime()).toBeLessThan(now.getTime() + 3_600_000);
+    const held = forecastReviews({ ...base, cards: [as(hard)], log: [graded("tere", 2, at)] });
+    expect(held[0]).toBe(0);
+    expect(held[1]).toBeGreaterThan(0);
+
+    const forgot = schedule(emptyState(at), 1, at).card;
+    const owed = forecastReviews({ ...base, cards: [as(forgot)], log: [graded("tere", 1, at)] });
+    expect(owed[0]).toBe(1);
   });
 
   it("starts new cards at the learner's pace, a forgotten one coming back the same day, until they run out", () => {

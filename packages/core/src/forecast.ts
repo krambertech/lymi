@@ -6,7 +6,14 @@ import {
   type Grade,
   State,
 } from "ts-fsrs";
-import { localDate, startOfLocalDay } from "./draw";
+import {
+  type DrawLogEntry,
+  drawKey,
+  localDate,
+  type ModeKey,
+  owedReturns,
+  startOfLocalDay,
+} from "./draw";
 import { type SchedulingProfile, schedulerFor } from "./fsrs";
 
 export const FORECAST_DAYS = 30;
@@ -32,8 +39,15 @@ const RECALLED_GRADES: readonly (readonly [Grade, number])[] = [
   [FsrsRating.Easy, 0.144],
 ];
 
+export interface ForecastCard {
+  cardId: string;
+  mode: ModeKey;
+  state: FsrsCard;
+}
+
 export interface ForecastInput {
-  cards: readonly FsrsCard[];
+  cards: readonly ForecastCard[];
+  log?: readonly DrawLogEntry[];
   newCards: number;
   newPerDay: number;
   profile: SchedulingProfile;
@@ -169,17 +183,40 @@ export function forecastReviews(input: ForecastInput): number[] {
   const reviewAt = (d: number) => (d === 0 ? input.now : new Date((starts[d] as number) + NOON_MS));
 
   const starting = new Map<string, { outlook: Outlook; day: number; count: number }>();
-  for (const card of input.cards) {
-    if (card.state === State.New || !card.last_review) continue;
-    const due = card.due.getTime();
-    let d = 0;
-    while (d < horizon && due >= (starts[d + 1] as number)) d++;
-    if (d >= horizon) continue;
-    const node = nodeOf(card, Math.max(0, dateDiffInDays(card.last_review, reviewAt(d))), false);
+  const begin = (state: FsrsCard, d: number, returned: boolean) => {
+    const last = state.last_review as Date;
+    const node = nodeOf(state, Math.max(0, dateDiffInDays(last, reviewAt(d))), returned);
     const key = `${node.key}@${d}`;
     const group = starting.get(key);
     if (group) group.count++;
     else starting.set(key, { outlook: reach(node, horizon - d), day: d, count: 1 });
+  };
+  const log = input.log ?? [];
+  const reviewed = new Set(log.map((entry) => entry.cardId));
+  const owed = owedReturns(log);
+  const byCard = new Map<string, ForecastCard[]>();
+  for (const card of input.cards) {
+    if (card.state.state === State.New || !card.state.last_review) continue;
+    const siblings = byCard.get(card.cardId);
+    if (siblings) siblings.push(card);
+    else byCard.set(card.cardId, [card]);
+  }
+  for (const [cardId, siblings] of byCard) {
+    const taken = new Set<number>(reviewed.has(cardId) ? [0] : []);
+    siblings.sort((a, b) => a.state.due.getTime() - b.state.due.getTime());
+    for (const { mode, state } of siblings) {
+      if (owed.has(drawKey(cardId, mode))) {
+        begin(state, 0, true);
+        continue;
+      }
+      const due = state.due.getTime();
+      let d = 0;
+      while (d < horizon && due >= (starts[d + 1] as number)) d++;
+      while (d < horizon && taken.has(d)) d++;
+      if (d >= horizon) continue;
+      taken.add(d);
+      begin(state, d, false);
+    }
   }
   const pace = Math.max(0, input.newPerDay);
   const fresh = input.newCards > 0 && pace > 0 ? reach(FRESH, horizon) : null;

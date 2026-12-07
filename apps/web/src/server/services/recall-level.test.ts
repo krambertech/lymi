@@ -175,4 +175,19 @@ describe("the review forecast", () => {
     expect(total(1)).toBeLessThan(total(2));
     expect(await reviewForecast(who, { zone: "Europe/Tallinn" })).toEqual(forecast);
   });
+
+  it("leaves a card already reviewed today for tomorrow, as the draw does", async () => {
+    holdNoon();
+    const who = await learner(db, "forecast-today", "Today");
+    const [cardId] = await cards(who, ["maja"]);
+    if (!cardId) throw new Error("no card");
+    await gradeCard(who, { cardId, direction: "recognition", rating: 2 });
+
+    const forecast = await reviewForecast(who, { zone: "Europe/Tallinn" });
+
+    for (const level of forecast.levels) {
+      expect(level.reviews[0]).toBe(0);
+      expect(level.reviews[1]).toBeGreaterThan(0);
+    }
+  });
 });

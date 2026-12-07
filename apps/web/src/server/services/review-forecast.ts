@@ -1,4 +1,5 @@
 import {
+  dayWindow,
   FORECAST_DAYS,
   forecastReviews,
   localDate,
@@ -10,7 +11,9 @@ import { and, eq, gte, isNull, lt, ne, sql } from "@lymi/core/db";
 import { schema } from "../db";
 import type { ServiceContext } from "./context";
 import { asked } from "./decks";
+import { dayLog } from "./draw";
 import { memberOf } from "./members";
+import { stateMode } from "./modes";
 import { reviewZone } from "./review-days";
 import { waitingCardsSql } from "./sections";
 import { getSettings, schedulingProfile } from "./settings";
@@ -43,9 +46,14 @@ export async function reviewForecast(
     asked,
     waiting ? sql`not ${waiting}` : undefined,
   );
-  const [rows, [unseen], [pace], earlier] = await Promise.all([
+  const [rows, [unseen], [pace], earlier, log] = await Promise.all([
     db
-      .select({ fsrs: schema.cardStates.fsrs })
+      .select({
+        cardId: schema.cardStates.cardId,
+        direction: schema.cardStates.direction,
+        mode: schema.cardStates.mode,
+        fsrs: schema.cardStates.fsrs,
+      })
       .from(schema.cardStates)
       .innerJoin(schema.cards, eq(schema.cards.id, schema.cardStates.cardId))
       .innerJoin(schema.decks, eq(schema.decks.id, schema.cards.deckId))
@@ -73,11 +81,12 @@ export async function reviewForecast(
       .from(schema.reviews)
       .where(and(counted, lt(schema.reviews.reviewedAt, window)))
       .limit(1),
+    dayLog(ctx, dayWindow(now, zone)),
   ]);
 
   const cards = rows.flatMap((row) => {
-    const card = readFsrs(row);
-    return card ? [card] : [];
+    const state = readFsrs(row);
+    return state ? [{ cardId: row.cardId, mode: stateMode(row), state }] : [];
   });
   const newCards = unseen?.count ?? 0;
   const since = earlier.length > 0 ? window.getTime() : (pace?.first ?? null);
@@ -96,6 +105,7 @@ export async function reviewForecast(
         cards,
         newCards,
         newPerDay,
+        log,
         profile: schedulingProfile({ recallLevel }),
         now,
         zone,

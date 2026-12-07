@@ -416,7 +416,7 @@ it("says which scheduler graded a card and how likely recall was, once it has be
   const deck = await createDeck(ctx, { name: "Recall" });
   const [added] = await addCards(ctx, [{ deckId: deck.id, term: "recall" }]);
   const cardId = added?.status === "added" ? added.card.id : "";
-  const start = Date.now() - 3 * 86_400_000;
+  const start = new Date().setUTCHours(12, 0, 0, 0) - 3 * 86_400_000;
   const grade = (rating: 1 | 3, at: number) =>
     gradeCard(ctx, { cardId, direction: "recognition", rating, reviewedAt: new Date(at) });
   await grade(1, start);

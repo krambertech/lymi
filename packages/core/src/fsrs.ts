@@ -1,5 +1,6 @@
 import {
   createEmptyCard,
+  dateDiffInDays,
   type Card as FsrsCard,
   Rating as FsrsRating,
   fsrs,
@@ -101,7 +102,8 @@ export const RETRIEVABILITY_BAND = 5;
 
 export function retrievabilityBand(state: FsrsCard, now: Date = new Date()): number | null {
   if (state.state === State.New || !state.last_review) return null;
-  const r = retrievability(state, now);
+  const days = Math.max(0, dateDiffInDays(state.last_review, now));
+  const r = scheduler.forgetting_curve(days, state.stability);
   if (!Number.isFinite(r)) return null;
   const percent = Math.min(99, Math.max(0, Math.floor(r * 100 + 1e-9)));
   return percent - (percent % RETRIEVABILITY_BAND);

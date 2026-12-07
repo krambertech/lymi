@@ -92,6 +92,13 @@ describe("retrievabilityBand", () => {
     expect(retrievabilityBand(reviewed, new Date(+last + day))).toBe(75);
   });
 
+  it("counts days as the grade does, by calendar date in UTC", () => {
+    const evening = new Date("2026-12-07T20:00:00Z");
+    const card = schedule(schedule(emptyState(evening), 1, evening).card, 3, evening).card;
+    expect(retrievabilityBand(card, new Date("2026-12-07T23:59:00Z"))).toBe(95);
+    expect(retrievabilityBand(card, new Date("2026-12-08T08:00:00Z"))).toBe(75);
+  });
+
   it("only ever reports whole five-point bands that never rise with time", () => {
     let previous = 95;
     for (let days = 0; days < 4000; days += 13) {

@@ -99,7 +99,15 @@ function GoalTrack({
 }
 
 /** The run and the week's lights: the streak card on Today. Today's own light shows its progress. */
-function CardFace({ summary, status }: { summary: StreakSummary; status: string }) {
+function CardFace({
+  summary,
+  status,
+  breakLine,
+}: {
+  summary: StreakSummary;
+  status: string;
+  breakLine: string | null;
+}) {
   const flame = streakFlameFor(summary);
   const { current } = summary;
   const week = lastDays(summary);
@@ -121,9 +129,14 @@ function CardFace({ summary, status }: { summary: StreakSummary; status: string 
             </span>
           )}
         </span>
-        <span className="flex items-center gap-1.5 text-sm text-ink-secondary tabular-nums">
-          {currentBreak(summary) && <BreakIcon className="size-4" />}
-          {status}
+        <span className="grid gap-1 text-sm text-ink-secondary tabular-nums">
+          {status && <span>{status}</span>}
+          {breakLine && (
+            <span className="flex items-center gap-1.5">
+              <BreakIcon className="size-4" />
+              {breakLine}
+            </span>
+          )}
         </span>
       </span>
       <SevenLights
@@ -141,37 +154,33 @@ function CardFace({ summary, status }: { summary: StreakSummary; status: string 
 /** One line on where today stands against the streak: what is left, or that the day counts. */
 export function useTodayStatus(summary: StreakSummary | undefined, due: number): string {
   const { t } = useLingui();
-  const short = useShortDate();
   if (!summary) return "";
   const { today } = summary;
-  const base = ((): string => {
-    switch (shownOutcome(today.outcome, due)) {
-      case "goal_met":
-        return t`Daily goal reached.`;
-      case "exhausted":
-        return t`You’re done for today.`;
-      case "nothing_due":
-        return summary.current > 0
-          ? t`Nothing due today, so your streak carries on.`
-          : t`Nothing due today.`;
-      default: {
-        const left = Math.max(today.goal - today.attempts, 0);
-        return t`${plural(left, { one: "# review", other: "# reviews" })} to today’s goal`;
-      }
+  if (onBreak(summary) && !daySatisfied(today.outcome)) return "";
+  switch (shownOutcome(today.outcome, due)) {
+    case "goal_met":
+      return t`Daily goal reached.`;
+    case "exhausted":
+      return t`You’re done for today.`;
+    case "nothing_due":
+      return summary.current > 0
+        ? t`Nothing due today, so your streak carries on.`
+        : t`Nothing due today.`;
+    default: {
+      const left = Math.max(today.goal - today.attempts, 0);
+      return t`${plural(left, { one: "# review", other: "# reviews" })} to today’s goal`;
     }
-  })();
-  const planned = currentBreak(summary);
-  if (!planned) return base;
+  }
+}
+
+export function useBreakLine(summary: StreakSummary | undefined): string | null {
+  const { t } = useLingui();
+  const short = useShortDate();
+  const planned = summary && currentBreak(summary);
+  if (!planned) return null;
   const until = short(planned.end);
   const from = short(planned.start);
-  if (!onBreak(summary)) {
-    if (shownOutcome(today.outcome, due) !== "open") return t`${base} Break from ${from}.`;
-    const left = Math.max(today.goal - today.attempts, 0);
-    return t`${plural(left, { one: "# review", other: "# reviews" })} to today’s goal. Break from ${from}.`;
-  }
-  return daySatisfied(today.outcome)
-    ? t`${base} On a break until ${until}.`
-    : t`On a break until ${until}. Your streak is kept.`;
+  return onBreak(summary) ? t`On a break until ${until}.` : t`Break from ${from}.`;
 }
 
 /** One figure under today, with its icon and the words for it. */
@@ -319,7 +328,7 @@ export function StreakPanel({
   const until = planned ? short(planned.end) : "";
   const status =
     planned && onBreak(summary) && !done
-      ? t`You’re on a break until ${until}. Reviews still count if you want them.`
+      ? t`On a break until ${until}.`
       : today.outcome === "goal_met"
         ? t`Daily goal reached.`
         : today.outcome === "exhausted"
@@ -453,6 +462,7 @@ export function StreakButton({ summary, due = 0, variant, className, onOpen }: S
   const rail = variant === "rail";
   const card = variant === "card";
   const status = useTodayStatus(summary, due);
+  const breakLine = useBreakLine(summary);
 
   if (!summary) {
     return (
@@ -500,7 +510,7 @@ export function StreakButton({ summary, due = 0, variant, className, onOpen }: S
         className={face}
       >
         {card ? (
-          <CardFace summary={summary} status={status} />
+          <CardFace summary={summary} status={status} breakLine={breakLine} />
         ) : (
           <PillFace summary={summary} variant={variant} />
         )}

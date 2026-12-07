@@ -538,12 +538,6 @@ msgstr "{assistant} is connected"
 msgid "{attempts, plural, one {review today} other {reviews today}}"
 msgstr "{attempts, plural, one {review today} other {reviews today}}"
 
-msgid "{base} Break from {from}."
-msgstr "{base} Break from {from}."
-
-msgid "{base} On a break until {until}."
-msgstr "{base} On a break until {until}."
-
 #. placeholder {0}: chosen.length
 #. placeholder {1}: decks.length
 #. placeholder {2}: chosen.length
@@ -798,9 +792,6 @@ msgstr "{left, plural, one {# more to start your streak} other {# more to start 
 
 msgid "{left, plural, one {# review} other {# reviews}} to today’s goal"
 msgstr "{left, plural, one {# review} other {# reviews}} to today’s goal"
-
-msgid "{left, plural, one {# review} other {# reviews}} to today’s goal. Break from {from}."
-msgstr "{left, plural, one {# review} other {# reviews}} to today’s goal. Break from {from}."
 
 msgid "{limit, plural, one {Smart add is in beta, so it reads up to # lesson a day.} other {Smart add is in beta, so it reads up to # lessons a day.}} A lesson it couldn’t read doesn’t count, and the count starts again at midnight."
 msgstr "{limit, plural, one {Smart add is in beta, so it reads up to # lesson a day.} other {Smart add is in beta, so it reads up to # lessons a day.}} A lesson it couldn’t read doesn’t count, and the count starts again at midnight."
@@ -1559,9 +1550,6 @@ msgstr "Back"
 msgid "back later today"
 msgstr "back later today"
 
-msgid "Back on {back}. Reminders are off until then."
-msgstr "Back on {back}. Reminders are off until then."
-
 msgid "back the same day"
 msgstr "back the same day"
 
@@ -1594,6 +1582,9 @@ msgstr "Both of the above, one card at a time."
 
 msgid "Both ways"
 msgstr "Both ways"
+
+msgid "Break from {from}."
+msgstr "Break from {from}."
 
 msgid "Break, {range}"
 msgstr "Break, {range}"
@@ -1793,6 +1784,9 @@ msgstr "Choose <0>Text File</0>, <1>UTF-8</1> and the character set <2>Both</2>.
 msgid "Choose 00, 15, 30 or 45 minutes."
 msgstr "Choose 00, 15, 30 or 45 minutes."
 
+msgid "Choose a day to start over."
+msgstr "Choose a day to start over."
+
 msgid "Choose a deck"
 msgstr "Choose a deck"
 
@@ -1802,20 +1796,17 @@ msgstr "Choose a deck."
 msgid "Choose a language"
 msgstr "Choose a language"
 
+msgid "Choose a new last day."
+msgstr "Choose a new last day."
+
 msgid "Choose a recall grade"
 msgstr "Choose a recall grade"
 
 msgid "Choose a whole number from 1 to 200."
 msgstr "Choose a whole number from 1 to 200."
 
-msgid "Choose another day to start again."
-msgstr "Choose another day to start again."
-
 msgid "Choose another file"
 msgstr "Choose another file"
-
-msgid "Choose another last day to move it."
-msgstr "Choose another last day to move it."
 
 msgid "Choose at least one deck."
 msgstr "Choose at least one deck."
@@ -4083,8 +4074,8 @@ msgstr "Notifications are blocked. You can allow them in your browser’s settin
 msgid "Now in {elsewhere}"
 msgstr "Now in {elsewhere}"
 
-msgid "Now the last day, up to {MAX_BREAK_DAYS} days from the first."
-msgstr "Now the last day, up to {MAX_BREAK_DAYS} days from the first."
+msgid "Now the last day, up to {MAX_BREAK_DAYS} days."
+msgstr "Now the last day, up to {MAX_BREAK_DAYS} days."
 
 msgid "Off for mobile and web. Existing card text and saved audio stay."
 msgstr "Off for mobile and web. Existing card text and saved audio stay."
@@ -4098,8 +4089,8 @@ msgstr "Off. You’ll only get emails about your account."
 msgid "Often forgotten"
 msgstr "Often forgotten"
 
-msgid "On a break until {until}. Your streak is kept."
-msgstr "On a break until {until}. Your streak is kept."
+msgid "On a break until {until}."
+msgstr "On a break until {until}."
 
 msgid "On a phone, or stuck? Read the guide"
 msgstr "On a phone, or stuck? Read the guide"
@@ -4646,9 +4637,6 @@ msgstr "Reminders are set separately on each device."
 msgid "Reminders stay off until notifications are allowed."
 msgstr "Reminders stay off until notifications are allowed."
 
-msgid "Reminders stay quiet until you’re back."
-msgstr "Reminders stay quiet until you’re back."
-
 msgctxt "photo"
 msgid "Remove"
 msgstr "Remove"
@@ -4871,8 +4859,8 @@ msgstr "Reviews a day"
 msgid "Reviews by day, one column a week. {total, plural, one {# review} other {# reviews}} in all."
 msgstr "Reviews by day, one column a week. {total, plural, one {# review} other {# reviews}} in all."
 
-msgid "Reviews still count if you want them."
-msgstr "Reviews still count if you want them."
+msgid "Reviews still count."
+msgstr "Reviews still count."
 
 msgid "Revoke"
 msgstr "Revoke"
@@ -5307,6 +5295,9 @@ msgstr "Stopped"
 
 msgid "Streak"
 msgstr "Streak"
+
+msgid "Streak kept, reminders off."
+msgstr "Streak kept, reminders off."
 
 #. placeholder {0}: summary.current
 msgid "Streak: {0, plural, one {# day in a row} other {# days in a row}}"
@@ -6315,9 +6306,6 @@ msgstr "You’re done for today"
 msgid "You’re done for today."
 msgstr "You’re done for today."
 
-msgid "You’re on a break until {until}. Reviews still count if you want them."
-msgstr "You’re on a break until {until}. Reviews still count if you want them."
-
 msgid "You’re still in the deck."
 msgstr "You’re still in the deck."
 
@@ -6392,12 +6380,6 @@ msgstr "Your set’s text"
 
 msgid "Your streak carried on through your break. Every grade counts toward today’s goal."
 msgstr "Your streak carried on through your break. Every grade counts toward today’s goal."
-
-msgid "Your streak is kept and reminders stay quiet."
-msgstr "Your streak is kept and reminders stay quiet."
-
-msgid "Your streak is kept on these days."
-msgstr "Your streak is kept on these days."
 
 msgid "Your streak starts when you reach your daily goal."
 msgstr "Your streak starts when you reach your daily goal."

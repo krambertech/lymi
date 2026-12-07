@@ -538,12 +538,6 @@ msgstr "{assistant} підключено"
 msgid "{attempts, plural, one {review today} other {reviews today}}"
 msgstr "{attempts, plural, one {повторення сьогодні} few {повторення сьогодні} many {повторень сьогодні} other {повторення сьогодні}}"
 
-msgid "{base} Break from {from}."
-msgstr "{base} Перерва з {from}."
-
-msgid "{base} On a break until {until}."
-msgstr "{base} Перерва до {until}."
-
 #. placeholder {0}: chosen.length
 #. placeholder {1}: decks.length
 #. placeholder {2}: chosen.length
@@ -798,9 +792,6 @@ msgstr "{left, plural, one {Ще # до початку ліку днів} few {�
 
 msgid "{left, plural, one {# review} other {# reviews}} to today’s goal"
 msgstr "До сьогоднішньої мети: {left, plural, one {# повторення} few {# повторення} many {# повторень} other {# повторення}}"
-
-msgid "{left, plural, one {# review} other {# reviews}} to today’s goal. Break from {from}."
-msgstr "До сьогоднішньої мети: {left, plural, one {# повторення} few {# повторення} many {# повторень} other {# повторення}}. Перерва з {from}."
 
 msgid "{limit, plural, one {Smart add is in beta, so it reads up to # lesson a day.} other {Smart add is in beta, so it reads up to # lessons a day.}} A lesson it couldn’t read doesn’t count, and the count starts again at midnight."
 msgstr "{limit, plural, one {Розумне додавання в бета-версії, тому читає до # уроку на день.} few {Розумне додавання в бета-версії, тому читає до # уроків на день.} many {Розумне додавання в бета-версії, тому читає до # уроків на день.} other {Розумне додавання в бета-версії, тому читає до # уроку на день.}} Урок, який не вдалося прочитати, не рахується, а лік починається знову опівночі."
@@ -1559,9 +1550,6 @@ msgstr "Назад"
 msgid "back later today"
 msgstr "знову пізніше сьогодні"
 
-msgid "Back on {back}. Reminders are off until then."
-msgstr "Повертаєшся {back}. До того нагадувань не буде."
-
 msgid "back the same day"
 msgstr "знову того ж дня"
 
@@ -1594,6 +1582,9 @@ msgstr "Обидва варіанти, по одній картці за раз.
 
 msgid "Both ways"
 msgstr "Обидва способи"
+
+msgid "Break from {from}."
+msgstr "Перерва з {from}."
 
 msgid "Break, {range}"
 msgstr "Перерва, {range}"
@@ -1793,6 +1784,9 @@ msgstr "Вибери <0>Text File</0>, <1>UTF-8</1> і набір символі
 msgid "Choose 00, 15, 30 or 45 minutes."
 msgstr "Вибери 00, 15, 30 або 45 хвилин."
 
+msgid "Choose a day to start over."
+msgstr "Обери день, щоб почати заново."
+
 msgid "Choose a deck"
 msgstr "Вибери колоду"
 
@@ -1802,20 +1796,17 @@ msgstr "Вибери колоду."
 msgid "Choose a language"
 msgstr "Вибери мову"
 
+msgid "Choose a new last day."
+msgstr "Обери новий останній день."
+
 msgid "Choose a recall grade"
 msgstr "Вибрати оцінку повторення"
 
 msgid "Choose a whole number from 1 to 200."
 msgstr "Вибери ціле число від 1 до 200."
 
-msgid "Choose another day to start again."
-msgstr "Обери інший день, щоб почати знову."
-
 msgid "Choose another file"
 msgstr "Вибрати інший файл"
-
-msgid "Choose another last day to move it."
-msgstr "Обери інший останній день, щоб змінити його."
 
 msgid "Choose at least one deck."
 msgstr "Вибери хоча б одну колоду."
@@ -4083,8 +4074,8 @@ msgstr "Сповіщення заблоковано. Їх можна дозво�
 msgid "Now in {elsewhere}"
 msgstr "Зараз у «{elsewhere}»"
 
-msgid "Now the last day, up to {MAX_BREAK_DAYS} days from the first."
-msgstr "Тепер останній день, не далі ніж за {MAX_BREAK_DAYS} днів від першого."
+msgid "Now the last day, up to {MAX_BREAK_DAYS} days."
+msgstr "Тепер останній день, до {MAX_BREAK_DAYS} днів."
 
 msgid "Off for mobile and web. Existing card text and saved audio stay."
 msgstr "Вимкнено в мобільному застосунку й у вебверсії. Наявний текст карток і збережене аудіо залишаються."
@@ -4098,8 +4089,8 @@ msgstr "Вимкнено. Надходитимуть лише листи про 
 msgid "Often forgotten"
 msgstr "Часто забуваються"
 
-msgid "On a break until {until}. Your streak is kept."
-msgstr "Перерва до {until}. Дні поспіль збережено."
+msgid "On a break until {until}."
+msgstr "Перерва до {until}."
 
 msgid "On a phone, or stuck? Read the guide"
 msgstr "На телефоні або щось не виходить? Прочитай посібник"
@@ -4646,9 +4637,6 @@ msgstr "Нагадування налаштовуються окремо на к
 msgid "Reminders stay off until notifications are allowed."
 msgstr "Нагадування вимкнені, доки не дозволиш сповіщення."
 
-msgid "Reminders stay quiet until you’re back."
-msgstr "Нагадувань не буде, доки не повернешся."
-
 msgctxt "photo"
 msgid "Remove"
 msgstr "Прибрати"
@@ -4871,8 +4859,8 @@ msgstr "Повторень на день"
 msgid "Reviews by day, one column a week. {total, plural, one {# review} other {# reviews}} in all."
 msgstr "Повторення по днях, один стовпчик — тиждень. Усього {total, plural, one {# повторення} few {# повторення} many {# повторень} other {# повторення}}."
 
-msgid "Reviews still count if you want them."
-msgstr "Повторення й далі зараховуються, якщо захочеш."
+msgid "Reviews still count."
+msgstr "Повторення все одно зараховуються."
 
 msgid "Revoke"
 msgstr "Відкликати"
@@ -5307,6 +5295,9 @@ msgstr "Зупинено"
 
 msgid "Streak"
 msgstr "Дні поспіль"
+
+msgid "Streak kept, reminders off."
+msgstr "Дні поспіль збережено, нагадування вимкнено."
 
 #. placeholder {0}: summary.current
 msgid "Streak: {0, plural, one {# day in a row} other {# days in a row}}"
@@ -6315,9 +6306,6 @@ msgstr "На сьогодні все"
 msgid "You’re done for today."
 msgstr "На сьогодні все."
 
-msgid "You’re on a break until {until}. Reviews still count if you want them."
-msgstr "У тебе перерва до {until}. Повторення й далі зараховуються, якщо захочеш."
-
 msgid "You’re still in the deck."
 msgstr "Ти досі в колоді."
 
@@ -6392,12 +6380,6 @@ msgstr "Текст твого набору"
 
 msgid "Your streak carried on through your break. Every grade counts toward today’s goal."
 msgstr "Дні поспіль збереглися на час перерви. Кожна оцінка зараховується до сьогоднішньої мети."
-
-msgid "Your streak is kept and reminders stay quiet."
-msgstr "Дні поспіль збережуться, нагадувань не буде."
-
-msgid "Your streak is kept on these days."
-msgstr "Дні поспіль у ці дні збережуться."
 
 msgid "Your streak starts when you reach your daily goal."
 msgstr "Дні поспіль почнуть рахуватися, коли досягнеш денної мети."

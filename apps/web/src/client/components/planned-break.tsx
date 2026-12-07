@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import { Button, IconButton } from "./button";
 import { InlineError } from "./inline-error";
 import { PlaceBar } from "./layout/place-bar";
-import { addDays, StreakCalendar } from "./streak-calendar";
+import { StreakCalendar } from "./streak-calendar";
 
 export function currentBreak(summary: Pick<StreakOut, "breaks" | "today">): Break | null {
   return (summary.breaks ?? []).find((b) => b.end >= summary.today.date) ?? null;
@@ -66,21 +66,16 @@ export function BreakRow({
   }
   const upcoming = b.start > today;
   const range = `${short(b.start)} – ${short(b.end)}`;
-  const back = short(addDays(b.end, 1));
   return (
     <div className="grid gap-2">
       <div className="flex items-center gap-3 rounded-lg bg-plate-nested py-3 ps-4 pe-2">
-        <BreakIcon className="size-5" />
-        <div className="grid min-w-0 flex-1 gap-0.5">
+        <div className="grid min-w-0 flex-1 grid-cols-[auto_1fr] items-center gap-x-2.5 gap-y-0.5">
+          <BreakIcon className="size-5" />
           <p className="text-base font-medium text-ink">
             <Trans>Break, {range}</Trans>
           </p>
-          <p className="text-sm text-ink-secondary">
-            {upcoming ? (
-              <Trans>Your streak is kept and reminders stay quiet.</Trans>
-            ) : (
-              <Trans>Back on {back}. Reminders are off until then.</Trans>
-            )}
+          <p className="col-start-2 text-sm text-ink-secondary">
+            <Trans>Streak kept, reminders off.</Trans>
           </p>
         </div>
         {upcoming && (
@@ -152,11 +147,11 @@ export function PlanBreakView({
           {!start ? (
             <Trans>Choose the first day you’ll be away.</Trans>
           ) : !end ? (
-            <Trans>Now the last day, up to {MAX_BREAK_DAYS} days from the first.</Trans>
+            <Trans>Now the last day, up to {MAX_BREAK_DAYS} days.</Trans>
           ) : started ? (
-            <Trans>Choose another last day to move it.</Trans>
+            <Trans>Choose a new last day.</Trans>
           ) : (
-            <Trans>Choose another day to start again.</Trans>
+            <Trans>Choose a day to start over.</Trans>
           )}
         </p>
       </div>
@@ -170,22 +165,14 @@ export function PlanBreakView({
         picking={{ start, end, onPick: pick }}
       />
       {chosen && (
-        <div className="enter-fade grid gap-2 rounded-lg bg-plate-nested px-4 py-3.5">
+        <div className="enter-fade grid gap-1 rounded-lg bg-plate-nested px-4 py-3.5">
           <p className="text-base font-medium text-ink">
             {short(chosen.start)} – {short(chosen.end)} ·{" "}
             <Plural value={length(chosen)} one="# day" other="# days" />
           </p>
-          <ul className="grid list-disc gap-1 ps-4 text-sm text-ink-secondary">
-            <li>
-              <Trans>Your streak is kept on these days.</Trans>
-            </li>
-            <li>
-              <Trans>Reminders stay quiet until you’re back.</Trans>
-            </li>
-            <li>
-              <Trans>Reviews still count if you want them.</Trans>
-            </li>
-          </ul>
+          <p className="text-sm text-ink-secondary">
+            <Trans>Streak kept, reminders off.</Trans> <Trans>Reviews still count.</Trans>
+          </p>
         </div>
       )}
       <Button

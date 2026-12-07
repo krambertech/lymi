@@ -27,6 +27,9 @@ const RUN_FILL = "bg-[color-mix(in_oklab,var(--amber)_16%,var(--plate))]";
 /** A rest day's stretch of band: lighter than the run, edged in dashes so rest never rests on colour alone. */
 const REST_FILL = "bg-[color-mix(in_oklab,var(--amber)_7%,var(--plate))]";
 const REST_EDGE = "border-y-2 border-dashed border-amber";
+const REST = `${REST_FILL} ${REST_EDGE}`;
+
+const PLANNED = "bg-plate-nested border-y-2 border-dashed border-ink-muted/40";
 
 /** A local date as a Date at noon UTC, so formatting it in UTC can never slip a day. */
 const asDate = (date: string) => new Date(`${date}T12:00:00Z`);
@@ -111,10 +114,18 @@ export function StreakCalendar({
     !!date && breaks.some((b) => date >= b.start && date <= b.end);
   const quiet = (date: string | null | undefined) =>
     !!date && (!!rest?.has(date) || (inBreak(date) && !days.get(date)?.satisfied));
+  const ahead = (date: string | null | undefined) => !!date && date > today && inBreak(date);
+  const band = (date: string | null | undefined) => (ahead(date) ? PLANNED : REST);
   const keeps = (date: string | null | undefined) =>
     !!date && (quiet(date) || keepsRun(days.get(date)));
   const restInMonth = !!rest && [...rest].some((d) => d.startsWith(month));
-  const breakInMonth = breaks.some((b) => b.start <= `${month}-31` && b.end >= `${month}-01`);
+  const breakInMonth = (from: string, to: string) =>
+    breaks.some((b) => b.start <= to && b.end >= from && from <= to);
+  const breakSeen = breakInMonth(`${month}-01`, `${month}-31` < today ? `${month}-31` : today);
+  const breakAhead = breakInMonth(
+    `${month}-01` > today ? `${month}-01` : addDays(today, 1),
+    `${month}-31`,
+  );
   const latest =
     picking?.start && !picking.end ? addDays(picking.start, MAX_BREAK_DAYS - 1) : undefined;
   const runOrder = run ? [...run].sort() : [];
@@ -231,8 +242,7 @@ export function StreakCalendar({
                         aria-hidden="true"
                         className={clsx(
                           "absolute top-1/2 block h-8 -translate-y-1/2",
-                          REST_FILL,
-                          REST_EDGE,
+                          band(date),
                           joinsBefore
                             ? "-start-px"
                             : "start-[calc(50%-1rem)] rounded-s-full border-s-2",
@@ -250,7 +260,7 @@ export function StreakCalendar({
                             aria-hidden="true"
                             className={clsx(
                               "absolute top-1/2 -start-px end-1/2 block h-8 -translate-y-1/2",
-                              restBefore ? `${REST_FILL} ${REST_EDGE}` : RUN_FILL,
+                              restBefore ? band(week[i - 1]?.date) : RUN_FILL,
                               drawAt >= 0 && "streak-draw",
                             )}
                             style={delay}
@@ -261,7 +271,7 @@ export function StreakCalendar({
                             aria-hidden="true"
                             className={clsx(
                               "absolute top-1/2 start-1/2 -end-px block h-8 -translate-y-1/2",
-                              restAfter ? `${REST_FILL} ${REST_EDGE}` : RUN_FILL,
+                              restAfter ? band(week[i + 1]?.date) : RUN_FILL,
                               drawAt >= 0 && "streak-draw",
                             )}
                             style={delay}
@@ -283,7 +293,7 @@ export function StreakCalendar({
                     {ends && (
                       <i
                         aria-hidden="true"
-                        className="absolute top-1/2 left-1/2 block size-8 -translate-1/2 rounded-full bg-plate shadow-[inset_0_0_0_2px_var(--amber)]"
+                        className="absolute top-1/2 left-1/2 block size-8 -translate-1/2 rounded-full bg-plate shadow-[inset_0_0_0_2px_var(--ink)]"
                       />
                     )}
                     {isToday && !on && (
@@ -339,22 +349,22 @@ export function StreakCalendar({
           ))}
         </tbody>
       </table>
-      {!picking && restInMonth && breakInMonth && (
+      {!picking && (restInMonth || breakSeen) && (
         <p className={KEY_LINE}>
           <RestGlyph />
-          <Trans>A rest day or a break keeps your streak going.</Trans>
+          {restInMonth && breakSeen ? (
+            <Trans>A rest day or a break keeps your streak going.</Trans>
+          ) : breakSeen ? (
+            <Trans>A break keeps your streak while you’re away.</Trans>
+          ) : (
+            <Trans>A rest day keeps the streak through one missed day a week.</Trans>
+          )}
         </p>
       )}
-      {!picking && breakInMonth && !restInMonth && (
+      {!picking && breakAhead && !breakSeen && (
         <p className={KEY_LINE}>
-          <RestGlyph />
+          <RestGlyph planned />
           <Trans>A break keeps your streak while you’re away.</Trans>
-        </p>
-      )}
-      {!picking && restInMonth && !breakInMonth && (
-        <p className={KEY_LINE}>
-          <RestGlyph />
-          <Trans>A rest day keeps the streak through one missed day a week.</Trans>
         </p>
       )}
     </div>
@@ -365,18 +375,18 @@ export function StreakCalendar({
  * Two counted days and the dashed bridge between them, in the month's proportions: the band is as
  * tall as the rings. The key to a rest day, and its banner's mark.
  */
-export function RestGlyph({ className }: { className?: string | undefined }) {
+export function RestGlyph({
+  className,
+  planned,
+}: {
+  className?: string | undefined;
+  planned?: boolean | undefined;
+}) {
   const ring = "size-4.5 shrink-0 rounded-full shadow-[inset_0_0_0_2px_var(--amber)]";
   return (
     <span aria-hidden="true" className={clsx("flex shrink-0 items-center", className)}>
       <i className={clsx("block", ring, RUN_FILL)} />
-      <i
-        className={clsx(
-          "-mx-px block h-4.5 w-4",
-          REST_FILL,
-          "border-y-2 border-dashed border-amber",
-        )}
-      />
+      <i className={clsx("-mx-px block h-4.5 w-4", planned ? PLANNED : REST)} />
       <i className={clsx("block", ring, RUN_FILL)} />
     </span>
   );

@@ -538,12 +538,6 @@ msgstr "{assistant} подключён"
 msgid "{attempts, plural, one {review today} other {reviews today}}"
 msgstr "{attempts, plural, one {повторение сегодня} few {повторения сегодня} many {повторений сегодня} other {повторения сегодня}}"
 
-msgid "{base} Break from {from}."
-msgstr "{base} Перерыв с {from}."
-
-msgid "{base} On a break until {until}."
-msgstr "{base} Перерыв до {until}."
-
 #. placeholder {0}: chosen.length
 #. placeholder {1}: decks.length
 #. placeholder {2}: chosen.length
@@ -798,9 +792,6 @@ msgstr "{left, plural, one {Ещё # до начала счёта дней} few 
 
 msgid "{left, plural, one {# review} other {# reviews}} to today’s goal"
 msgstr "До сегодняшней цели: {left, plural, one {# повторение} few {# повторения} many {# повторений} other {# повторения}}"
-
-msgid "{left, plural, one {# review} other {# reviews}} to today’s goal. Break from {from}."
-msgstr "До сегодняшней цели: {left, plural, one {# повторение} few {# повторения} many {# повторений} other {# повторения}}. Перерыв с {from}."
 
 msgid "{limit, plural, one {Smart add is in beta, so it reads up to # lesson a day.} other {Smart add is in beta, so it reads up to # lessons a day.}} A lesson it couldn’t read doesn’t count, and the count starts again at midnight."
 msgstr "{limit, plural, one {Умное добавление в бета-версии, поэтому читает до # урока в день.} few {Умное добавление в бета-версии, поэтому читает до # уроков в день.} many {Умное добавление в бета-версии, поэтому читает до # уроков в день.} other {Умное добавление в бета-версии, поэтому читает до # урока в день.}} Урок, который не удалось прочитать, не считается, а счёт начинается заново в полночь."
@@ -1559,9 +1550,6 @@ msgstr "Назад"
 msgid "back later today"
 msgstr "снова позже сегодня"
 
-msgid "Back on {back}. Reminders are off until then."
-msgstr "Возвращаешься {back}. До тех пор напоминаний не будет."
-
 msgid "back the same day"
 msgstr "снова в тот же день"
 
@@ -1594,6 +1582,9 @@ msgstr "Оба варианта, по одной карточке за раз."
 
 msgid "Both ways"
 msgstr "Оба способа"
+
+msgid "Break from {from}."
+msgstr "Перерыв с {from}."
 
 msgid "Break, {range}"
 msgstr "Перерыв, {range}"
@@ -1793,6 +1784,9 @@ msgstr "Выбери <0>Text File</0>, <1>UTF-8</1> и набор символо
 msgid "Choose 00, 15, 30 or 45 minutes."
 msgstr "Выбери 00, 15, 30 или 45 минут."
 
+msgid "Choose a day to start over."
+msgstr "Выбери день, чтобы начать заново."
+
 msgid "Choose a deck"
 msgstr "Выбери колоду"
 
@@ -1802,20 +1796,17 @@ msgstr "Выбери колоду."
 msgid "Choose a language"
 msgstr "Выбери язык"
 
+msgid "Choose a new last day."
+msgstr "Выбери новый последний день."
+
 msgid "Choose a recall grade"
 msgstr "Выбрать оценку повторения"
 
 msgid "Choose a whole number from 1 to 200."
 msgstr "Выбери целое число от 1 до 200."
 
-msgid "Choose another day to start again."
-msgstr "Выбери другой день, чтобы начать заново."
-
 msgid "Choose another file"
 msgstr "Выбрать другой файл"
-
-msgid "Choose another last day to move it."
-msgstr "Выбери другой последний день, чтобы изменить его."
 
 msgid "Choose at least one deck."
 msgstr "Выбери хотя бы одну колоду."
@@ -4083,8 +4074,8 @@ msgstr "Уведомления заблокированы. Их можно ра�
 msgid "Now in {elsewhere}"
 msgstr "Сейчас в «{elsewhere}»"
 
-msgid "Now the last day, up to {MAX_BREAK_DAYS} days from the first."
-msgstr "Теперь последний день, не дальше {MAX_BREAK_DAYS} дней от первого."
+msgid "Now the last day, up to {MAX_BREAK_DAYS} days."
+msgstr "Теперь последний день, до {MAX_BREAK_DAYS} дней."
 
 msgid "Off for mobile and web. Existing card text and saved audio stay."
 msgstr "Выключено в мобильном приложении и веб-версии. Текст карточек и сохранённое аудио остаются."
@@ -4098,8 +4089,8 @@ msgstr "Отключено. Будут приходить только пись�
 msgid "Often forgotten"
 msgstr "Часто забываются"
 
-msgid "On a break until {until}. Your streak is kept."
-msgstr "Перерыв до {until}. Дни подряд сохранены."
+msgid "On a break until {until}."
+msgstr "Перерыв до {until}."
 
 msgid "On a phone, or stuck? Read the guide"
 msgstr "На телефоне или что-то не получается? Прочитай руководство"
@@ -4646,9 +4637,6 @@ msgstr "Напоминания настраиваются отдельно на 
 msgid "Reminders stay off until notifications are allowed."
 msgstr "Напоминания выключены, пока не разрешишь уведомления."
 
-msgid "Reminders stay quiet until you’re back."
-msgstr "Напоминаний не будет, пока не вернёшься."
-
 msgctxt "photo"
 msgid "Remove"
 msgstr "Убрать"
@@ -4871,8 +4859,8 @@ msgstr "Повторений в день"
 msgid "Reviews by day, one column a week. {total, plural, one {# review} other {# reviews}} in all."
 msgstr "Повторения по дням, один столбец — неделя. Всего {total, plural, one {# повторение} few {# повторения} many {# повторений} other {# повторения}}."
 
-msgid "Reviews still count if you want them."
-msgstr "Повторения всё равно засчитываются, если захочешь."
+msgid "Reviews still count."
+msgstr "Повторения всё равно засчитываются."
 
 msgid "Revoke"
 msgstr "Отозвать"
@@ -5307,6 +5295,9 @@ msgstr "Остановлен"
 
 msgid "Streak"
 msgstr "Дни подряд"
+
+msgid "Streak kept, reminders off."
+msgstr "Дни подряд сохранены, напоминания выключены."
 
 #. placeholder {0}: summary.current
 msgid "Streak: {0, plural, one {# day in a row} other {# days in a row}}"
@@ -6315,9 +6306,6 @@ msgstr "На сегодня всё"
 msgid "You’re done for today."
 msgstr "На сегодня всё."
 
-msgid "You’re on a break until {until}. Reviews still count if you want them."
-msgstr "У тебя перерыв до {until}. Повторения всё равно засчитываются, если захочешь."
-
 msgid "You’re still in the deck."
 msgstr "Ты всё ещё в колоде."
 
@@ -6392,12 +6380,6 @@ msgstr "Текст твоего набора"
 
 msgid "Your streak carried on through your break. Every grade counts toward today’s goal."
 msgstr "Дни подряд сохранились на время перерыва. Каждая оценка засчитывается в сегодняшнюю цель."
-
-msgid "Your streak is kept and reminders stay quiet."
-msgstr "Дни подряд сохранятся, напоминаний не будет."
-
-msgid "Your streak is kept on these days."
-msgstr "Дни подряд в эти дни сохранятся."
 
 msgid "Your streak starts when you reach your daily goal."
 msgstr "Дни подряд начнут считаться, когда достигнешь дневной цели."

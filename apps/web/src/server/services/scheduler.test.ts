@@ -23,6 +23,7 @@ import {
   fitInputs,
   fittedEvent,
   fitWeights,
+  learnerProfile,
   queueScheduleFits,
   readGradeHistory,
   recordFit,
@@ -368,6 +369,22 @@ describe("adopted weights", () => {
     await updateSettings(who, { tunedSchedule: false });
     expect(await tunedWeights(db, who.userId)).toBeNull();
     expect((await fitInputs(db, who.userId)).tuned).toBe(false);
+  });
+
+  it("schedule at the learner's recall level, tuned or not", async () => {
+    const who = await learner(db, "leveled", "Leveled");
+    const weights = weightsFrom(FORGETFUL_WEIGHTS)!;
+    await updateSettings(who, { recallLevel: 0.95 });
+    expect(await learnerProfile(db, who.userId)).toEqual({ retention: 0.95 });
+    await recordFit(
+      db,
+      who.userId,
+      { outcome: "adopted", reviews: 500, change: -0.02, weights },
+      NOW,
+    );
+    expect(await learnerProfile(db, who.userId)).toEqual({ retention: 0.95, weights });
+    await updateSettings(who, { tunedSchedule: false });
+    expect(await learnerProfile(db, who.userId)).toEqual({ retention: 0.95 });
   });
 
   it("clear Anki's candidates once they have been scored", async () => {

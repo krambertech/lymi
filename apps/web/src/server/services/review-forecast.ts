@@ -15,8 +15,8 @@ import { dayLog } from "./draw";
 import { memberOf } from "./members";
 import { stateMode } from "./modes";
 import { reviewZone } from "./review-days";
-import { waitingCardsSql } from "./sections";
 import { profileFor, tunedWeights } from "./scheduler";
+import { waitingCardsSql } from "./sections";
 import { getSettings } from "./settings";
 
 const DAY_MS = 86_400_000;

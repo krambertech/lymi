@@ -963,7 +963,11 @@ export function buildMcpServer(principal: McpPrincipal): McpServer {
       description:
         "Change the app language, which also sets the language meanings are written in; the recall level: 0.85 for fewer reviews, 0.9 for the standard schedule, 0.95 to remember more; or whether scheduling is fitted to the learner's own grades. Cards already written are not translated; a new recall level reaches each card at its next grade, and neither scheduling change moves a due date at once. Needs write.",
       // The daily goal is the learner's own: a write grant covers cards, not how much they study.
-      inputSchema: SettingsPatch.pick({ appLanguage: true, recallLevel: true, tunedSchedule: true }),
+      inputSchema: SettingsPatch.pick({
+        appLanguage: true,
+        recallLevel: true,
+        tunedSchedule: true,
+      }),
       outputSchema: SettingsOut,
       ...writeTool({ idempotent: true }),
     },

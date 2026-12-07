@@ -63,7 +63,7 @@ The share extension today ignores a URL (`ShareViewController.clean` drops it). 
 
 Opening the app from the extension instead was rejected. Apple does not support it: the known workaround walks the responder chain, and Apple engineers have said it is not allowed ([forum](https://developer.apple.com/forums/thread/80306)). The sheet also keeps the learner in the app they were reading, which is why ADR 0035 chose an extension.
 
-A shared YouTube link shows "YouTube doesn't let apps read its captions. To learn from a video, paste its transcript into Smart add on a computer." It will offer recording in Lymi once Smart add takes a recording (#1197). A Netflix or Spotify link shows its own plain sentence.
+A shared YouTube link shows "YouTube doesn't let apps read its captions. To learn from a video, paste its transcript into Smart add." It will offer recording in Lymi once Smart add takes a recording (#1197). A Netflix or Spotify link shows its own plain sentence.
 
 ## Yomitan and asbplayer through AnkiConnect
 

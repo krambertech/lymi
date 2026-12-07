@@ -1,5 +1,3 @@
-import type { I18n } from "@lingui/core";
-import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { aiChoice } from "@lymi/client/ai-consent";
 import { decksQuery, settingsQuery } from "@lymi/client/queries";
@@ -7,10 +5,11 @@ import { isolate } from "@lymi/core";
 import { useQuery } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import * as SecureStore from "expo-secure-store";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AppState } from "react-native";
 import { API_URL, sessionHeaders } from "../auth/client";
 import { CAPTURE_KEYS, captureStore } from "../data/kept";
+import { sharePlurals } from "../i18n/share-plurals";
 
 /** The app group Share to Lymi reads from, which expo-widgets already names after the app. */
 const GROUP = `group.${Constants.expoConfig?.ios?.bundleIdentifier}`;
@@ -97,71 +96,9 @@ function useLinkStrings(): Record<string, string> {
     readFailed: t`Couldn’t read the article. Try again.`,
     addCardsFailed: t`Couldn’t add the cards. Try again.`,
     aiNeeded: t`Open Lymi and turn on AI to read links here.`,
+    limitUsed: t`You’ve used today’s lessons.`,
     noneAdded: t`Those terms are already in your decks`,
   };
-}
-
-function useSharePlurals(): Record<string, Record<string, string>> {
-  const { i18n, t } = useLingui();
-  const deck = "{deck}";
-  return {
-    addCards: forms(i18n, (_, c) => t`${plural(c.n, { one: "Add # card", other: "Add # cards" })}`),
-    added: forms(
-      i18n,
-      (added) =>
-        t`${plural(added, { one: `Added # card to ${{ name: isolate(deck) }}`, other: `Added # cards to ${{ name: isolate(deck) }}` })}`,
-    ),
-    found: forms(i18n, (found) => t`${plural(found, { one: "term found", other: "terms found" })}`),
-    longReads: forms(
-      i18n,
-      (_, c) =>
-        t`${plural(c.n, { one: "This article counts as # lesson", other: "This article counts as # lessons" })}`,
-    ),
-    longWords: forms(
-      i18n,
-      (_, c) =>
-        t`${plural(c.n, { one: "It’s about # word long, and one lesson covers up to 15,000.", other: "It’s about # words long, and one lesson covers up to 15,000." })}`,
-    ),
-    longLeft: forms(
-      i18n,
-      (_, c) =>
-        t`${plural(c.n, { one: "You have # lesson left today.", other: "You have # lessons left today." })}`,
-    ),
-    readAs: forms(
-      i18n,
-      (_, c) => t`${plural(c.n, { one: "Read as # lesson", other: "Read as # lessons" })}`,
-    ),
-    limit: forms(
-      i18n,
-      (limit) =>
-        t`${plural(limit, { one: "You’ve used today’s # lesson", other: "You’ve used today’s # lessons" })}`,
-    ),
-    limitMinutes: forms(
-      i18n,
-      (minutes) =>
-        t`${plural(minutes, { one: "You can add more lessons in # minute.", other: "You can add more lessons in # minutes." })}`,
-    ),
-    limitHours: forms(
-      i18n,
-      (hours) =>
-        t`${plural(hours, { one: "You can add more lessons in # hour.", other: "You can add more lessons in # hours." })}`,
-    ),
-  };
-}
-
-function forms(
-  i18n: I18n,
-  format: (count: number, counted: { n: number }) => string,
-): Record<string, string> {
-  const rules = new Intl.PluralRules(i18n.locale);
-  const out: Record<string, string> = {};
-  for (let n = 0; n < 200; n++) {
-    const category = rules.select(n);
-    if (category in out) continue;
-    const count = i18n.number(n);
-    out[category] = format(n, { n }).replace(new RegExp(`(^|\\D)${count}(?!\\d)`), "$1{n}");
-  }
-  return out;
 }
 
 function write(state: ShareState) {
@@ -176,11 +113,13 @@ function write(state: ShareState) {
  */
 export function ShareSync({ signedIn }: { signedIn: boolean }) {
   const strings = useShareStrings();
-  const plurals = useSharePlurals();
   const { i18n } = useLingui();
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- the forms change only with the language.
+  const plurals = useMemo(() => sharePlurals(i18n), [i18n.locale]);
   const decks = useQuery({ ...decksQuery, enabled: signedIn });
   // The sheet can't ask, so without the learner's yes it starts with AI off; the server agrees.
-  const aiAllowed = aiChoice(useQuery({ ...settingsQuery, enabled: signedIn }).data) === true;
+  const settings = useQuery({ ...settingsQuery, enabled: signedIn });
+  const aiAllowed = aiChoice(settings.data) === true;
   const [active, setActive] = useState(0);
   const [deckId, setDeckId] = useState(() => captureStore.getString(CAPTURE_KEYS.deck) ?? null);
   const [enrich, setEnrich] = useState(() => captureStore.getBoolean(CAPTURE_KEYS.enrich) ?? true);
@@ -208,7 +147,7 @@ export function ShareSync({ signedIn }: { signedIn: boolean }) {
         .map((d) => ({ id: d.id, name: d.name }))
     : [];
   const decksKey = JSON.stringify(owned);
-  const loaded = decks.data !== undefined;
+  const loaded = decks.data !== undefined && settings.isFetched;
   const stringsKey = JSON.stringify({ strings, plurals, locale: i18n.locale });
 
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- `active` asks for a fresh cookie.
@@ -227,7 +166,7 @@ export function ShareSync({ signedIn }: { signedIn: boolean }) {
       write({ ...base, headers: null });
       return;
     }
-    // Until the decks arrive the sheet would say there are none.
+    // Until the decks and settings arrive the sheet would say there are none, or that AI is off.
     if (!loaded) return;
     void sessionHeaders().then((headers) => {
       if (live) write({ ...base, headers: headers.cookie ? headers : null });

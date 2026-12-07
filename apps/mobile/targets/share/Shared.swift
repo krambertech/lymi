@@ -100,6 +100,7 @@ struct Strings {
     "readFailed": "Couldn’t read the article. Try again.",
     "addCardsFailed": "Couldn’t add the cards. Try again.",
     "aiNeeded": "Open Lymi and turn on AI to read links here.",
+    "limitUsed": "You’ve used today’s lessons.",
     "noneAdded": "Those terms are already in your decks",
   ]
 

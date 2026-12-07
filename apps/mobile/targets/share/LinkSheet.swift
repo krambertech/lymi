@@ -89,7 +89,7 @@ final class LinkModel {
     case .unreadable: strings["unreadable"]
     case .tooLong: strings["tooLong"]
     case .limit(let daily):
-      daily.map { strings.count("limit", $0.limit) } ?? strings["unreachable"]
+      daily.map { strings.count("limit", $0.limit) } ?? strings["limitUsed"]
     case .aiOff: strings["aiNeeded"]
     case .signedOut: strings["signedOut"]
     case .update: strings["update"]

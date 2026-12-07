@@ -5,7 +5,7 @@ date: 2026-10-13
 
 # Share to Lymi uses SwiftUI with the app's session
 
-Share to Lymi is an iOS share extension written in SwiftUI in `apps/mobile/targets/share`, built by `@bacons/apple-targets`. It adds a card from the selected text without leaving the app it was shared from. The app copies what the extension needs, its session, the learner's own decks and the sheet's strings, into the shared keychain under the app group, and the extension calls the Worker as the app does. This narrows [ADR 0029](0029-the-phone-app-is-expo-react-native-sharing-core.md), which ruled out native Swift for screens.
+Share to Lymi is an iOS share extension written in SwiftUI in `apps/mobile/targets/share`, built by `@bacons/apple-targets`. It adds a card from the selected text, or reads a shared link into Smart add's pick list (#1195), without leaving the app it was shared from. The app copies what the extension needs, its session, the learner's own decks and the sheet's strings, into the shared keychain under the app group, and the extension calls the Worker as the app does. This narrows [ADR 0029](0029-the-phone-app-is-expo-react-native-sharing-core.md), which ruled out native Swift for screens.
 
 The deck is chosen by the term's language. The sheet opens on the deck it added to last, or Add a word's, and `POST /api/cards/deck-choice` moves it to the learner's deck in the term's language, the one added to last when several teach it.
 

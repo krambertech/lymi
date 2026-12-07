@@ -79,12 +79,19 @@ final class ShareViewController: UIViewController {
     ["http", "https"].contains(url.scheme?.lowercased() ?? "") && url.host() != nil
   }
 
-  /// The first web address in shared text, which Smart add reads rather than adding as a term.
+  /// The first web address in shared text written with its `http` or `https`, which Smart add
+  /// reads rather than adding as a term. A bare domain, such as socket.io, stays a term.
   private func webLink(in text: String) -> URL? {
     guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
     else { return nil }
     return detector.matches(in: text, range: NSRange(text.startIndex..., in: text))
-      .compactMap(\.url).first(where: isWeb)
+      .first { match in
+        guard let range = Range(match.range, in: text), let url = match.url, isWeb(url) else {
+          return false
+        }
+        let written = text[range].lowercased()
+        return written.hasPrefix("http://") || written.hasPrefix("https://")
+      }?.url
   }
 
   /// One line, with the spaces a selection drags along trimmed.

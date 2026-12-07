@@ -5448,6 +5448,9 @@ msgstr "Ты всё ещё в колоде."
 msgid "You’ve asked for several codes today. Try again tomorrow."
 msgstr "Сегодня уже отправлено несколько кодов. Попробуй завтра."
 
+msgid "You’ve used today’s lessons."
+msgstr "На сегодня все уроки использованы."
+
 msgid "Your apps need a connection"
 msgstr "Для приложений нужно соединение"
 

@@ -5448,6 +5448,9 @@ msgstr "You’re still in the deck."
 msgid "You’ve asked for several codes today. Try again tomorrow."
 msgstr "You’ve asked for several codes today. Try again tomorrow."
 
+msgid "You’ve used today’s lessons."
+msgstr "You’ve used today’s lessons."
+
 msgid "Your apps need a connection"
 msgstr "Your apps need a connection"
 

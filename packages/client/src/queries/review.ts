@@ -34,3 +34,8 @@ export const roundsQuery = queryOptions({
   queryFn: () => fresh(["rounds"], api.rounds),
   staleTime: 0,
 });
+export const forecastQuery = queryOptions({
+  queryKey: ["forecast"],
+  queryFn: () => fresh(["forecast"], api.forecast),
+  staleTime: 0,
+});

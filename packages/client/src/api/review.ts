@@ -5,6 +5,7 @@ import {
   type GradeOut,
   type Rating,
   type ReviewDayProgress,
+  type ReviewForecastOut,
   ReviewMode,
   type Round,
   type RoundsOut,
@@ -60,6 +61,8 @@ export const reviewApi = {
     return { ...queue, items: queue.items.filter((item) => askable(item.mode)) };
   },
   rounds: () => request<RoundsOut>(`/api/review/rounds?tz=${encodeURIComponent(deviceTimezone())}`),
+  forecast: () =>
+    request<ReviewForecastOut>(`/api/review/forecast?tz=${encodeURIComponent(deviceTimezone())}`),
   draw: async (scope?: ReviewScope) => {
     const draw = await request<Draw>(
       `/api/review/draw?${new URLSearchParams({ tz: deviceTimezone(), ...scopeParams(scope) })}`,

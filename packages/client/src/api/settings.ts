@@ -22,6 +22,7 @@ export type Settings = {
   meaningLanguage: string;
   dailyGoal: number;
   dailyGoalChosenAt: string | null;
+  recallLevel?: number | undefined;
   reviewTimezone: string | null;
   reviewTimezoneMode: "automatic" | "manual";
   onboardedAt: string | null;

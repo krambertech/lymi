@@ -8,6 +8,7 @@ import {
   type ReviewForecastOut,
 } from "@lymi/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useId } from "react";
 import { api, type Settings } from "../lib/api";
 import { forecastQuery, settingsQuery } from "../lib/queries";
 import { InlineError } from "./inline-error";
@@ -38,6 +39,8 @@ export function ReviewAmountSection() {
     ? save.variables
     : settings.data && ((settings.data.recallLevel ?? DESIRED_RETENTION) as RecallLevel);
   const ahead = forecast.data && hasReviews(forecast.data) ? forecast.data : undefined;
+  const offline = forecast.fetchStatus === "paused";
+  const outlookId = useId();
 
   return (
     <SettingsGroup
@@ -48,8 +51,9 @@ export function ReviewAmountSection() {
       <div className="grid gap-2">
         <RadioGroup<string>
           aria-label={t`How much to review`}
+          aria-describedby={outlookId}
           value={level === undefined ? "" : String(level)}
-          disabled={!settings.isSuccess}
+          disabled={!settings.data}
           onValueChange={(choice) => {
             const next = Number(choice) as RecallLevel;
             if (next !== level) save.mutate(next);
@@ -59,25 +63,21 @@ export function ReviewAmountSection() {
             <RadioCard key={value} value={String(value)} className={row}>
               <span className="flex flex-1 items-baseline justify-between gap-3">
                 <span className="text-base font-medium text-ink">{i18n._(NAMES[value])}</span>
-                {forecast.isPending ? (
+                {forecast.isPending && !offline ? (
                   <Skeleton className="h-4 w-24 rounded-sm" />
                 ) : (
-                  ahead && (
-                    <span className="text-sm tabular-nums text-ink-secondary">
-                      {t`About ${perDay(ahead, value)} a day`}
-                    </span>
-                  )
+                  ahead && <PerDay forecast={ahead} level={value} />
                 )}
               </span>
             </RadioCard>
           ))}
         </RadioGroup>
         {level !== undefined && (
-          <p className="text-sm text-ink-secondary">
+          <p id={outlookId} aria-live="polite" className="text-sm text-ink-secondary">
             <Outlook level={level} forecast={ahead} />
           </p>
         )}
-        {forecast.isError && !forecast.data && (
+        {!forecast.data && (forecast.isError || offline) && (
           <InlineError>
             <Trans>Couldn’t work out reviews a day. Check your connection and try again.</Trans>
           </InlineError>
@@ -116,8 +116,11 @@ function Outlook({
   return `${remember} ${against}`;
 }
 
-function perDay(forecast: ReviewForecastOut, level: RecallLevel): number {
-  return Math.round(forecast.levels.find((l) => l.recallLevel === level)?.average ?? 0);
+function PerDay({ forecast, level }: { forecast: ReviewForecastOut; level: RecallLevel }) {
+  const { t } = useLingui();
+  const count = Math.round(forecast.levels.find((l) => l.recallLevel === level)?.average ?? 0);
+  if (count === 0) return null;
+  return <span className="text-sm tabular-nums text-ink-secondary">{t`About ${count} a day`}</span>;
 }
 
 function hasReviews(forecast: ReviewForecastOut): boolean {

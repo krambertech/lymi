@@ -1,6 +1,6 @@
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, expect, test, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
@@ -53,7 +53,14 @@ vi.mock("../lib/api", async (original) => ({
   },
 }));
 
-afterEach(() => vi.clearAllMocks());
+const levels = structuredClone(server.forecast.levels);
+
+afterEach(() => {
+  vi.clearAllMocks();
+  server.forecastFails = false;
+  server.forecast.levels = structuredClone(levels);
+  onlineManager.setOnline(true);
+});
 
 async function renderSection() {
   const { ReviewAmountSection } = await import("./review-amount-section");
@@ -94,12 +101,10 @@ test("choosing Remember more saves 0.95 and its outlook follows", async () => {
 });
 
 test("a learner with nothing to review sees the levels without numbers", async () => {
-  const before = server.forecast.levels;
-  server.forecast.levels = before.map((l) => ({ ...l, reviews: [0, 0, 0, 0], average: 0 }));
+  server.forecast.levels = levels.map((l) => ({ ...l, reviews: [0, 0, 0, 0], average: 0 }));
   await renderSection();
   await expect.element(page.getByText("You’ll remember about 90% of cards.")).toBeVisible();
   await expect.element(page.getByText(/a day$/)).not.toBeInTheDocument();
-  server.forecast.levels = before;
 });
 
 test("a forecast that can't load says so rather than looking like nothing to review", async () => {
@@ -111,5 +116,14 @@ test("a forecast that can't load says so rather than looking like nothing to rev
     )
     .toBeVisible();
   await expect.element(page.getByRole("radio", { name: /Balanced/ })).toBeChecked();
-  server.forecastFails = false;
+});
+
+test("opened offline with no kept copy, the forecast says so instead of loading forever", async () => {
+  onlineManager.setOnline(false);
+  await renderSection();
+  await expect
+    .element(
+      page.getByText("Couldn’t work out reviews a day. Check your connection and try again."),
+    )
+    .toBeVisible();
 });

@@ -1029,9 +1029,8 @@ msgstr "Текстовий файл твоїх карток із Pleco"
 msgid "A–Z"
 msgstr "А–Я"
 
-#. placeholder {0}: perDay(ahead, value)
-msgid "About {0} a day"
-msgstr "Близько {0} на день"
+msgid "About {count} a day"
+msgstr "Близько {count} на день"
 
 msgid "About the daily limit"
 msgstr "Про денний ліміт"

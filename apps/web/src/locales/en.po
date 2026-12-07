@@ -1029,9 +1029,8 @@ msgstr "A text file of your Pleco cards"
 msgid "A–Z"
 msgstr "A–Z"
 
-#. placeholder {0}: perDay(ahead, value)
-msgid "About {0} a day"
-msgstr "About {0} a day"
+msgid "About {count} a day"
+msgstr "About {count} a day"
 
 msgid "About the daily limit"
 msgstr "About the daily limit"

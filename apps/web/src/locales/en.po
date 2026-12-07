@@ -1029,6 +1029,10 @@ msgstr "A text file of your Pleco cards"
 msgid "A–Z"
 msgstr "A–Z"
 
+#. placeholder {0}: perDay(ahead, value)
+msgid "About {0} a day"
+msgstr "About {0} a day"
+
 msgid "About the daily limit"
 msgstr "About the daily limit"
 
@@ -1399,6 +1403,9 @@ msgstr "API key for Yomitan"
 msgid "API keys"
 msgstr "API keys"
 
+msgid "Applies to each card at its next review."
+msgstr "Applies to each card at its next review."
+
 msgid "Apps"
 msgstr "Apps"
 
@@ -1559,6 +1566,10 @@ msgstr "Back to streak"
 
 msgid "Backup script on the laptop"
 msgstr "Backup script on the laptop"
+
+msgctxt "recall level"
+msgid "Balanced"
+msgstr "Balanced"
 
 msgid "Beta"
 msgstr "Beta"
@@ -2740,6 +2751,10 @@ msgstr "Fair"
 msgid "Feedback sent"
 msgstr "Feedback sent"
 
+msgctxt "recall level"
+msgid "Fewer reviews"
+msgstr "Fewer reviews"
+
 msgid "Fields AI can fill"
 msgstr "Fields AI can fill"
 
@@ -2984,6 +2999,9 @@ msgstr "How many cards come back this week"
 
 msgid "How much time a day?"
 msgstr "How much time a day?"
+
+msgid "How much to review"
+msgstr "How much to review"
 
 msgid "How often you remember a card when it comes back"
 msgstr "How often you remember a card when it comes back"
@@ -4240,6 +4258,12 @@ msgstr "Other ways to add cards"
 msgid "Other ways to add decks"
 msgstr "Other ways to add decks"
 
+msgid "Over your daily goal of {goal} every day."
+msgstr "Over your daily goal of {goal} every day."
+
+msgid "Over your daily goal of {goal} on {busy} of the next {total} days."
+msgstr "Over your daily goal of {goal} on {busy} of the next {total} days."
+
 msgid "Owner"
 msgstr "Owner"
 
@@ -4580,6 +4604,10 @@ msgstr "Recognition card for {front}"
 
 msgid "Recording added"
 msgstr "Recording added"
+
+msgctxt "recall level"
+msgid "Remember more"
+msgstr "Remember more"
 
 msgid "Remind me at {time}"
 msgstr "Remind me at {time}"
@@ -6106,6 +6134,9 @@ msgstr "Which decks do you want in Lymi?"
 msgid "Who can join this deck"
 msgstr "Who can join this deck"
 
+msgid "Within your daily goal of {goal}."
+msgstr "Within your daily goal of {goal}."
+
 msgid "Words and phrases in a language you’re learning."
 msgstr "Words and phrases in a language you’re learning."
 
@@ -6261,6 +6292,9 @@ msgstr "You won’t get any more emails from Lymi."
 
 msgid "You wrote this"
 msgstr "You wrote this"
+
+msgid "You’ll remember about {percent}% of cards."
+msgstr "You’ll remember about {percent}% of cards."
 
 msgid "You’ll sign in with this from now on."
 msgstr "You’ll sign in with this from now on."

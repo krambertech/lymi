@@ -1029,6 +1029,10 @@ msgstr "Текстовый файл твоих карточек из Pleco"
 msgid "A–Z"
 msgstr "А–Я"
 
+#. placeholder {0}: perDay(ahead, value)
+msgid "About {0} a day"
+msgstr "Около {0} в день"
+
 msgid "About the daily limit"
 msgstr "О дневном лимите"
 
@@ -1399,6 +1403,9 @@ msgstr "Ключ API для Yomitan"
 msgid "API keys"
 msgstr "Ключи API"
 
+msgid "Applies to each card at its next review."
+msgstr "Действует для каждой карточки с её следующего повторения."
+
 msgid "Apps"
 msgstr "Приложения"
 
@@ -1559,6 +1566,10 @@ msgstr "Назад к дням подряд"
 
 msgid "Backup script on the laptop"
 msgstr "Скрипт резервной копии на ноутбуке"
+
+msgctxt "recall level"
+msgid "Balanced"
+msgstr "Сбалансированно"
 
 msgid "Beta"
 msgstr "Бета"
@@ -2740,6 +2751,10 @@ msgstr "Неплохо"
 msgid "Feedback sent"
 msgstr "Обратная связь отправлена"
 
+msgctxt "recall level"
+msgid "Fewer reviews"
+msgstr "Меньше повторений"
+
 msgid "Fields AI can fill"
 msgstr "Что может заполнить AI"
 
@@ -2984,6 +2999,9 @@ msgstr "Сколько карточек вернётся на этой неде�
 
 msgid "How much time a day?"
 msgstr "Сколько времени в день?"
+
+msgid "How much to review"
+msgstr "Сколько повторять"
 
 msgid "How often you remember a card when it comes back"
 msgstr "Как часто ты вспоминаешь карточку, когда она возвращается"
@@ -4240,6 +4258,12 @@ msgstr "Другие способы добавить карточки"
 msgid "Other ways to add decks"
 msgstr "Другие способы добавить колоды"
 
+msgid "Over your daily goal of {goal} every day."
+msgstr "Каждый день больше твоей дневной цели ({goal})."
+
+msgid "Over your daily goal of {goal} on {busy} of the next {total} days."
+msgstr "Больше твоей дневной цели ({goal}) в {busy} из следующих {total} дней."
+
 msgid "Owner"
 msgstr "Владелец"
 
@@ -4580,6 +4604,10 @@ msgstr "Карточка на распознавание для {front}"
 
 msgid "Recording added"
 msgstr "Добавлена запись произношения"
+
+msgctxt "recall level"
+msgid "Remember more"
+msgstr "Помнить больше"
 
 msgid "Remind me at {time}"
 msgstr "Напомнить в {time}"
@@ -6106,6 +6134,9 @@ msgstr "Какие колоды перенести в Lymi?"
 msgid "Who can join this deck"
 msgstr "Кто может присоединиться к этой колоде"
 
+msgid "Within your daily goal of {goal}."
+msgstr "В пределах твоей дневной цели ({goal})."
+
 msgid "Words and phrases in a language you’re learning."
 msgstr "Слова и фразы языка, который учишь."
 
@@ -6261,6 +6292,9 @@ msgstr "Больше писем от Lymi не будет."
 
 msgid "You wrote this"
 msgstr "Это написано тобой"
+
+msgid "You’ll remember about {percent}% of cards."
+msgstr "Ты будешь помнить около {percent}% карточек."
 
 msgid "You’ll sign in with this from now on."
 msgstr "Теперь ты будешь входить с ним."

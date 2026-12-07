@@ -1,7 +1,7 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { LessonAccessOut } from "@lymi/core";
-import { AI_CONSENT_REQUIRED, isolate } from "@lymi/core";
+import { AI_CONSENT_REQUIRED, isolate, sourceAt } from "@lymi/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import {
@@ -13,6 +13,7 @@ import {
   Images,
   Link2,
   Newspaper,
+  SquarePlay,
   Type,
   X,
 } from "lucide-react";
@@ -139,6 +140,7 @@ function SmartAdd({
   const [pages, setPages] = useState<Page[]>([]);
   const [text, setText] = useState("");
   const [link, setLink] = useState("");
+  const [video, setVideo] = useState("");
   const [source, setSource] = useState<{ title: string; url: string } | null>(null);
   const [refusal, setRefusal] = useState<LinkReadRefusal | null>(null);
   const longRead = refusal?.kind === "long_read" ? refusal : null;
@@ -208,6 +210,10 @@ function SmartAdd({
       return;
     }
     const article = link.trim();
+    if (video && !text.trim()) {
+      setError(t`Paste the video’s transcript.`);
+      return;
+    }
     if (!text.trim() && pages.length === 0 && !article) {
       setError(t`Add a photo or PDF of the lesson, paste its text or a link.`);
       return;
@@ -228,12 +234,15 @@ function SmartAdd({
     stop.current = controller;
     const form = new FormData();
     if (article) form.set("link", article);
-    else if (text.trim()) form.set("text", text.trim());
+    else if (video) {
+      form.set("link", video);
+      form.set("text", text.trim());
+    } else if (text.trim()) form.set("text", text.trim());
     if (reads) form.set("reads", String(reads));
     if (fixedDeck) form.set("deckId", fixedDeck);
     const hint = lastDeck(decks);
     if (hint) form.set("hint", hint);
-    if (!article)
+    if (!article && !video)
       for (const page of pages)
         form.append("file", page.kind === "photo" ? await shrink(page.file) : page.file);
     let asked: LessonQuestion[] = [];
@@ -321,7 +330,11 @@ function SmartAdd({
             ? { pronunciation: term.pronunciation, pronunciationSource: "lesson" as const }
             : {}),
           ...(term.example ? { example: term.example, exampleSource: "lesson" as const } : {}),
-          ...(source ? { source: source.url } : term.heading ? { source: term.heading } : {}),
+          ...(source
+            ? { source: sourceAt(source.url, term.at) }
+            : term.heading
+              ? { source: term.heading }
+              : {}),
         })),
       },
       "lesson",
@@ -378,8 +391,14 @@ function SmartAdd({
                 setError(undefined);
                 setRefusal(null);
               }}
+              video={video}
+              onVideoRemove={() => {
+                setVideo("");
+                setError(undefined);
+              }}
               offerTranscript={offerTranscript}
               onPasteTranscript={() => {
+                setVideo(link);
                 setLink("");
                 setError(undefined);
                 setRefusal(null);
@@ -433,7 +452,7 @@ function SmartAdd({
               onDeckChange={setDeckId}
               terms={terms}
               dropped={dropped}
-              article={!!source}
+              material={source ? (video ? "video" : "article") : null}
               onBack={() => dispatch({ type: "back" })}
               onAdd={add}
             />
@@ -504,6 +523,8 @@ function InputStep(props: {
   onTextChange: (text: string) => void;
   link: string;
   onLinkChange: (link: string) => void;
+  video: string;
+  onVideoRemove: () => void;
   offerTranscript: boolean;
   onPasteTranscript: () => void;
   longRead: LongRead | null;
@@ -512,7 +533,7 @@ function InputStep(props: {
   /** Today's reads, or null for an account without a limit. */
   daily: Daily | null;
 }) {
-  const { pages, onPagesChange, text, link, longRead, daily } = props;
+  const { pages, onPagesChange, text, link, video, longRead, daily } = props;
   const atLimit = daily !== null && daily.used >= daily.limit;
   const tooFewReads = longRead !== null && longRead.left !== null && longRead.left < longRead.reads;
   const { t } = useLingui();
@@ -531,10 +552,10 @@ function InputStep(props: {
   const room = MAX_FILES - pages.length;
   const take = useRef<(files: FileList | null) => void>(() => {});
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
-  const empty = pages.length === 0 && words === 0 && !link;
+  const empty = pages.length === 0 && words === 0 && !link && !video;
 
   take.current = (files) => {
-    if (!files?.length || atLimit || link) return;
+    if (!files?.length || atLimit || link || video) return;
     const usable = [...files].filter(
       (f) => f.type.startsWith("image/") || f.type === "application/pdf",
     );
@@ -711,15 +732,28 @@ function InputStep(props: {
         <DialogBody className="grid content-start gap-5">
           <Field className="flex min-h-0 flex-1 flex-col">
             <FieldLabel>
-              <Trans>Lesson text</Trans>
+              {video ? <Trans>Video transcript</Trans> : <Trans>Lesson text</Trans>}
             </FieldLabel>
             <Textarea
               ref={textRef}
               value={text}
               onChange={(e) => props.onTextChange(e.target.value)}
-              placeholder={t`Paste a transcript, your notes or the lesson’s text`}
+              placeholder={
+                video
+                  ? t`Paste the transcript with its times`
+                  : t`Paste a transcript, your notes or the lesson’s text`
+              }
               className="min-h-48 flex-1 resize-none [field-sizing:fixed]"
             />
+            {video && (
+              <p className="text-sm text-pretty text-ink-muted">
+                <Trans>
+                  On YouTube, open the video’s description and choose Show transcript. Select the
+                  whole transcript with its times and copy it. Each card then links to the moment
+                  its sentence is said.
+                </Trans>
+              </p>
+            )}
           </Field>
         </DialogBody>
         <ActionBar
@@ -807,6 +841,22 @@ function InputStep(props: {
                 </IconButton>
               </li>
             )}
+            {video && (
+              <li className="flex items-center gap-3 px-3 py-2.5">
+                <IconTile icon={SquarePlay} />
+                <span className="grid min-w-0 flex-1">
+                  <span className="truncate text-base text-ink" dir="ltr">
+                    {shownLink(video)}
+                  </span>
+                  <span className="text-sm text-ink-muted">
+                    <Trans>Video</Trans>
+                  </span>
+                </span>
+                <IconButton label={t`Remove the video`} size="sm" onClick={props.onVideoRemove}>
+                  <X />
+                </IconButton>
+              </li>
+            )}
             {textItem && (
               <li className="flex items-center gap-3 px-3 py-2.5">
                 <IconTile icon={Type} />
@@ -817,7 +867,9 @@ function InputStep(props: {
                 >
                   <span className="truncate text-base text-ink">{textItem.preview}</span>
                   <span className="text-sm text-ink-muted">
-                    {t`Text · ${plural(textItem.words, { one: "# word", other: "# words" })}`}
+                    {video
+                      ? t`Transcript · ${plural(textItem.words, { one: "# word", other: "# words" })}`
+                      : t`Text · ${plural(textItem.words, { one: "# word", other: "# words" })}`}
                   </span>
                 </button>
                 <IconButton
@@ -834,7 +886,11 @@ function InputStep(props: {
         {longRead && (
           <Notice
             icon={Newspaper}
-            title={t`${plural(longRead.reads, { one: "This article counts as # lesson", other: "This article counts as # lessons" })}`}
+            title={
+              link
+                ? t`${plural(longRead.reads, { one: "This article counts as # lesson", other: "This article counts as # lessons" })}`
+                : t`${plural(longRead.reads, { one: "This transcript counts as # lesson", other: "This transcript counts as # lessons" })}`
+            }
           >
             {t`${plural(longRead.words, { one: "It’s about # word long, and one lesson covers up to 15,000.", other: "It’s about # words long, and one lesson covers up to 15,000." })}`}{" "}
             {longRead.left !== null &&
@@ -856,7 +912,7 @@ function InputStep(props: {
           </Button>
         )}
 
-        <div className={cn("grid gap-2", link && "hidden")}>
+        <div className={cn("grid gap-2", (link || video) && "hidden")}>
           {!empty && (
             <h3 className="text-sm font-medium text-ink-muted">
               <Trans>Add more</Trans>
@@ -1155,7 +1211,7 @@ function ListStep({
   onDeckChange,
   terms,
   dropped,
-  article,
+  material,
   onBack,
   onAdd,
 }: {
@@ -1164,7 +1220,7 @@ function ListStep({
   onDeckChange: (deckId: string) => void;
   terms: LessonTerm[];
   dropped: Set<string>;
-  article: boolean;
+  material: "article" | "video" | null;
   onBack: () => void;
   onAdd: (terms: LessonTerm[]) => Promise<void>;
 }) {
@@ -1190,7 +1246,9 @@ function ListStep({
             <p className="text-base text-ink-secondary">
               {existing.length > 0 ? (
                 <Trans>The terms Lymi found are already in your decks. Try another lesson.</Trans>
-              ) : article ? (
+              ) : material === "video" ? (
+                <Trans>Try another video, or paste the part of its transcript you want.</Trans>
+              ) : material === "article" ? (
                 <Trans>Try another article, or paste the part you want to learn from.</Trans>
               ) : (
                 <Trans>Try a clearer photo or paste the lesson text.</Trans>
@@ -1270,6 +1328,17 @@ function ListStep({
                     <span className="text-sm text-ink-secondary">{term.gloss}</span>
                     {term.example && (
                       <span className="line-clamp-2 text-sm text-ink-muted [overflow-wrap:anywhere]">
+                        {term.at !== null && (
+                          <>
+                            <time
+                              dateTime={`PT${Math.floor(term.at)}S`}
+                              dir="ltr"
+                              className="text-ink-secondary tabular-nums"
+                            >
+                              {moment(term.at)}
+                            </time>{" "}
+                          </>
+                        )}
                         <bdi>{term.example}</bdi>
                       </span>
                     )}
@@ -1284,10 +1353,21 @@ function ListStep({
         {existing.length > 0 && <ExistingList terms={existing} />}
 
         <p className="text-sm text-ink-muted">
-          {article ? (
+          {material === "video" && fresh.some((term) => term.at !== null) ? (
+            <Trans>
+              Each card keeps its sentence and a link to the moment in the video. Lymi writes the
+              rest.
+            </Trans>
+          ) : material === "video" ? (
+            <Trans>
+              Each card keeps its sentence and a link to the video. Lymi writes the rest.
+            </Trans>
+          ) : material === "article" ? (
             <Trans>
               Each card keeps its sentence and a link to the article. Lymi writes the rest.
             </Trans>
+          ) : fresh.some((term) => term.example) ? (
+            <Trans>Each card keeps its sentence. Lymi writes the rest.</Trans>
           ) : (
             <Trans>After you add them, Lymi writes each card’s example and pronunciation.</Trans>
           )}
@@ -1371,4 +1451,12 @@ function ExistingList({ terms }: { terms: LessonTerm[] }) {
       </ul>
     </section>
   );
+}
+
+function moment(at: number): string {
+  const whole = Math.max(0, Math.floor(at));
+  const h = Math.floor(whole / 3600);
+  const m = Math.floor(whole / 60) % 60;
+  const sec = String(whole % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
 }

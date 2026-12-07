@@ -17,6 +17,18 @@ export function fitSource(source: string): string | undefined {
   return site.length <= CARD_LIMITS.source ? site : undefined;
 }
 
+export function sourceAt(url: string, at: number | null): string {
+  if (at === null) return url;
+  let link: URL;
+  try {
+    link = new URL(url);
+  } catch {
+    return url;
+  }
+  link.searchParams.set("t", String(Math.max(0, Math.floor(at))));
+  return fitSource(link.href) ?? url;
+}
+
 export function sourceLink(
   source: string | null | undefined,
 ): { href: string; site: string } | null {

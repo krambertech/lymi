@@ -8,11 +8,11 @@ A learner turns lesson photos, PDFs, text or an article's link into cards. Lymi 
 
 ## Drive
 
-[`smart-add.mjs`](smart-add.mjs), as `learner`, with the read, the access check and the answer check stubbed in the browser so no AI call runs: press **Find terms** with nothing added, read a pasted lesson, fail the answer check on the question step, retry it, add the chosen card. Then paste a YouTube link and take **Paste the transcript**, read a long article after agreeing to its count of lessons, add its card and open the card page. Last, reopen at the daily limit.
+[`smart-add.mjs`](smart-add.mjs), as `learner`, with the read, the access check and the answer check stubbed in the browser so no AI call runs: press **Find terms** with nothing added, read a pasted lesson, fail the answer check on the question step, retry it, add the chosen card. Then paste a YouTube link, take **Paste the transcript**, paste a timed transcript and add its card, read a long article after agreeing to its count of lessons, add its card and open the card page. Last, reopen at the daily limit.
 
 ## End state
 
-The empty press shows **Add a photo or PDF of the lesson, paste its text or a link.** A failed answer check shows an error beside **Show terms** and a retry reaches the list. The added card is in the deck's cards. The YouTube refusal names the video and the transcript button opens **Lesson text**. The long article's second request carries `reads` and no text. The article's card stores the sentence with field source `lesson` and the article's URL as its source, and the card page links to it by its site. At the limit **Find terms** is `aria-disabled`, keeps focus and is described by the notice.
+The empty press shows **Add a photo or PDF of the lesson, paste its text or a link.** A failed answer check shows an error beside **Show terms** and a retry reaches the list. The added card is in the deck's cards. The YouTube refusal names the video and the transcript button opens **Video transcript** with the video kept beside it. The transcript's read sends the link and the text, its term shows **1:09**, and its card stores the sentence with field source `lesson` and `https://youtu.be/<id>?t=69` as its source. The long article's second request carries `reads` and no text. The article's card stores the sentence with field source `lesson` and the article's URL as its source, and the card page links to it by its site. At the limit **Find terms** is `aria-disabled`, keeps focus and is described by the notice.
 
 ## Gotchas
 

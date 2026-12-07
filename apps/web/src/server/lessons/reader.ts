@@ -18,15 +18,21 @@ export type LessonMaterial = {
   transcript?: Transcript | undefined;
 };
 
-export type Transcript = {
-  title: string;
-  url: string;
-  sentences: { text: string; at: number | null }[];
-};
+export type Transcript =
+  | { kind: "article"; title: string; url: string; sentences: { text: string; at: null }[] }
+  | {
+      kind: "video";
+      title: string | null;
+      url: string | null;
+      sentences: { text: string; at: number | null }[];
+    };
 
 export function transcriptText(transcript: Transcript): string {
-  const lines = transcript.sentences.map((s, i) => `[${i + 1}] ${s.text}`);
-  return `Article “${transcript.title}” from ${transcript.url}, one numbered sentence per line:\n${lines.join("\n")}`;
+  const lines = transcript.sentences.map((s, i) => `[${i + 1}] ${s.text}`).join("\n");
+  if (transcript.kind === "article")
+    return `Article “${transcript.title}” from ${transcript.url}, one numbered sentence per line:\n${lines}`;
+  const video = transcript.title ? `video “${transcript.title}”` : "a video";
+  return `Transcript of ${video} pasted by the learner, one numbered sentence per line:\n${lines}`;
 }
 
 export type LessonUsage = {

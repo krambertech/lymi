@@ -183,3 +183,67 @@ test("Enter adds the link, but not while an input method is confirming a word", 
   await expect.element(page.getByText("news.example.org/a")).toBeVisible();
   expect(field.query()).toBeNull();
 });
+
+test("a declined YouTube link keeps the video for its pasted transcript, and each card opens at its moment", async () => {
+  const video = "https://www.youtube.com/watch?v=4dCSAMpbsbU";
+  const sent: FormData[] = [];
+  vi.spyOn(api, "readLesson")
+    .mockImplementationOnce(async () => {
+      throw new ApiError(
+        400,
+        "YouTube doesn't let apps read its captions.",
+        { refused: "youtube", title: "Laensõnad" },
+        "link_refused",
+      );
+    })
+    .mockImplementationOnce(async (form, onEvent) => {
+      sent.push(form);
+      onEvent({ type: "deck", deckId: deck.id, deckName: deck.name, guessed: false });
+      onEvent({ type: "source", title: "Laensõnad", url: "https://youtu.be/4dCSAMpbsbU" });
+      onEvent({
+        type: "term",
+        term: {
+          id: "t1",
+          term: "garaaž",
+          kind: "word",
+          gloss: "garage",
+          meaning: null,
+          pronunciation: null,
+          handwritten: false,
+          heading: null,
+          seen: "Näiteks garaaž.",
+          example: "Näiteks garaaž.",
+          at: 69,
+          keep: null,
+          ticked: true,
+          existing: null,
+          formOf: null,
+        },
+      });
+      onEvent({ type: "questions", questions: [] });
+    });
+  const add = vi.spyOn(api, "addCards").mockResolvedValue({ results: [] } as never);
+  await open();
+  await userEvent.click(page.getByRole("button", { name: /^Link/ }));
+  await userEvent.fill(page.getByRole("textbox", { name: "Article link" }), video);
+  await userEvent.click(page.getByRole("button", { name: "Add link" }));
+  await userEvent.click(findTerms());
+  await userEvent.click(page.getByRole("button", { name: "Paste the transcript" }));
+  await userEvent.fill(
+    page.getByLabelText("Video transcript"),
+    "1:091 minute, 9 secondsNäiteks garaaž.",
+  );
+  await userEvent.click(page.getByRole("button", { name: "Add text" }));
+  await expect.element(page.getByText("youtube.com/watch?v=4dCSAMpbsbU")).toBeVisible();
+  await userEvent.click(findTerms());
+
+  await expect.element(page.getByText("1:09", { exact: true })).toBeVisible();
+  expect(sent[0]?.get("link")).toBe(video);
+  expect(sent[0]?.get("text")).toBe("1:091 minute, 9 secondsNäiteks garaaž.");
+  await userEvent.click(page.getByRole("button", { name: "Add 1 card" }));
+  expect(add.mock.calls[0]?.[0].cards[0]).toMatchObject({
+    term: "garaaž",
+    example: "Näiteks garaaž.",
+    source: "https://youtu.be/4dCSAMpbsbU?t=69",
+  });
+});

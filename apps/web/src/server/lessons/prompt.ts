@@ -37,6 +37,11 @@ export const ARTICLE_RULES = `The material is an article, one numbered sentence 
 - "heading" is the section heading the sentence sits under, or "" when the article has none.
 - "meaningFromLesson" is false and "pronunciation" is "": an article prints neither.`;
 
+export const VIDEO_RULES = `The material is a video's transcript, one numbered sentence per line. Its captions are speech: often unpunctuated, with fillers, and a word is sometimes cut across two lines. A transcript marks and glosses nothing, so choose by what a learner of its language would meet as new: the words and fixed phrases worth a card, at the level of the deck's own cards. Never list names of people, places or brands, numbers, fillers, or words the deck's cards already show. List at most ${ARTICLE_TERMS} terms, in the order the video says them.
+- "sentence" is the number of the sentence you read the term from, and "seen" is that sentence.
+- "heading" is "".
+- "meaningFromLesson" is false and "pronunciation" is "": a transcript prints neither.`;
+
 /** No question for a page's worth of material, one for a few pages, two for a long upload. */
 export function questionLimit(pages: number, words: number): number {
   const size = pages + Math.ceil(words / 1500);

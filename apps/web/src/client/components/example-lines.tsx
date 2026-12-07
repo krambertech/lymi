@@ -45,7 +45,7 @@ export function ExampleLines({
   const { i18n } = useLingui();
   const look = useContext(ExampleLookContext);
   const lang = language ?? undefined;
-  if (look && look !== "today" && !language) {
+  if (look && look !== "today" && !language && !speaker) {
     return (
       <PlainExample look={look} example={example} translation={translation} labelled={labelled} />
     );

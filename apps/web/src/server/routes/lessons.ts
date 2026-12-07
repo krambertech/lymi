@@ -23,6 +23,7 @@ import {
   assertCanReadLessons,
   type LessonEvent,
   lessonAccess,
+  pastedTranscript,
   prepareLesson,
   readLink,
   ServiceError,
@@ -80,7 +81,7 @@ lessonReads.post(
     learnerOnly: true,
     summary: "Read a lesson or an article's link into a pick list",
     description:
-      "Newline-delimited JSON: a term event per term as the model writes it, then questions, then done. A `link` field reads an https article on its own; a link the site or service refuses is a 400 with code `link_refused`, and an article over 15,000 words is a 409 with code `long_read` until `reads` repeats the count it gives.",
+      "Newline-delimited JSON: a term event per term as the model writes it, then questions, then done. A `link` field reads an https article on its own, or a YouTube video's transcript pasted in `text` beside it; a `text` that is a transcript copied with its times reads as one, each term with the time of its sentence in `at`. A link the site or service refuses is a 400 with code `link_refused`, and an article over 15,000 words is a 409 with code `long_read` until `reads` repeats the count it gives.",
     ok: { schema: LessonEventOut, description: "One line of the stream" },
     errors: [400, 404, 409, 503],
   }),
@@ -117,14 +118,19 @@ lessonReads.post(
     // Refusals happen here, before the stream opens, so they arrive as ordinary errors.
     const client = c.get("phone") ? "phone" : "web";
     if (link.trim()) {
-      if (material.text.trim() || material.images.length > 0 || material.pdfs.length > 0)
+      if (material.images.length > 0 || material.pdfs.length > 0)
         throw new ServiceError("invalid", "Smart add reads a link on its own.");
       material.transcript = await readLink(
         ctxOf(c),
         link,
         { request: fetch, toMarkdown: (page, consent) => pageMarkdown(c.env, page, consent) },
         { client, deck: deckId ? "fixed" : "guessed" },
+        material.text,
       );
+      material.text = "";
+    } else if (material.images.length === 0 && material.pdfs.length === 0) {
+      material.transcript = pastedTranscript(material.text);
+      if (material.transcript) material.text = "";
     }
     if (
       !material.text.trim() &&

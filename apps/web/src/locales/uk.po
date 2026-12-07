@@ -381,6 +381,10 @@ msgstr "{0, plural, one {Наступний розділ відкриється,
 msgid "{0, plural, one {This article counts as # lesson} other {This article counts as # lessons}}"
 msgstr "{0, plural, one {Ця стаття рахується як # урок} few {Ця стаття рахується як # уроки} many {Ця стаття рахується як # уроків} other {Ця стаття рахується як # уроку}}"
 
+#. placeholder {0}: longRead.reads
+msgid "{0, plural, one {This transcript counts as # lesson} other {This transcript counts as # lessons}}"
+msgstr "{0, plural, one {Цей транскрипт рахується як # урок} few {Цей транскрипт рахується як # уроки} many {Цей транскрипт рахується як # уроків} other {Цей транскрипт рахується як # уроку}}"
+
 #. placeholder {0}: busiest.count
 msgid "{0, plural, one {Today is the busiest day, with # card.} other {Today is the busiest day, with # cards.}}"
 msgstr "{0, plural, one {Сьогодні найзавантаженіший день: # картка.} few {Сьогодні найзавантаженіший день: # картки.} many {Сьогодні найзавантаженіший день: # карток.} other {Сьогодні найзавантаженіший день: # картки.}}"
@@ -2503,6 +2507,15 @@ msgstr "Кожну картку питають в обидва боки, кож�
 msgid "Each card keeps its sentence and a link to the article. Lymi writes the rest."
 msgstr "Кожна картка зберігає своє речення й посилання на статтю. Решту допише Lymi."
 
+msgid "Each card keeps its sentence and a link to the moment in the video. Lymi writes the rest."
+msgstr "Кожна картка зберігає своє речення й посилання на цю мить у відео. Решту допише Lymi."
+
+msgid "Each card keeps its sentence and a link to the video. Lymi writes the rest."
+msgstr "Кожна картка зберігає своє речення й посилання на відео. Решту допише Lymi."
+
+msgid "Each card keeps its sentence. Lymi writes the rest."
+msgstr "Кожна картка зберігає своє речення. Решту допише Lymi."
+
 msgid "Each person who reviews these decks keeps their own copy, with their progress and without your name. To take a deck away from them, archive it first. Archived decks go with your account."
 msgstr "Кожен, хто повторює ці колоди, отримає власну копію зі своїм прогресом, але без твого імені. Щоб забрати колоду в інших, спершу архівуй її. Архівовані колоди видаляться разом з акаунтом."
 
@@ -4045,6 +4058,9 @@ msgstr "Увімкнено в мобільному застосунку й у в
 msgid "On quizlet.com, open your set, open its <0>…</0> menu and choose <1>Export</1>."
 msgstr "На quizlet.com відкрий свій набір, відкрий меню <0>…</0> і вибери <1>Export</1>."
 
+msgid "On YouTube, open the video’s description and choose Show transcript. Select the whole transcript with its times and copy it. Each card then links to the moment its sentence is said."
+msgstr "На YouTube відкрий опис відео і вибери «Показати транскрипцію». Виділи весь транскрипт разом із часом і скопіюй. Тоді кожна картка вестиме до миті, коли звучить її речення."
+
 msgid "One after another, automatically"
 msgstr "По черзі, автоматично"
 
@@ -4257,6 +4273,12 @@ msgstr "Встав client ID, залиш секрет порожнім і виб
 
 msgid "Paste the transcript"
 msgstr "Вставити транскрипт"
+
+msgid "Paste the transcript with its times"
+msgstr "Встав транскрипт разом із часом"
+
+msgid "Paste the video’s transcript."
+msgstr "Встав транскрипт відео."
 
 msgid "Paste your set’s text or choose a .txt file first."
 msgstr "Спершу встав текст набору або вибери файл .txt."
@@ -4593,6 +4615,9 @@ msgstr "Прибрати посилання"
 
 msgid "Remove the text"
 msgstr "Прибрати текст"
+
+msgid "Remove the video"
+msgstr "Прибрати відео"
 
 msgid "Removed {name} from {deck}"
 msgstr "{name} вилучено з колоди «{deck}»"
@@ -5723,6 +5748,10 @@ msgctxt "cards in this deck"
 msgid "Total"
 msgstr "Усього"
 
+#. placeholder {0}: textItem.words
+msgid "Transcript · {0, plural, one {# word} other {# words}}"
+msgstr "Транскрипт · {0, plural, one {# слово} few {# слова} many {# слів} other {# слова}}"
+
 msgid "Translated from an earlier example."
 msgstr "Перекладено з попередньої версії прикладу."
 
@@ -5768,6 +5797,9 @@ msgstr "Спробуй ще раз або напиши на <0>hello@lymi.app</0
 
 msgid "Try another article, or paste the part you want to learn from."
 msgstr "Спробуй іншу статтю або встав частину, з якої хочеш учитися."
+
+msgid "Try another video, or paste the part of its transcript you want."
+msgstr "Спробуй інше відео або встав потрібну частину транскрипту."
 
 msgid "Try to remember the word for this."
 msgstr "Спробуй згадати слово."
@@ -5930,6 +5962,12 @@ msgstr "Версія {version}. Завантажуємо оновлення…"
 
 msgid "Version {version}. Up to date."
 msgstr "Версія {version}. Оновлень немає."
+
+msgid "Video"
+msgstr "Відео"
+
+msgid "Video transcript"
+msgstr "Транскрипт відео"
 
 msgid "View card"
 msgstr "Переглянути картку"

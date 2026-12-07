@@ -140,12 +140,25 @@ export function SmartAdd() {
           <code>tdm-reservation</code> header. Lymi says so; copy the text and paste it instead.
         </li>
         <li>
-          YouTube, which doesn’t let apps read a video’s captions. Lymi shows the video’s title.
-          Open the video’s transcript on a computer, copy it and paste it as text.
+          YouTube, which doesn’t let apps read a video’s captions. Lymi shows the video’s title and
+          offers to take the transcript instead, as below.
         </li>
         <li>Netflix, Disney+ and Spotify, which don’t let apps read what they play.</li>
         <li>Anything that isn’t a public web page, such as a link to your own network.</li>
       </ul>
+
+      <H2 id="video">Reading a video’s transcript</H2>
+      <p>
+        On a computer, add the YouTube link, press <strong>Find terms</strong>, then{" "}
+        <strong>Paste the transcript</strong>. On YouTube, open the video’s description, choose{" "}
+        <strong>Show transcript</strong>, select the whole transcript with its times, copy it and
+        paste it into Smart add. Each term on the list shows when it is said, and each card you add
+        keeps its sentence as the example and a link that opens the video at that moment.
+      </p>
+      <p>
+        A transcript pasted as text with its times, without the link, reads the same way, without
+        the link on the cards. Lymi reads nothing from YouTube except the video’s title.
+      </p>
 
       <H2 id="lymibot">LymiBot</H2>
       <p>
@@ -183,7 +196,7 @@ export function SmartAdd() {
           It doesn’t connect to italki, Preply or any other site. Copy the lesson chat or notes, or
           take a photo.
         </li>
-        <li>It doesn’t read audio or video. Paste a transcript instead.</li>
+        <li>It doesn’t listen to audio or video. Paste a transcript instead.</li>
         <li>It doesn’t follow the links in an article, only the page you paste.</li>
       </ul>
 

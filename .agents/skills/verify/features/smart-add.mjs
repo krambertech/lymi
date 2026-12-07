@@ -28,6 +28,10 @@ const articleTerm = {
   example: "Il cane abbaia ogni mattina.",
   at: null,
 };
+const VIDEO = "https://youtu.be/dQw4w9WgXcQ";
+const TRANSCRIPT =
+  "0:000 secondsCiao a tutti.\n1:091 minute, 9 secondsIl cane abbaia ogni mattina.\n1:151 minute, 15 secondsPoi dorme.";
+const videoTerm = { ...articleTerm, id: "v1", term: "la mattina", gloss: "the morning", at: 69 };
 const question = {
   id: "q1",
   question: "Which words should become cards?",
@@ -48,6 +52,15 @@ export default async function drive({ page, step, api, expect }) {
   await page.route("**/api/lesson-reads", (route) => {
     const form = route.request().postData() ?? "";
     sent.push(form);
+    if (form.includes("youtu.be") && form.includes('name="text"')) {
+      return route.fulfill({
+        contentType: "application/x-ndjson",
+        body:
+          line({ type: "source", title: "Italiano per principianti", url: VIDEO }) +
+          line({ type: "term", term: videoTerm }) +
+          line({ type: "questions", questions: [] }),
+      });
+    }
     if (form.includes("youtu.be")) {
       return route.fulfill({
         status: 400,
@@ -141,10 +154,10 @@ export default async function drive({ page, step, api, expect }) {
 
   await step("A pasted link waits in the lesson on its own", async () => {
     await open();
-    await addLink("https://youtu.be/abc123");
-    await expect(dialog.getByText("youtu.be/abc123")).toBeVisible();
+    await addLink(VIDEO);
+    await expect(dialog.getByText("youtu.be/dQw4w9WgXcQ")).toBeVisible();
     await expect(dialog.getByRole("button", { name: /^Photos/ })).toBeHidden();
-    return { link: "https://youtu.be/abc123" };
+    return { link: VIDEO };
   });
 
   await step("A YouTube link names the video and offers to paste its transcript", async () => {
@@ -156,10 +169,40 @@ export default async function drive({ page, step, api, expect }) {
     return { refused: "youtube" };
   });
 
-  await step("Paste the transcript opens the lesson text in place of the link", async () => {
+  await step("Paste the transcript opens the video's transcript, keeping the video", async () => {
     await dialog.getByRole("button", { name: "Paste the transcript" }).click();
-    await expect(dialog.getByRole("textbox", { name: "Lesson text" })).toBeFocused();
+    const field = dialog.getByRole("textbox", { name: "Video transcript" });
+    await expect(field).toBeFocused();
+    await expect(dialog.getByText(/choose Show transcript/)).toBeVisible();
+    await field.fill(TRANSCRIPT);
+    await dialog.getByRole("button", { name: "Add text" }).click();
+    await expect(dialog.getByText("youtu.be/dQw4w9WgXcQ")).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Remove the video" })).toBeVisible();
     return { writing: true };
+  });
+
+  await step("The transcript is read with its video, and each term shows its moment", async () => {
+    await findTerms.click();
+    await expect(dialog.getByText("1:09", { exact: true })).toBeVisible();
+    await expect(dialog.getByText(videoTerm.example)).toBeVisible();
+    await expect(dialog.getByText(/a link to the moment in the video/)).toBeVisible();
+    const form = sent.at(-1) ?? "";
+    expect(form).toContain(VIDEO);
+    expect(form).toContain("Il cane abbaia ogni mattina.");
+    return { at: "1:09" };
+  });
+
+  await step("A card from the transcript opens the video at its sentence", async () => {
+    await dialog.getByRole("button", { name: "Add 1 card" }).click();
+    await expect(page.getByText(/^Added 1 card to Lezione 12/)).toBeVisible();
+    const { cards } = await api(`/api/cards?term=${encodeURIComponent(videoTerm.term)}`);
+    const card = cards.find((c) => c.deckId === deck.id);
+    expect(card).toMatchObject({
+      example: videoTerm.example,
+      exampleSource: "lesson",
+      source: `${VIDEO}?t=69`,
+    });
+    return card;
   });
 
   await step("A long article shows its count of lessons before it is read", async () => {

@@ -381,6 +381,10 @@ msgstr "{0, plural, one {The next section opens when you know {needed} of # card
 msgid "{0, plural, one {This article counts as # lesson} other {This article counts as # lessons}}"
 msgstr "{0, plural, one {This article counts as # lesson} other {This article counts as # lessons}}"
 
+#. placeholder {0}: longRead.reads
+msgid "{0, plural, one {This transcript counts as # lesson} other {This transcript counts as # lessons}}"
+msgstr "{0, plural, one {This transcript counts as # lesson} other {This transcript counts as # lessons}}"
+
 #. placeholder {0}: busiest.count
 msgid "{0, plural, one {Today is the busiest day, with # card.} other {Today is the busiest day, with # cards.}}"
 msgstr "{0, plural, one {Today is the busiest day, with # card.} other {Today is the busiest day, with # cards.}}"
@@ -2503,6 +2507,15 @@ msgstr "Each card is asked both ways, each way on its own schedule."
 msgid "Each card keeps its sentence and a link to the article. Lymi writes the rest."
 msgstr "Each card keeps its sentence and a link to the article. Lymi writes the rest."
 
+msgid "Each card keeps its sentence and a link to the moment in the video. Lymi writes the rest."
+msgstr "Each card keeps its sentence and a link to the moment in the video. Lymi writes the rest."
+
+msgid "Each card keeps its sentence and a link to the video. Lymi writes the rest."
+msgstr "Each card keeps its sentence and a link to the video. Lymi writes the rest."
+
+msgid "Each card keeps its sentence. Lymi writes the rest."
+msgstr "Each card keeps its sentence. Lymi writes the rest."
+
 msgid "Each person who reviews these decks keeps their own copy, with their progress and without your name. To take a deck away from them, archive it first. Archived decks go with your account."
 msgstr "Each person who reviews these decks keeps their own copy, with their progress and without your name. To take a deck away from them, archive it first. Archived decks go with your account."
 
@@ -4045,6 +4058,9 @@ msgstr "On for mobile and web."
 msgid "On quizlet.com, open your set, open its <0>…</0> menu and choose <1>Export</1>."
 msgstr "On quizlet.com, open your set, open its <0>…</0> menu and choose <1>Export</1>."
 
+msgid "On YouTube, open the video’s description and choose Show transcript. Select the whole transcript with its times and copy it. Each card then links to the moment its sentence is said."
+msgstr "On YouTube, open the video’s description and choose Show transcript. Select the whole transcript with its times and copy it. Each card then links to the moment its sentence is said."
+
 msgid "One after another, automatically"
 msgstr "One after another, automatically"
 
@@ -4257,6 +4273,12 @@ msgstr "Paste the client ID, leave the secret empty and choose <0>None / PKCE on
 
 msgid "Paste the transcript"
 msgstr "Paste the transcript"
+
+msgid "Paste the transcript with its times"
+msgstr "Paste the transcript with its times"
+
+msgid "Paste the video’s transcript."
+msgstr "Paste the video’s transcript."
 
 msgid "Paste your set’s text or choose a .txt file first."
 msgstr "Paste your set’s text or choose a .txt file first."
@@ -4593,6 +4615,9 @@ msgstr "Remove the link"
 
 msgid "Remove the text"
 msgstr "Remove the text"
+
+msgid "Remove the video"
+msgstr "Remove the video"
 
 msgid "Removed {name} from {deck}"
 msgstr "Removed {name} from {deck}"
@@ -5723,6 +5748,10 @@ msgctxt "cards in this deck"
 msgid "Total"
 msgstr "Total"
 
+#. placeholder {0}: textItem.words
+msgid "Transcript · {0, plural, one {# word} other {# words}}"
+msgstr "Transcript · {0, plural, one {# word} other {# words}}"
+
 msgid "Translated from an earlier example."
 msgstr "Translated from an earlier example."
 
@@ -5768,6 +5797,9 @@ msgstr "Try again, or write to <0>hello@lymi.app</0>."
 
 msgid "Try another article, or paste the part you want to learn from."
 msgstr "Try another article, or paste the part you want to learn from."
+
+msgid "Try another video, or paste the part of its transcript you want."
+msgstr "Try another video, or paste the part of its transcript you want."
 
 msgid "Try to remember the word for this."
 msgstr "Try to remember the word for this."
@@ -5930,6 +5962,12 @@ msgstr "Version {version}. Downloading an update…"
 
 msgid "Version {version}. Up to date."
 msgstr "Version {version}. Up to date."
+
+msgid "Video"
+msgstr "Video"
+
+msgid "Video transcript"
+msgstr "Video transcript"
 
 msgid "View card"
 msgstr "View card"

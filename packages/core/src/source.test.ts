@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitSource, sourceLink } from "./source";
+import { fitSource, sourceAt, sourceLink } from "./source";
 import { CARD_LIMITS } from "./types";
 
 const long = (n: number) => "a".repeat(n);
@@ -28,6 +28,23 @@ describe("fitSource", () => {
   it("leaves out long text that is not a web address", () => {
     expect(fitSource(long(CARD_LIMITS.source + 1))).toBeUndefined();
     expect(fitSource(`ftp://example.com/${long(220)}`)).toBeUndefined();
+  });
+});
+
+describe("sourceAt", () => {
+  it("opens a video at the sentence's moment", () => {
+    expect(sourceAt("https://youtu.be/4dCSAMpbsbU", 221.6)).toBe(
+      "https://youtu.be/4dCSAMpbsbU?t=221",
+    );
+    expect(sourceAt("https://youtu.be/4dCSAMpbsbU?t=5", 63)).toBe(
+      "https://youtu.be/4dCSAMpbsbU?t=63",
+    );
+  });
+
+  it("leaves a source without a moment as it is", () => {
+    expect(sourceAt("https://www.err.ee/1609999/uudis", null)).toBe(
+      "https://www.err.ee/1609999/uudis",
+    );
   });
 });
 

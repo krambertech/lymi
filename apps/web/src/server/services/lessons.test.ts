@@ -7,7 +7,7 @@ import { updateAiConsent } from "./ai-consent";
 import type { AnalyticsEvent } from "./analytics";
 import { addCards } from "./cards";
 import { createDeck } from "./decks";
-import { lessonAccess, readLesson, readLink, worthAsking } from "./lessons";
+import { lessonAccess, pastedTranscript, readLesson, readLink, worthAsking } from "./lessons";
 import { learner, testDb } from "./test-db";
 
 let db: Db;
@@ -534,6 +534,7 @@ describe("readLink", () => {
       [ARTICLE]: { body: articleHtml(["Kevad on käes. Linnud laulavad!", "Ilm on soe."]) },
     });
     expect(await readLink(ctx, ARTICLE, deps, read)).toEqual({
+      kind: "article",
       title: "Kevad & ilm",
       url: ARTICLE,
       sentences: [
@@ -727,6 +728,85 @@ describe("readLink", () => {
     expect(fetched).toEqual([oembed]);
   });
 
+  it("reads a YouTube transcript pasted beside its link, linking the video by its id", async () => {
+    const ctx = await learner(db, "link-youtube-transcript", "Kateryna");
+    const link = "https://www.youtube.com/watch?v=4dCSAMpbsbU&si=share";
+    const oembed = `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(link)}`;
+    const { deps, fetched } = fakeWeb({
+      [oembed]: {
+        body: JSON.stringify({ title: "Laensõnad" }),
+        headers: { "content-type": "application/json" },
+      },
+    });
+    const pasted =
+      "0:000 secondsLaensõna on laenatud.\n0:088 secondsNäiteks garaaž.\n1:031 minute, 3 secondsVeeb kõlab nagu eesti sõna.";
+    expect(await readLink(ctx, link, deps, read, pasted)).toEqual({
+      kind: "video",
+      title: "Laensõnad",
+      url: "https://youtu.be/4dCSAMpbsbU",
+      sentences: [
+        { text: "Laensõna on laenatud.", at: 0 },
+        { text: "Näiteks garaaž.", at: 8 },
+        { text: "Veeb kõlab nagu eesti sõna.", at: 63 },
+      ],
+    });
+    expect(fetched).toEqual([oembed]);
+  });
+
+  it("reads a transcript pasted without its times beside a YouTube link, with no moments", async () => {
+    const ctx = await learner(db, "link-youtube-plain", "Kateryna");
+    const { deps } = fakeWeb({});
+    const transcript = await readLink(
+      ctx,
+      "https://youtu.be/4dCSAMpbsbU",
+      deps,
+      read,
+      "Laensõna on laenatud. Näiteks garaaž.",
+    );
+    expect(transcript).toMatchObject({
+      kind: "video",
+      title: null,
+      url: "https://youtu.be/4dCSAMpbsbU",
+      sentences: [
+        { text: "Laensõna on laenatud.", at: null },
+        { text: "Näiteks garaaž.", at: null },
+      ],
+    });
+  });
+
+  it("fetches nothing when text comes beside an article's link", async () => {
+    const ctx = await learner(db, "link-article-text", "Kateryna");
+    const { deps, fetched } = fakeWeb({ [ARTICLE]: { body: articleHtml(["Kevad on käes."]) } });
+    expect(await refusal(readLink(ctx, ARTICLE, deps, read, "Tund 6"))).toMatchObject({
+      message: "Smart add reads a link on its own.",
+    });
+    expect(fetched).toEqual([]);
+  });
+
+  it("reads a transcript pasted with its times but no link as a video's, without a source", () => {
+    expect(
+      pastedTranscript("0:000 secondsTere.\n0:055 secondsKuidas läheb?\n0:099 secondsHästi."),
+    ).toEqual({
+      kind: "video",
+      title: null,
+      url: null,
+      sentences: [
+        { text: "Tere.", at: 0 },
+        { text: "Kuidas läheb?", at: 5 },
+        { text: "Hästi.", at: 9 },
+      ],
+    });
+  });
+
+  it("reads a lesson with times in it as a lesson, not a transcript", () => {
+    expect(
+      pastedTranscript(
+        "Sõnavara: ärkama - to wake up, sööma - to eat\nMinu päev:\n7:00 Ma ärkan üles.\n7:30 Ma söön hommikust.\n8:00 Ma lähen tööle.\nHarjutus: kirjuta oma päevast.",
+      ),
+    ).toBeUndefined();
+    expect(pastedTranscript("9:00 урок\n10:30 перерыв\n11:00 обед\n12:00 урок")).toBeUndefined();
+  });
+
   it("refuses Netflix, Disney+ and Spotify without fetching them", async () => {
     const ctx = await learner(db, "link-drm", "Kateryna");
     const { deps, fetched } = fakeWeb({});
@@ -750,6 +830,7 @@ describe("reading an article", () => {
     pdfs: [],
     text: "",
     transcript: {
+      kind: "article",
       title: "Kevad",
       url: ARTICLE,
       sentences: sentences.map((text) => ({ text, at: null })),
@@ -844,6 +925,92 @@ describe("reading an article", () => {
         reads: 1,
         pasted: false,
       }),
+    );
+  });
+
+  it("sends a video's link and each term's moment, and counts the read as a transcript", async () => {
+    const events: AnalyticsEvent[] = [];
+    const ctx = {
+      ...(await learner(db, "video-source", "Kateryna")),
+      analytics: { writeDataPoint: () => {}, capture: (e: AnalyticsEvent) => events.push(e) },
+    };
+    const deck = await createDeck(ctx, { name: "Eesti", defaultLanguage: "et" });
+    const { prepareLesson, streamLesson } = await import("./lessons");
+    const material: LessonMaterial = {
+      images: [],
+      pdfs: [],
+      text: "",
+      transcript: {
+        kind: "video",
+        title: "Laensõnad",
+        url: "https://youtu.be/4dCSAMpbsbU",
+        sentences: [
+          { text: "Laensõna on laenatud.", at: 31 },
+          { text: "Näiteks garaaž.", at: 69 },
+        ],
+      },
+    };
+    const lesson = await prepareLesson(
+      ctx,
+      material,
+      {
+        reader: fakeReader({
+          deck: deck.id,
+          terms: [term("t1", "garaaž", { sentence: 2 })],
+          questions: [],
+        }),
+        ai: undefined,
+        operators: new Set(["video-source@lymi.test"]),
+      },
+      { deckId: deck.id },
+    );
+    expect(lesson.brief).toContain("a video's transcript");
+    const sent: unknown[] = [];
+    await streamLesson(lesson, material, undefined, (event) => sent.push(event));
+    expect(sent.slice(0, 3)).toMatchObject([
+      { type: "deck" },
+      { type: "source", title: "Laensõnad", url: "https://youtu.be/4dCSAMpbsbU" },
+      { type: "term", term: { term: "garaaž", example: "Näiteks garaaž.", at: 69 } },
+    ]);
+    expect(events).toContainEqual(
+      expect.objectContaining({ name: "lesson_read", material: "transcript", pasted: true }),
+    );
+  });
+
+  it("sends no source for a transcript pasted without a link", async () => {
+    const ctx = await learner(db, "video-no-link", "Kateryna");
+    const deck = await createDeck(ctx, { name: "Eesti", defaultLanguage: "et" });
+    const { prepareLesson, streamLesson } = await import("./lessons");
+    const material: LessonMaterial = {
+      images: [],
+      pdfs: [],
+      text: "",
+      transcript: {
+        kind: "video",
+        title: null,
+        url: null,
+        sentences: [{ text: "Näiteks garaaž.", at: 69 }],
+      },
+    };
+    const lesson = await prepareLesson(
+      ctx,
+      material,
+      {
+        reader: fakeReader({
+          deck: deck.id,
+          terms: [term("t1", "garaaž", { sentence: 1 })],
+          questions: [],
+        }),
+        ai: undefined,
+        operators: new Set(["video-no-link@lymi.test"]),
+      },
+      { deckId: deck.id },
+    );
+    const sent: { type: string }[] = [];
+    await streamLesson(lesson, material, undefined, (event) => sent.push(event));
+    expect(sent.some((event) => event.type === "source")).toBe(false);
+    expect(sent).toContainEqual(
+      expect.objectContaining({ type: "term", term: expect.objectContaining({ at: 69 }) }),
     );
   });
 

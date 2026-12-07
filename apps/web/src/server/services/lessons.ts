@@ -36,6 +36,7 @@ import {
   Reply,
   replySchema,
   SEEN_LENGTH,
+  VIDEO_RULES,
 } from "../lessons/prompt";
 import { holdsEveryWord, quoteAround } from "../lessons/quote";
 import {
@@ -46,6 +47,7 @@ import {
   type Transcript,
 } from "../lessons/reader";
 import { TermsStream } from "../lessons/terms-stream";
+import { timedSentences, youtubeId } from "../lessons/timed-transcript";
 import { log } from "../log";
 import { parseJson } from "../parse";
 import { aiConsentFor, requireAi } from "./ai-consent";
@@ -191,11 +193,17 @@ export function readsFor(words: number): number {
   return Math.max(1, Math.ceil(words / LESSON_READ_WORDS));
 }
 
+export function pastedTranscript(text: string): Transcript | undefined {
+  const sentences = timedSentences(text, { labelled: true });
+  return sentences ? { kind: "video", title: null, url: null, sentences } : undefined;
+}
+
 export async function readLink(
   ctx: ServiceContext,
   link: string,
   deps: LinkDeps,
   read: { client: "web" | "phone"; deck: "fixed" | "guessed" },
+  pasted = "",
 ): Promise<Transcript> {
   const refuse = (refused: LinkRefusal, message: string, details: Record<string, string> = {}) => {
     track(ctx.analytics, {
@@ -225,6 +233,8 @@ export async function readLink(
       throw new ServiceError("invalid", error.message, undefined, "link_invalid");
     throw error;
   }
+  if (pasted.trim() && kind.kind !== "youtube")
+    throw new ServiceError("invalid", "Smart add reads a link on its own.");
   if (kind.kind === "drm") {
     throw refuse(
       "drm",
@@ -234,6 +244,7 @@ export async function readLink(
   }
   if (kind.kind === "youtube") {
     const title = await youtubeTitle(kind.url, deps.request);
+    if (pasted.trim()) return videoTranscript(kind.url, title, pasted, unreadable);
     throw refuse(
       "youtube",
       "YouTube doesn't let apps read its captions. Paste the video's transcript instead.",
@@ -262,9 +273,28 @@ export async function readLink(
   const sentences = markdownSentences(markdown);
   if (sentences.length === 0) throw unreadable("This page has no text Smart add can read.");
   return {
+    kind: "article",
     title: page.title,
     url: fitSource(cardSource(page.url)) ?? page.url.origin,
     sentences: sentences.map((text) => ({ text, at: null })),
+  };
+}
+
+function videoTranscript(
+  url: URL,
+  title: string | null,
+  pasted: string,
+  unreadable: (message: string) => ServiceError,
+): Transcript {
+  const sentences =
+    timedSentences(pasted) ?? markdownSentences(pasted).map((text) => ({ text, at: null }));
+  if (sentences.length === 0) throw unreadable("This transcript has no text Smart add can read.");
+  const id = youtubeId(url);
+  return {
+    kind: "video",
+    title,
+    url: id ? `https://youtu.be/${id}` : (fitSource(cardSource(url)) ?? url.origin),
+    sentences,
   };
 }
 
@@ -282,7 +312,10 @@ export function pdfPages(bytes: Uint8Array): number {
 
 /** What the model was given, so it never asks about marks on material that cannot carry any. */
 function materialLine(material: LessonMaterial, words: number): string {
-  if (material.transcript) return `Material: an article of ${words} words.\n${ARTICLE_RULES}`;
+  if (material.transcript?.kind === "article")
+    return `Material: an article of ${words} words.\n${ARTICLE_RULES}`;
+  if (material.transcript)
+    return `Material: a video's transcript of ${words} words.\n${VIDEO_RULES}`;
   const parts = [
     material.images.length > 0 ? `${material.images.length} photo(s)` : "",
     material.pdfs.length > 0 ? `${material.pdfs.length} PDF(s)` : "",
@@ -434,7 +467,7 @@ export async function prepareLesson(
     const { daily } = await lessonAccess(ctx, deps.operators);
     throw new ServiceError(
       "conflict",
-      `This article is about ${words} words, so it counts as ${reads} reads.`,
+      `This ${material.transcript?.kind === "article" ? "article" : "transcript"} is about ${words} words, so it counts as ${reads} reads.`,
       {
         reads: String(reads),
         words: String(words),
@@ -472,7 +505,7 @@ export async function prepareLesson(
     transcript: material.transcript,
     reads,
     analytics: ctx.analytics,
-    pasted: !material.transcript && words > 0,
+    pasted: material.transcript?.kind !== "article" && words > 0,
     client: choice.client ?? "web",
   };
 }
@@ -612,8 +645,12 @@ async function readInto(
     });
   };
   if (lesson.fixed) announce(lesson.fixed);
-  if (lesson.transcript)
-    emit({ type: "source", title: lesson.transcript.title, url: lesson.transcript.url });
+  if (lesson.transcript?.url)
+    emit({
+      type: "source",
+      title: lesson.transcript.title ?? "YouTube",
+      url: lesson.transcript.url,
+    });
 
   const report = textCallReporter(lesson.analytics, "lesson_read");
   const started = Date.now();
@@ -687,7 +724,11 @@ async function readInto(
   track(lesson.analytics, {
     name: "lesson_read",
     client: lesson.client,
-    material: lesson.transcript ? "article" : "lesson",
+    material: !lesson.transcript
+      ? "lesson"
+      : lesson.transcript.kind === "article"
+        ? "article"
+        : "transcript",
     reads: lesson.reads,
     pages: lesson.pages,
     pasted: lesson.pasted,

@@ -104,6 +104,17 @@ function pendingReturns(log: readonly DrawLogEntry[], rule: ReturnRule): Pending
   return [...pending.values()].sort((a, b) => a.missedAt - b.missedAt);
 }
 
+export function owedReturns(
+  log: readonly DrawLogEntry[],
+  rule: ReturnRule = RETURN_RULE,
+): Set<string> {
+  return new Set(
+    pendingReturns(log, rule)
+      .filter((pending) => pending.misses <= rule.gaps.length)
+      .map((pending) => drawKey(pending.cardId, pending.mode)),
+  );
+}
+
 function hash32(input: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < input.length; i++) {

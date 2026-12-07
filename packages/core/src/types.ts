@@ -8,6 +8,7 @@ import {
   ENRICHED_FIELDS,
 } from "./enrichment";
 import { EXAMPLE_LENGTH, fitsExample } from "./example";
+import { RECALL_LEVELS } from "./fsrs";
 import { IMAGE_LIMITS } from "./images";
 import { OPEN } from "./responses/common";
 
@@ -1008,6 +1009,14 @@ export const DailyGoal = z
   .max(200, "Keep the goal to 200 reviews or fewer.");
 export type DailyGoal = z.infer<typeof DailyGoal>;
 
+export const RecallLevel = z.union(
+  RECALL_LEVELS.map((level) => z.literal(level)),
+  {
+    error: "Choose a recall level of 0.85, 0.9 or 0.95.",
+  },
+);
+export type RecallLevel = z.infer<typeof RecallLevel>;
+
 export const MAX_BREAK_DAYS = 30;
 
 const BreakDay = z.iso.date({ error: "Use a date as YYYY-MM-DD." });
@@ -1101,6 +1110,10 @@ export const SettingsPatch = z.object({
   /** Whether the web app may record how the learner moves through it. */
   sessionReplay: z.boolean().optional(),
   learningEmails: z.boolean().optional(),
+  recallLevel: RecallLevel.optional().meta({
+    description:
+      "The chance of recalling a card when it comes up: 0.85 for fewer reviews, 0.9 by default, 0.95 to remember more. Each card moves to it at its next grade; 0.9 is the standard schedule.",
+  }),
 });
 export type SettingsPatch = z.infer<typeof SettingsPatch>;
 

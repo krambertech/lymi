@@ -1,0 +1,45 @@
+{
+  "resultCount": 3,
+  "results": [
+    {
+      "wrapperType": "track",
+      "kind": "podcast",
+      "collectionId": 6815201722,
+      "trackId": 6815201722,
+      "trackName": "Daily Facts in Easy German",
+      "collectionName": "Daily Facts in Easy German",
+      "feedUrl": "https://api.substack.com/feed/podcast/11273054.rss",
+      "trackViewUrl": "https://podcasts.apple.com/us/podcast/daily-facts-in-easy-german/id6815201722?uo=4",
+      "releaseDate": "2026-12-06T00:00:00Z",
+      "trackTimeMillis": 437
+    },
+    {
+      "wrapperType": "podcastEpisode",
+      "kind": "podcast-episode",
+      "collectionId": 6815201722,
+      "trackId": 1000806077301,
+      "trackName": "The Rose City of Petra in Easy German",
+      "collectionName": "Daily Facts in Easy German",
+      "feedUrl": "https://api.substack.com/feed/podcast/11273054.rss",
+      "episodeGuid": "substack:post:222017945",
+      "episodeUrl": "https://api.substack.com/feed/podcast/222017945/d57950cc2d478fc8ba011125afb28b45.mp3",
+      "trackViewUrl": "https://podcasts.apple.com/us/podcast/the-rose-city-of-petra-in-easy-german/id6815201722?i=1000806077301&uo=4",
+      "releaseDate": "2026-12-07T00:00:44Z",
+      "trackTimeMillis": 1333000
+    },
+    {
+      "wrapperType": "podcastEpisode",
+      "kind": "podcast-episode",
+      "collectionId": 6815201722,
+      "trackId": 1000805936439,
+      "trackName": "The Rise and Fall of Julius Caesar in Easy German",
+      "collectionName": "Daily Facts in Easy German",
+      "feedUrl": "https://api.substack.com/feed/podcast/11273054.rss",
+      "episodeGuid": "substack:post:222015885",
+      "episodeUrl": "https://api.substack.com/feed/podcast/222015885/01c3a4437f8e01ba8c4ec8a7b59e6ecf.mp3",
+      "trackViewUrl": "https://podcasts.apple.com/us/podcast/the-rise-and-fall-of-julius-caesar-in-easy-german/id6815201722?i=1000805936439&uo=4",
+      "releaseDate": "2026-12-06T00:00:42Z",
+      "trackTimeMillis": 437000
+    }
+  ]
+}

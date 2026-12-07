@@ -16,6 +16,10 @@ msgstr ""
 msgid ", not open yet"
 msgstr ", ещё не открыт"
 
+#. placeholder {0}: refusal.title
+msgid "“{0}” doesn’t publish a transcript, so Smart add can’t read it. Try another episode."
+msgstr "«{0}» не публикует транскрипт, поэтому Умное добавление не может его прочитать. Попробуй другой эпизод."
+
 msgid "“{deckName}” is reviewed with the other decks in its series."
 msgstr "«{deckName}» повторяется вместе с другими колодами серии."
 
@@ -384,6 +388,10 @@ msgstr "{0, plural, one {Следующий раздел откроется, к�
 #. placeholder {0}: longRead.reads
 msgid "{0, plural, one {This article counts as # lesson} other {This article counts as # lessons}}"
 msgstr "{0, plural, one {Эта статья считается за # урок} few {Эта статья считается за # урока} many {Эта статья считается за # уроков} other {Эта статья считается за # урока}}"
+
+#. placeholder {0}: longRead.reads
+msgid "{0, plural, one {This episode counts as # lesson} other {This episode counts as # lessons}}"
+msgstr "{0, plural, one {Этот эпизод считается за # урок} few {Этот эпизод считается за # урока} many {Этот эпизод считается за # уроков} other {Этот эпизод считается за # урока}}"
 
 #. placeholder {0}: longRead.reads
 msgid "{0, plural, one {This transcript counts as # lesson} other {This transcript counts as # lessons}}"
@@ -1139,8 +1147,8 @@ msgstr "Добавить ещё карточки"
 msgid "Add now"
 msgstr "Добавить сейчас"
 
-msgid "Add photos, PDFs or text from your lesson, or a link to an article. Then choose which terms to add as cards."
-msgstr "Добавь фото, PDF или текст урока либо ссылку на статью. Потом выбери, какие термины станут карточками."
+msgid "Add photos, PDFs or text from your lesson, or a link to an article or podcast episode. Then choose which terms to add as cards."
+msgstr "Добавь фото, PDF или текст урока либо ссылку на статью или эпизод подкаста. Потом выбери, какие термины станут карточками."
 
 msgid "Add picture"
 msgstr "Добавить изображение"
@@ -1323,8 +1331,8 @@ msgstr "Приложение"
 msgid "an app with no address"
 msgstr "приложение без адреса"
 
-msgid "An article on the web"
-msgstr "Статью из интернета"
+msgid "An article or podcast episode"
+msgstr "Статья или эпизод подкаста"
 
 msgid "An assistant turns a lesson, a PDF or a chat into cards. Readwise and Yomitan add words as you read."
 msgstr "Ассистент превращает урок, PDF или чат в карточки. Readwise и Yomitan добавляют слова, пока ты читаешь."
@@ -1498,8 +1506,8 @@ msgstr "Архивирование скрывает карточку или ко
 msgid "Arrange sections"
 msgstr "Упорядочить разделы"
 
-msgid "Article link"
-msgstr "Ссылка на статью"
+msgid "Article or episode link"
+msgstr "Ссылка на статью или эпизод"
 
 msgid "Arts"
 msgstr "Искусство"
@@ -2541,6 +2549,12 @@ msgstr "Каждую карточку спрашивают в обе сторо�
 msgid "Each card keeps its sentence and a link to the article. Lymi writes the rest."
 msgstr "Каждая карточка сохраняет своё предложение и ссылку на статью. Остальное допишет Lymi."
 
+msgid "Each card keeps its sentence and a link to the episode. Lymi writes the rest."
+msgstr "Каждая карточка сохраняет своё предложение и ссылку на эпизод. Остальное допишет Lymi."
+
+msgid "Each card keeps its sentence and a link to the moment in the episode. Lymi writes the rest."
+msgstr "Каждая карточка сохранит своё предложение и ссылку на этот момент в эпизоде. Остальное допишет Lymi."
+
 msgid "Each card keeps its sentence and a link to the moment in the video. Lymi writes the rest."
 msgstr "Каждая карточка сохранит своё предложение и ссылку на этот момент в видео. Остальное допишет Lymi."
 
@@ -3558,8 +3572,8 @@ msgstr "Lymi снова нужен твой токен Readwise"
 msgid "Lymi read each deck’s language from {app}, its name or its cards. It uses the language to find cards you already have and to read terms aloud."
 msgstr "Язык каждой колоды взят из {app}, её названия или карточек. Он нужен, чтобы находить карточки, которые у тебя уже есть, и читать термины вслух."
 
-msgid "Lymi reads the article’s text and gives each card the sentence it came from."
-msgstr "Lymi прочитает текст статьи и даст каждой карточке предложение, из которого она взята."
+msgid "Lymi reads an article’s text, or the transcript an Apple Podcasts episode publishes, and gives each card the sentence it came from."
+msgstr "Lymi прочитает текст статьи или транскрипт, который публикует эпизод в Apple Podcasts, и даст каждой карточке предложение, из которого она взята."
 
 msgid "Lymi revokes Yomitan’s key, so Yomitan can no longer add cards or find duplicates. Cards it added stay."
 msgstr "Lymi отзовёт ключ Yomitan, и Yomitan больше не сможет добавлять карточки или искать дубликаты. Добавленные им карточки останутся."
@@ -4544,6 +4558,9 @@ msgstr "Читаю страницу {0} из {1}"
 msgid "Reading the article"
 msgstr "Читаю статью"
 
+msgid "Reading the episode’s transcript"
+msgstr "Читаю транскрипт эпизода"
+
 msgid "Reading the pages"
 msgstr "Читаю страницы"
 
@@ -5178,6 +5195,9 @@ msgstr "Пропустить подсказки"
 msgid "Smart add"
 msgstr "Умное добавление"
 
+msgid "Smart add couldn’t read this episode’s transcript. Try another episode."
+msgstr "Умное добавление не смогло прочитать транскрипт этого эпизода. Попробуй другой эпизод."
+
 msgid "Smart add couldn’t read this page. Paste its text instead."
 msgstr "Умное добавление не смогло прочитать эту страницу. Вставь её текст."
 
@@ -5617,6 +5637,12 @@ msgstr "Эта колода больше не опубликована."
 msgid "This deck is not published"
 msgstr "Эта колода не опубликована"
 
+msgid "This episode doesn’t publish a transcript, so Smart add can’t read it. Try another episode."
+msgstr "Этот эпизод не публикует транскрипт, поэтому Умное добавление не может его прочитать. Попробуй другой эпизод."
+
+msgid "This episode is too long for Smart add. Try a shorter one."
+msgstr "Этот эпизод слишком длинный для Умного добавления. Попробуй покороче."
+
 msgid "This file expired after a day. Export again to get a new one."
 msgstr "Срок действия файла истёк через день. Экспортируй ещё раз, чтобы получить новый."
 
@@ -5658,6 +5684,9 @@ msgstr "Это приглашение отправлено на {invited}. Во�
 
 msgid "This is a Lymi publisher account"
 msgstr "Это аккаунт издателя Lymi"
+
+msgid "This is a podcast’s page. Share one of its episodes instead."
+msgstr "Это страница подкаста. Поделись одним из его эпизодов."
 
 msgid "This is how it will look in Lymi. Change fields if a part is in the wrong place."
 msgstr "Так она будет выглядеть в Lymi. Измени поля, если что-то стоит не на своём месте."
@@ -5858,6 +5887,9 @@ msgstr "Попробуй ещё раз или напиши на <0>hello@lymi.ap
 
 msgid "Try another article, or paste the part you want to learn from."
 msgstr "Попробуй другую статью или вставь часть, по которой хочешь учиться."
+
+msgid "Try another episode."
+msgstr "Попробуй другой эпизод."
 
 msgid "Try another video, or paste the part of its transcript you want."
 msgstr "Попробуй другое видео или вставь нужную часть транскрипта."

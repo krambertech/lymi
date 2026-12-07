@@ -49,6 +49,7 @@ import {
 } from "./imports";
 import { join } from "./members";
 import { gradeCard } from "./review";
+import { updateSettings } from "./settings";
 import { learner, type TestBindings, testDb } from "./test-db";
 import { batchRacedBy, gate, racedBy } from "./test-race";
 
@@ -398,6 +399,7 @@ const shared = () => {
 describe("exporting the library as a Lymi zip", () => {
   it("imports into an empty account with every deck, card, tag, picture, mode, due date and review", async () => {
     const { owner } = await shared();
+    await updateSettings(owner, { recallLevel: 0.95 });
     const { bytes, view } = await runExport(owner, { format: "lymi" });
     expect(view).toMatchObject({
       status: "done",
@@ -422,6 +424,7 @@ describe("exporting the library as a Lymi zip", () => {
       "Old list",
       "Signs",
     ]);
+    expect(manifest.recallLevel).toBe(0.95);
 
     const copy = await fresh("Copy");
     const { preview, result } = await runImport(copy, "lymi-library.zip", bytes);

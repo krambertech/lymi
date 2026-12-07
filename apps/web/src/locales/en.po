@@ -16,6 +16,10 @@ msgstr ""
 msgid ", not open yet"
 msgstr ", not open yet"
 
+#. placeholder {0}: refusal.title
+msgid "“{0}” doesn’t publish a transcript, so Smart add can’t read it. Try another episode."
+msgstr "“{0}” doesn’t publish a transcript, so Smart add can’t read it. Try another episode."
+
 msgid "“{deckName}” is reviewed with the other decks in its series."
 msgstr "“{deckName}” is reviewed with the other decks in its series."
 
@@ -384,6 +388,10 @@ msgstr "{0, plural, one {The next section opens when you know {needed} of # card
 #. placeholder {0}: longRead.reads
 msgid "{0, plural, one {This article counts as # lesson} other {This article counts as # lessons}}"
 msgstr "{0, plural, one {This article counts as # lesson} other {This article counts as # lessons}}"
+
+#. placeholder {0}: longRead.reads
+msgid "{0, plural, one {This episode counts as # lesson} other {This episode counts as # lessons}}"
+msgstr "{0, plural, one {This episode counts as # lesson} other {This episode counts as # lessons}}"
 
 #. placeholder {0}: longRead.reads
 msgid "{0, plural, one {This transcript counts as # lesson} other {This transcript counts as # lessons}}"
@@ -1139,8 +1147,8 @@ msgstr "Add more cards"
 msgid "Add now"
 msgstr "Add now"
 
-msgid "Add photos, PDFs or text from your lesson, or a link to an article. Then choose which terms to add as cards."
-msgstr "Add photos, PDFs or text from your lesson, or a link to an article. Then choose which terms to add as cards."
+msgid "Add photos, PDFs or text from your lesson, or a link to an article or podcast episode. Then choose which terms to add as cards."
+msgstr "Add photos, PDFs or text from your lesson, or a link to an article or podcast episode. Then choose which terms to add as cards."
 
 msgid "Add picture"
 msgstr "Add picture"
@@ -1323,8 +1331,8 @@ msgstr "An app"
 msgid "an app with no address"
 msgstr "an app with no address"
 
-msgid "An article on the web"
-msgstr "An article on the web"
+msgid "An article or podcast episode"
+msgstr "An article or podcast episode"
 
 msgid "An assistant turns a lesson, a PDF or a chat into cards. Readwise and Yomitan add words as you read."
 msgstr "An assistant turns a lesson, a PDF or a chat into cards. Readwise and Yomitan add words as you read."
@@ -1498,8 +1506,8 @@ msgstr "Archiving hides a card or deck without deleting it."
 msgid "Arrange sections"
 msgstr "Arrange sections"
 
-msgid "Article link"
-msgstr "Article link"
+msgid "Article or episode link"
+msgstr "Article or episode link"
 
 msgid "Arts"
 msgstr "Arts"
@@ -2541,6 +2549,12 @@ msgstr "Each card is asked both ways, each way on its own schedule."
 msgid "Each card keeps its sentence and a link to the article. Lymi writes the rest."
 msgstr "Each card keeps its sentence and a link to the article. Lymi writes the rest."
 
+msgid "Each card keeps its sentence and a link to the episode. Lymi writes the rest."
+msgstr "Each card keeps its sentence and a link to the episode. Lymi writes the rest."
+
+msgid "Each card keeps its sentence and a link to the moment in the episode. Lymi writes the rest."
+msgstr "Each card keeps its sentence and a link to the moment in the episode. Lymi writes the rest."
+
 msgid "Each card keeps its sentence and a link to the moment in the video. Lymi writes the rest."
 msgstr "Each card keeps its sentence and a link to the moment in the video. Lymi writes the rest."
 
@@ -3558,8 +3572,8 @@ msgstr "Lymi needs your Readwise token again"
 msgid "Lymi read each deck’s language from {app}, its name or its cards. It uses the language to find cards you already have and to read terms aloud."
 msgstr "Lymi read each deck’s language from {app}, its name or its cards. It uses the language to find cards you already have and to read terms aloud."
 
-msgid "Lymi reads the article’s text and gives each card the sentence it came from."
-msgstr "Lymi reads the article’s text and gives each card the sentence it came from."
+msgid "Lymi reads an article’s text, or the transcript an Apple Podcasts episode publishes, and gives each card the sentence it came from."
+msgstr "Lymi reads an article’s text, or the transcript an Apple Podcasts episode publishes, and gives each card the sentence it came from."
 
 msgid "Lymi revokes Yomitan’s key, so Yomitan can no longer add cards or find duplicates. Cards it added stay."
 msgstr "Lymi revokes Yomitan’s key, so Yomitan can no longer add cards or find duplicates. Cards it added stay."
@@ -4544,6 +4558,9 @@ msgstr "Reading page {0} of {1}"
 msgid "Reading the article"
 msgstr "Reading the article"
 
+msgid "Reading the episode’s transcript"
+msgstr "Reading the episode’s transcript"
+
 msgid "Reading the pages"
 msgstr "Reading the pages"
 
@@ -5178,6 +5195,9 @@ msgstr "Skip tips"
 msgid "Smart add"
 msgstr "Smart add"
 
+msgid "Smart add couldn’t read this episode’s transcript. Try another episode."
+msgstr "Smart add couldn’t read this episode’s transcript. Try another episode."
+
 msgid "Smart add couldn’t read this page. Paste its text instead."
 msgstr "Smart add couldn’t read this page. Paste its text instead."
 
@@ -5617,6 +5637,12 @@ msgstr "This deck is no longer published."
 msgid "This deck is not published"
 msgstr "This deck is not published"
 
+msgid "This episode doesn’t publish a transcript, so Smart add can’t read it. Try another episode."
+msgstr "This episode doesn’t publish a transcript, so Smart add can’t read it. Try another episode."
+
+msgid "This episode is too long for Smart add. Try a shorter one."
+msgstr "This episode is too long for Smart add. Try a shorter one."
+
 msgid "This file expired after a day. Export again to get a new one."
 msgstr "This file expired after a day. Export again to get a new one."
 
@@ -5658,6 +5684,9 @@ msgstr "This invitation was sent to {invited}. Sign in with that address to join
 
 msgid "This is a Lymi publisher account"
 msgstr "This is a Lymi publisher account"
+
+msgid "This is a podcast’s page. Share one of its episodes instead."
+msgstr "This is a podcast’s page. Share one of its episodes instead."
 
 msgid "This is how it will look in Lymi. Change fields if a part is in the wrong place."
 msgstr "This is how it will look in Lymi. Change fields if a part is in the wrong place."
@@ -5858,6 +5887,9 @@ msgstr "Try again, or write to <0>hello@lymi.app</0>."
 
 msgid "Try another article, or paste the part you want to learn from."
 msgstr "Try another article, or paste the part you want to learn from."
+
+msgid "Try another episode."
+msgstr "Try another episode."
 
 msgid "Try another video, or paste the part of its transcript you want."
 msgstr "Try another video, or paste the part of its transcript you want."

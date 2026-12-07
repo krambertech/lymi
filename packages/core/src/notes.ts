@@ -296,6 +296,6 @@ function addKinds(card: NotationFields, kinds: Set<NotationKind>) {
   for (const field of [card.term, card.meaning, card.example, card.hint]) {
     if (field) inlineKinds(parseFieldNotation(field), kinds);
   }
-  if (card.notes && /[$`\\]/.test(card.notes))
+  if (card.notes && /[$`\\~]/.test(card.notes))
     blockKinds(parseNotes(card.notes, { notation: true }), kinds);
 }

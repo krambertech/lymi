@@ -318,6 +318,7 @@ describe("notationOf", () => {
   it("reads display blocks and fences in notes", () => {
     expect(notationOf([{ notes: "$$\na+b\n$$" }])).toEqual({ notation: ["math"] });
     expect(notationOf([{ notes: "```\nx\n```" }])).toEqual({ notation: ["code"] });
+    expect(notationOf([{ notes: "~~~\nprint(1)\n~~~" }])).toEqual({ notation: ["code"] });
   });
   it("names nothing for plain text and currency", () => {
     expect(notationOf([{ term: "м`ясо", meaning: "$5 and $10", hint: "\\$x\\$" }])).toEqual({});

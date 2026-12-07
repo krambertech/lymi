@@ -123,9 +123,8 @@ export function spokenText(card: {
   language?: string | null | undefined;
   pronunciation?: string | null | undefined;
 }): string {
-  return (
-    (saysReading(card.language) && (kanaReading(card) ?? markedTerm(card))) ||
-    withoutNotation(card.term)
+  return withoutNotation(
+    (saysReading(card.language) && (kanaReading(card) ?? markedTerm(card))) || card.term,
   );
 }
 

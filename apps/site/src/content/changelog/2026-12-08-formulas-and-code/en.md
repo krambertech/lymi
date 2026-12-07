@@ -14,11 +14,11 @@ Write a reaction inside a formula with `\ce{}`, like `$\ce{2H2 + O2 -> 2H2O}$`. 
 
 ## Code
 
-Put code between backticks, like `` `map()` ``, and Lymi shows it in a code font. In notes, start a line with three backticks for a block of code.
+Put code between backticks, like `` `map()` ``, and Lymi shows it in a code font. In notes, put three backticks on the line before a block of code and on the line after it.
 
 ## In notes
 
-In notes, put a formula between double dollar signs on a line of its own. Lymi shows it larger.
+In notes, put a formula between double dollar signs on a line of its own. Lymi shows it apart from the text, with full-size fractions and sums.
 
 ### Fixes and improvements
 

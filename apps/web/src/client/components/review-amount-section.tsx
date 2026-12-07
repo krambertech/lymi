@@ -140,7 +140,10 @@ function TunedScheduleChoice() {
     meta: { failure: "inline" },
     scope: { id: "tuned-schedule" },
     mutationFn: (tunedSchedule: boolean) => api.updateSettings({ tunedSchedule }),
-    onSuccess: (next) => qc.setQueryData<Settings>(settingsQuery.queryKey, next),
+    onSuccess: (next) => {
+      qc.setQueryData<Settings>(settingsQuery.queryKey, next);
+      return qc.invalidateQueries({ queryKey: forecastQuery.queryKey });
+    },
   });
   const on = save.isPending
     ? save.variables

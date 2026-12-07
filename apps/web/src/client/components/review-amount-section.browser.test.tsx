@@ -162,3 +162,11 @@ test("adapting waits for enough reviews, and turning it off saves and says so", 
   await expect.element(page.getByText("Off. Cards use the standard timing.")).toBeVisible();
   await expect.element(page.getByRole("switch", { name: "Adapt to my memory" })).not.toBeChecked();
 });
+
+test("turning adapting off works the reviews a day out again", async () => {
+  await renderSection();
+  await expect.element(page.getByText("About 51 a day")).toBeVisible();
+  server.forecast.levels = levels.map((l) => ({ ...l, average: l.average + 10 }));
+  await userEvent.click(page.getByRole("switch", { name: "Adapt to my memory" }));
+  await expect.element(page.getByText("About 61 a day")).toBeVisible();
+});

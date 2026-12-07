@@ -1,7 +1,6 @@
 import { type NoteBlock, type NoteInline, parseNotes } from "@lymi/core/notes";
 import { cn } from "cn";
 import { useMemo } from "react";
-import { notationRenders } from "../lib/notation-switch";
 import { CodeBlock, Formula, InlineCode } from "./notation";
 
 function Inlines({ nodes }: { nodes: readonly NoteInline[] }) {
@@ -84,7 +83,7 @@ interface Props {
 
 /** A card's notes, formatted from their Markdown subset. Text sizes and colour come from the holder. */
 export function CardNotes({ source, className }: Props) {
-  const blocks = useMemo(() => parseNotes(source, { notation: notationRenders }), [source]);
+  const blocks = useMemo(() => parseNotes(source, { notation: true }), [source]);
   return (
     <div
       dir="auto"

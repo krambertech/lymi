@@ -1,7 +1,6 @@
 import { type FieldInline, parseFieldNotation } from "@lymi/core/notation";
 import { cn } from "cn";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { notationRenders } from "../lib/notation-switch";
 
 type Katex = typeof import("./katex").katex;
 
@@ -34,7 +33,7 @@ function useKatex(needed = true): Katex | undefined {
 export function useFormulasReady(fields: readonly (string | null | undefined)[]): boolean {
   const text = fields.map((field) => field ?? "").join("\n");
   const needed = useMemo(
-    () => notationRenders && parseFieldNotation(text).some((node) => node.type === "math"),
+    () => parseFieldNotation(text).some((node) => node.type === "math"),
     [text],
   );
   return useKatex(needed) !== undefined || !needed;
@@ -123,7 +122,6 @@ export function FieldInlines({ nodes }: { nodes: readonly FieldInline[] }) {
 }
 export function useFieldNotation(text: string): readonly FieldInline[] | null {
   return useMemo(() => {
-    if (!notationRenders) return null;
     const nodes = parseFieldNotation(text);
     return nodes.some((node) => node.type !== "text") ? nodes : null;
   }, [text]);

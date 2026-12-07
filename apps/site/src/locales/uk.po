@@ -3027,6 +3027,9 @@ msgstr "«Не пам’ятаю», «Важко», «Добре» або «Ле
 msgid "Format from 11 April 2026"
 msgstr "Формат від 11 квітня 2026 року"
 
+msgid "Forming water"
+msgstr "Утворення води"
+
 msgid "Four ways to ask"
 msgstr "Чотири способи питати"
 
@@ -4258,6 +4261,9 @@ msgstr "Ключ"
 
 msgid "Keyboard first"
 msgstr "Усе з клавіатури"
+
+msgid "Kinetic energy"
+msgstr "Кінетична енергія"
 
 msgid "Know where you stand."
 msgstr "Знай, де ти зараз."
@@ -5975,6 +5981,9 @@ msgstr "Ресторан"
 
 msgid "Retention and account deletion"
 msgstr "Зберігання й видалення облікового запису"
+
+msgid "Returns a new array."
+msgstr "Повертає новий масив."
 
 msgid "Reveal the meaning, then grade the recall."
 msgstr "Відкрий значення й оціни, наскільки добре його пам’ятаєш."

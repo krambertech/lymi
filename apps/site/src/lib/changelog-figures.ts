@@ -33,6 +33,7 @@ export const CHANGELOG_FIGURES = [
   "pitch-accent",
   "iphone",
   "android",
+  "formulas",
 ] as const;
 
 /** Figures drawn at the tray's own 660 by 412 and running to its edges, rather than standing in it. */

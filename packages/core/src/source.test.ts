@@ -41,6 +41,19 @@ describe("sourceAt", () => {
     );
   });
 
+  it("opens an Apple Podcasts episode at its moment through r, keeping the episode", () => {
+    const episode =
+      "https://podcasts.apple.com/us/podcast/the-rose-city-of-petra-in-easy-german/id6815201722?i=1000806077301";
+    expect(sourceAt(episode, 26.4)).toBe(`${episode}&r=26`);
+    expect(fitSource(`${episode}&r=26&uo=4&ls=${long(200)}`)).toBe(`${episode}&r=26`);
+  });
+
+  it("keeps only a video's moment when shortening another site's link", () => {
+    expect(fitSource(`https://www.youtube.com/watch/x?i=7&t=63&ls=${long(200)}`)).toBe(
+      "https://www.youtube.com/watch/x?t=63",
+    );
+  });
+
   it("leaves a source without a moment as it is", () => {
     expect(sourceAt("https://www.err.ee/1609999/uudis", null)).toBe(
       "https://www.err.ee/1609999/uudis",

@@ -60,7 +60,7 @@ export const LESSON_READS_PER_DAY = 5;
 
 export const LESSON_READ_WORDS = 15_000;
 
-export const LINK_REFUSALS = ["robots", "tdm", "drm", "youtube"] as const;
+export const LINK_REFUSALS = ["robots", "tdm", "drm", "youtube", "no_transcript"] as const;
 export type LinkRefusal = (typeof LINK_REFUSALS)[number];
 
 export const LessonAccessOut = z

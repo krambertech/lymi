@@ -7,6 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: uk\n"
 
+#. placeholder {0}: refusal.title
+msgid "“{0}” doesn’t publish a transcript, so Smart add can’t read it. Try another episode."
+msgstr "«{0}» не публікує транскрипт, тож Розумне додавання не може його прочитати. Спробуй інший епізод."
+
 msgid "“{label}” was already in {deckName}, so the copy added offline was left out."
 msgstr "«{label}» уже є в «{deckName}», тож копію, додану офлайн, не збережено."
 
@@ -4881,6 +4885,9 @@ msgstr "Для цієї колоди потрібне з’єднання"
 
 msgid "This deck’s cards tagged “{fromName}” take “{intoName}” instead. You can’t undo a merge."
 msgstr "Картки цієї колоди з тегом «{fromName}» отримають «{intoName}» замість нього. Об’єднання не можна скасувати."
+
+msgid "This episode doesn’t publish a transcript, so Smart add can’t read it. Try another episode."
+msgstr "Цей епізод не публікує транскрипт, тож Розумне додавання не може його прочитати. Спробуй інший епізод."
 
 msgid "This file expired after a day. Export again to get a new one."
 msgstr "Термін дії файлу минув через день. Експортуй ще раз, щоб отримати новий."

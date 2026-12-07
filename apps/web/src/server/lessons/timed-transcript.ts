@@ -216,7 +216,12 @@ export function timedSentences(
   const words = text.split(/\s+/).filter(Boolean).length;
   const cjk = (text.match(new RegExp(CJK.source, "gu")) ?? []).length;
   if (cjk < text.length / 4 && words > segments.length * 60) return null;
+  return cueSentences(segments);
+}
 
+export function cueSentences(cues: { at: number; text: string }[]): TimedSentence[] | null {
+  const text = cues.map((cue) => cue.text).join(" ");
+  const cjk = (text.match(new RegExp(CJK.source, "gu")) ?? []).length;
   const longest = cjk > text.length / 4 ? 60 : 160;
   const sentences: TimedSentence[] = [];
   let current: TimedSentence | null = null;
@@ -224,7 +229,7 @@ export function timedSentences(
     if (current && /\p{L}/u.test(current.text)) sentences.push(current);
     current = null;
   };
-  for (const segment of segments) {
+  for (const segment of cues) {
     const parts = pieces(segment.text);
     const first = parts[0]?.text ?? "";
     if (current && current.text.length + first.length >= longest && !/^\p{P}/u.test(first)) flush();

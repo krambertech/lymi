@@ -32,6 +32,19 @@ const VIDEO = "https://youtu.be/dQw4w9WgXcQ";
 const TRANSCRIPT =
   "0:000 secondsCiao a tutti.\n1:091 minute, 9 secondsIl cane abbaia ogni mattina.\n1:151 minute, 15 secondsPoi dorme.";
 const videoTerm = { ...articleTerm, id: "v1", term: "la mattina", gloss: "the morning", at: 69 };
+const EPISODE =
+  "https://podcasts.apple.com/it/podcast/il-cane-in-citta/id1505719776?i=1000654321000";
+const SILENT_EPISODE =
+  "https://podcasts.apple.com/it/podcast/senza-trascrizione/id1505719776?i=1000654321001";
+const episodeTerm = {
+  ...articleTerm,
+  id: "p1",
+  term: "il guinzaglio",
+  gloss: "the leash",
+  seen: "Prendo il guinzaglio e usciamo.",
+  example: "Prendo il guinzaglio e usciamo.",
+  at: 95,
+};
 const question = {
   id: "q1",
   question: "Which words should become cards?",
@@ -58,6 +71,25 @@ export default async function drive({ page, step, api, expect }) {
         body:
           line({ type: "source", title: "Italiano per principianti", url: VIDEO }) +
           line({ type: "term", term: videoTerm }) +
+          line({ type: "questions", questions: [] }),
+      });
+    }
+    if (form.includes("senza-trascrizione")) {
+      return route.fulfill({
+        status: 400,
+        json: {
+          error: "This episode doesn't publish a transcript, so Smart add can't read it.",
+          code: "link_refused",
+          issues: { refused: "no_transcript", title: "Senza trascrizione" },
+        },
+      });
+    }
+    if (form.includes("podcasts.apple.com")) {
+      return route.fulfill({
+        contentType: "application/x-ndjson",
+        body:
+          line({ type: "source", title: "Il cane in città", url: EPISODE }) +
+          line({ type: "term", term: episodeTerm }) +
           line({ type: "questions", questions: [] }),
       });
     }
@@ -148,7 +180,7 @@ export default async function drive({ page, step, api, expect }) {
 
   const addLink = async (link) => {
     await dialog.getByRole("button", { name: /^Link/ }).click();
-    await dialog.getByRole("textbox", { name: "Article link" }).fill(link);
+    await dialog.getByRole("textbox", { name: "Article or episode link" }).fill(link);
     await dialog.getByRole("button", { name: "Add link" }).click();
   };
 
@@ -201,6 +233,40 @@ export default async function drive({ page, step, api, expect }) {
       example: videoTerm.example,
       exampleSource: "lesson",
       source: `${VIDEO}?t=69`,
+    });
+    return card;
+  });
+
+  await step("An episode without a transcript says so and adds nothing", async () => {
+    await open();
+    await addLink(SILENT_EPISODE);
+    await findTerms.click();
+    await expect(dialog.getByRole("alert")).toHaveText(
+      "“Senza trascrizione” doesn’t publish a transcript, so Smart add can’t read it. Try another episode.",
+    );
+    await expect(dialog.getByRole("button", { name: "Paste the transcript" })).toBeHidden();
+    return { refused: "no_transcript" };
+  });
+
+  await step("An episode is read from its transcript, each term with its moment", async () => {
+    await open();
+    await addLink(EPISODE);
+    await findTerms.click();
+    await expect(dialog.getByText("1:35", { exact: true })).toBeVisible();
+    await expect(dialog.getByText(episodeTerm.example)).toBeVisible();
+    await expect(dialog.getByText(/a link to the moment in the episode/)).toBeVisible();
+    return { at: "1:35" };
+  });
+
+  await step("A card from the episode links to its moment in Apple Podcasts", async () => {
+    await dialog.getByRole("button", { name: "Add 1 card" }).click();
+    await expect(page.getByText(/^Added 1 card to Lezione 12/)).toBeVisible();
+    const { cards } = await api(`/api/cards?term=${encodeURIComponent(episodeTerm.term)}`);
+    const card = cards.find((c) => c.deckId === deck.id);
+    expect(card).toMatchObject({
+      example: episodeTerm.example,
+      exampleSource: "lesson",
+      source: `${EPISODE}&r=95`,
     });
     return card;
   });

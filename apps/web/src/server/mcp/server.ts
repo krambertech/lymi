@@ -953,9 +953,9 @@ export function buildMcpServer(principal: McpPrincipal): McpServer {
     {
       title: "Change settings",
       description:
-        "Change the app language, which also sets the language meanings are written in. Cards already written are not translated. Needs write.",
+        "Change the app language, which also sets the language meanings are written in, or turn scheduling fitted to the learner's own grades on or off. Cards already written are not translated, and no due date moves when the schedule changes. Needs write.",
       // The daily goal is the learner's own: a write grant covers cards, not how much they study.
-      inputSchema: SettingsPatch.pick({ appLanguage: true }),
+      inputSchema: SettingsPatch.pick({ appLanguage: true, tunedSchedule: true }),
       outputSchema: SettingsOut,
       ...writeTool({ idempotent: true }),
     },
@@ -1308,6 +1308,11 @@ const SettingsOut = z.object({
     .number()
     .int()
     .describe("Recall attempts that satisfy a day's streak goal. Only the learner changes it."),
+  tunedSchedule: z
+    .boolean()
+    .describe(
+      "Whether reviews are scheduled with weights fitted to the learner's own grades, adopted only when a fit predicts their recall better than the weights in use. False schedules with the standard weights.",
+    ),
 });
 
 function settingsOut(settings: Awaited<ReturnType<typeof getSettings>>) {
@@ -1315,6 +1320,7 @@ function settingsOut(settings: Awaited<ReturnType<typeof getSettings>>) {
     appLanguage: settings.appLanguage,
     meaningLanguage: settings.meaningLanguage,
     dailyGoal: settings.dailyGoal,
+    tunedSchedule: settings.tunedSchedule,
   };
 }
 

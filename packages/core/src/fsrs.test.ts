@@ -1,10 +1,13 @@
+import { default_w } from "ts-fsrs";
 import { describe, expect, it } from "vitest";
 import {
+  STANDARD_PROFILE,
   deserializeState,
   emptyState,
   interval,
   preview,
   readFsrs,
+  retrievability,
   retrievabilityBand,
   State,
   schedule,
@@ -108,6 +111,35 @@ describe("retrievabilityBand", () => {
       expect(band).toBeLessThanOrEqual(previous);
       previous = band;
     }
+  });
+});
+
+describe("a learner's profile", () => {
+  const now = new Date("2026-12-07T09:00:00Z");
+  const forgetful = [...default_w];
+  forgetful[2] = 0.8;
+  forgetful[20] = 0.4;
+  const profile = { ...STANDARD_PROFILE, weights: forgetful };
+
+  it("schedules with the learner's weights", () => {
+    const standard = schedule(emptyState(now), 3, now).card;
+    const tuned = schedule(emptyState(now), 3, now, profile).card;
+    expect(tuned.stability).toBeLessThan(standard.stability);
+    expect(preview(emptyState(now), now, profile)[3].getTime()).toBeLessThanOrEqual(
+      preview(emptyState(now), now)[3].getTime(),
+    );
+  });
+
+  it("reads retrievability and its band with the learner's decay", () => {
+    const card = schedule(emptyState(now), 3, now).card;
+    const later = new Date(now.getTime() + 10 * 86_400_000);
+    expect(retrievability(card, later, profile)).not.toBe(retrievability(card, later));
+    expect(retrievabilityBand(card, later, profile)).not.toBe(retrievabilityBand(card, later));
+  });
+
+  it("leaves the standard schedule as it was", () => {
+    const card = schedule(emptyState(now), 3, now, STANDARD_PROFILE).card;
+    expect(card).toEqual(schedule(emptyState(now), 3, now).card);
   });
 });
 

@@ -21,6 +21,7 @@ import { expireImports } from "./services/imports";
 import { dispatchLearningEmails } from "./services/learning-email";
 import { voicePublishedDecks } from "./services/published-audio";
 import { pullDueReadwise } from "./services/readwise";
+import { queueScheduleFits } from "./services/scheduler";
 import { runStressBackfill } from "./services/stress-backfill";
 
 export type { AppEnv } from "./app";
@@ -97,6 +98,14 @@ export default {
       }),
     );
     run("purge-expired-auth", purgeExpiredAuthRows(createDb(env.DB), at));
+    run(
+      "schedule-fits",
+      queueScheduleFits(createDb(env.DB), env.FIT_WORKFLOW, at, {
+        sweep: at.getUTCHours() === 3 && at.getUTCMinutes() < 15,
+      }).then(({ failed }) => {
+        if (failed > 0) throw new JobFailed(`${failed} schedule fits were not queued`);
+      }),
+    );
     // Hourly: each run reads the next slice of published decks to find the cards their pages show first. #759.
     if (at.getUTCMinutes() < 15) {
       const db = createDb(env.DB);
@@ -146,4 +155,5 @@ export default {
 
 export { EnrichWorkflow } from "./enrichment/workflow";
 export { ExportWorkflow } from "./exports/workflow";
+export { FitWorkflow } from "./scheduler/workflow";
 export { ImportWorkflow } from "./imports/workflow";

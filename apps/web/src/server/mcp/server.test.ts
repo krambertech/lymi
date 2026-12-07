@@ -259,7 +259,10 @@ describe("Lymi MCP server", () => {
     const { tools } = await client.listTools();
     const update = tools.find((t) => t.name === "update_settings");
 
-    expect(Object.keys(update?.inputSchema.properties ?? {})).toEqual(["appLanguage"]);
+    expect(Object.keys(update?.inputSchema.properties ?? {})).toEqual([
+      "appLanguage",
+      "tunedSchedule",
+    ]);
   });
 
   it("lists decks with the learner's meaning language, so an assistant knows what to write", async () => {
@@ -296,6 +299,7 @@ describe("Lymi MCP server", () => {
       aiConsentUpdatedAt: null,
       sessionReplay: null,
       learningEmails: null,
+      tunedSchedule: true,
       dailyGoalChosenAt: null,
       reviewTimezone: null,
       reviewTimezoneMode: "automatic",
@@ -372,6 +376,7 @@ describe("Lymi MCP server", () => {
       aiConsentUpdatedAt: null,
       sessionReplay: null,
       learningEmails: null,
+      tunedSchedule: true,
       dailyGoalChosenAt: null,
       reviewTimezone: null,
       reviewTimezoneMode: "automatic",
@@ -432,6 +437,7 @@ describe("Lymi MCP server", () => {
       aiConsentUpdatedAt: null,
       sessionReplay: null,
       learningEmails: null,
+      tunedSchedule: true,
       dailyGoalChosenAt: null,
       reviewTimezone: null,
       reviewTimezoneMode: "automatic",

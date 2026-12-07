@@ -303,6 +303,10 @@
     {
       "name": "0075_huge_true_believers.sql",
       "sha256": "dd91b8149dbe48c76365b791fb4cdfcdf96d9cc55f8584c94b48420fe13e7159"
+    },
+    {
+      "name": "0076_wide_unicorn.sql",
+      "sha256": "0f17d4f0e045c245ba312b59a6b17dbdc12b0b884f6e64703e95d1b4169a2f3a"
     }
   ]
 }

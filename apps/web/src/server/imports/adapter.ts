@@ -48,6 +48,7 @@ export type SourceSummary = {
   languages?: Record<string, string | null> | undefined;
   /** Tags the file names apart from its cards, such as Pleco's categories, for the preview to list. */
   tags?: string[] | undefined;
+  schedulerWeights?: number[][] | undefined;
 };
 
 /** What the learner decided in the preview. */

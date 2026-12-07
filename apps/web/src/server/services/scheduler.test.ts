@@ -1,0 +1,271 @@
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { CardInput } from "@lymi/core";
+import { eq, sql } from "@lymi/core/db";
+import { default_w } from "ts-fsrs";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { type Db, schema } from "../db";
+import type { Fitter } from "../scheduler/fsrs-rs";
+import { weightsFrom } from "../scheduler/history";
+import {
+  FORGETFUL_WEIGHTS,
+  historyOf,
+  type SyntheticReview,
+  syntheticReviews,
+} from "../scheduler/test-synthetic";
+import { addCards } from "./cards";
+import type { ServiceContext } from "./context";
+import { createDeck } from "./decks";
+import {
+  dueTrigger,
+  type FitRunParams,
+  fitInputs,
+  fitWeights,
+  queueScheduleFits,
+  readGradeHistory,
+  recordFit,
+  tunedWeights,
+} from "./scheduler";
+import { updateSettings } from "./settings";
+import { learner, testDb } from "./test-db";
+
+vi.hoisted(() => {
+  Object.assign(globalThis, { self: new EventTarget() });
+});
+
+const { fsrsRsFitter } = await import("../scheduler/fsrs-rs");
+
+const fitter = fsrsRsFitter(
+  readFileSync(createRequire(import.meta.url).resolve("fsrs-browser/fsrs_browser_bg.wasm")),
+);
+
+const DAY = 86_400_000;
+const NOW = new Date(Date.UTC(2026, 11, 7, 12));
+
+let db: Db;
+let dispose: () => Promise<void>;
+
+beforeAll(async () => {
+  ({ db, dispose } = await testDb());
+}, 60_000);
+
+afterAll(async () => {
+  await dispose();
+});
+
+async function seeded(id: string, reviews: readonly SyntheticReview[]) {
+  const who = await learner(db, id, id);
+  const deck = await createDeck(who, { name: "Italiano", defaultLanguage: "it" });
+  const cards = new Set(reviews.map((r) => r.card)).size;
+  for (let start = 0; start < cards; start += 200) {
+    const terms = Array.from(
+      { length: Math.min(200, cards - start) },
+      (_, i) => `parola ${start + i}`,
+    );
+    await addCards(
+      who,
+      terms.map((term) => CardInput.parse({ deckId: deck.id, term, meaning: term })),
+    );
+  }
+  const states = await db
+    .select({ id: schema.cardStates.id, cardId: schema.cardStates.cardId })
+    .from(schema.cardStates)
+    .where(eq(schema.cardStates.userId, id));
+  const rows = reviews.map((review, i) => {
+    const state = states[review.card];
+    if (!state) throw new Error("not enough card states");
+    return {
+      id: `${id}-review-${i}`,
+      userId: id,
+      cardId: state.cardId,
+      stateId: state.id,
+      rating: review.rating,
+      at: review.at,
+      aid: review.aided ? "hint" : null,
+    };
+  });
+  for (let start = 0; start < rows.length; start += 500) {
+    const chunk = JSON.stringify(rows.slice(start, start + 500));
+    await db.run(sql`
+      insert into reviews (id, user_id, card_id, card_state_id, direction, rating, state,
+        elapsed_days, scheduled_days, stability_after, difficulty_after, reviewed_at, source, aid)
+      select r.value ->> 'id', r.value ->> 'userId', r.value ->> 'cardId', r.value ->> 'stateId',
+        'forward', r.value ->> 'rating', 2, 0, 0, 1, 5, r.value ->> 'at', 'web', r.value ->> 'aid'
+      from json_each(${chunk}) r`);
+  }
+  return who;
+}
+
+describe("reading a learner's grades", () => {
+  let who: ServiceContext;
+  const reviews = syntheticReviews({ reviews: 600, seed: 3 });
+
+  beforeAll(async () => {
+    who = await seeded("reader", reviews);
+  }, 60_000);
+
+  it("reads every grade, grouped by card state in time order", async () => {
+    const read = await readGradeHistory(db, who.userId);
+    const expected = historyOf(reviews);
+    expect(read.ratings.length).toBe(reviews.length);
+    expect([...read.lengths].sort()).toEqual([...expected.lengths].sort());
+    expect(read.aided.reduce((a, b) => a + b, 0)).toBe(reviews.filter((r) => r.aided).length);
+    let start = 0;
+    for (const length of read.lengths) {
+      for (let k = start + 1; k < start + length; k++) {
+        expect(read.at[k]).toBeGreaterThanOrEqual(read.at[k - 1] as number);
+      }
+      start += length;
+    }
+  });
+
+  it("leaves out an undone grade", async () => {
+    await db.insert(schema.reviewUndos).values({
+      reviewId: `${who.userId}-review-10`,
+      userId: who.userId,
+      undoneAt: NOW,
+    });
+    expect((await readGradeHistory(db, who.userId)).ratings.length).toBe(reviews.length - 1);
+  });
+});
+
+describe("fitting", () => {
+  it("adopts a fit that predicts a forgetful learner better than the defaults", async () => {
+    const history = historyOf(syntheticReviews({ reviews: 4000 }));
+    const result = await fitWeights(history, null, [], fitter);
+    expect(result.outcome).toBe("adopted");
+    if (result.outcome !== "adopted") return;
+    expect(result.change).toBeLessThan(0);
+    expect(result.weights).toHaveLength(21);
+    expect(result.weights[0]!).toBeLessThan(default_w[0]!);
+  }, 60_000);
+
+  it("keeps weights that already describe the learner", async () => {
+    const history = historyOf(syntheticReviews({ reviews: 4000 }));
+    const result = await fitWeights(history, weightsFrom(FORGETFUL_WEIGHTS), [], fitter);
+    expect(result.outcome).toBe("kept");
+    if (result.outcome === "kept") expect(result.change).toBeGreaterThanOrEqual(0);
+  }, 60_000);
+
+  it("adopts Anki's weights when they beat both the fit and the defaults", async () => {
+    const history = historyOf(syntheticReviews({ reviews: 3000, seed: 11 }));
+    const stuck: Fitter = async () => Float32Array.from(default_w);
+    const result = await fitWeights(history, null, [[...FORGETFUL_WEIGHTS]], stuck);
+    expect(result).toMatchObject({ outcome: "adopted", weights: weightsFrom(FORGETFUL_WEIGHTS) });
+  });
+
+  it("waits for 64 unaided targets", async () => {
+    const history = historyOf(syntheticReviews({ reviews: 60 }));
+    const unused: Fitter = async () => {
+      throw new Error("fitted too early");
+    };
+    expect(await fitWeights(history, null, [], unused)).toEqual({
+      outcome: "too_little_history",
+      reviews: 60,
+    });
+  });
+});
+
+describe("when a fit is due", () => {
+  const at = NOW;
+  it("starts once a learner has 64 reviews", () => {
+    expect(dueTrigger({ reviews: 63, fittedAt: null, fittedReviews: 0 }, at)).toBeNull();
+    expect(dueTrigger({ reviews: 64, fittedAt: null, fittedReviews: 0 }, at)).toBe("doubled");
+  });
+
+  it("comes back when reviews double, or after a month with new reviews", () => {
+    const recent = new Date(at.getTime() - 5 * DAY);
+    const old = new Date(at.getTime() - 31 * DAY);
+    expect(dueTrigger({ reviews: 199, fittedAt: recent, fittedReviews: 100 }, at)).toBeNull();
+    expect(dueTrigger({ reviews: 200, fittedAt: recent, fittedReviews: 100 }, at)).toBe("doubled");
+    expect(dueTrigger({ reviews: 101, fittedAt: old, fittedReviews: 100 }, at)).toBe("monthly");
+    expect(dueTrigger({ reviews: 100, fittedAt: old, fittedReviews: 100 }, at)).toBeNull();
+  });
+});
+
+describe("queueing", () => {
+  const created: FitRunParams[] = [];
+  const queue = {
+    create: async ({ params }: { params: FitRunParams }) => {
+      created.push(params);
+    },
+  };
+
+  it("queues a learner once after an import that brought a log", async () => {
+    const who = await learner(db, "importer", "Importer");
+    await db.insert(schema.learnerSchedulers).values({ userId: who.userId, importedAt: NOW });
+    expect(await queueScheduleFits(db, queue, NOW, { sweep: false })).toEqual({
+      queued: 1,
+      failed: 0,
+    });
+    expect(
+      await queueScheduleFits(db, queue, new Date(NOW.getTime() + 15 * 60_000), {
+        sweep: false,
+      }),
+    ).toEqual({ queued: 0, failed: 0 });
+    expect(created).toEqual([{ userId: who.userId, trigger: "import" }]);
+    await recordFit(db, who.userId, { outcome: "kept", reviews: 900, change: 0.01 }, NOW);
+    expect(
+      await queueScheduleFits(db, queue, new Date(NOW.getTime() + 30 * 60_000), { sweep: false }),
+    ).toEqual({ queued: 0, failed: 0 });
+  });
+
+  it("leaves a learner who turned tuning off alone", async () => {
+    const who = await learner(db, "standard", "Standard");
+    await updateSettings(who, { tunedSchedule: false });
+    await db.insert(schema.learnerSchedulers).values({ userId: who.userId, importedAt: NOW });
+    created.length = 0;
+    await queueScheduleFits(db, queue, NOW, { sweep: false });
+    expect(created).toEqual([]);
+  });
+
+  it("finds an active learner with enough reviews in the daily sweep", async () => {
+    const who = await seeded("sweeper", syntheticReviews({ reviews: 120, seed: 5 }));
+    await db.insert(schema.learnerOpenings).values({ userId: who.userId, openedAt: NOW });
+    created.length = 0;
+    await queueScheduleFits(db, queue, NOW, { sweep: true });
+    expect(created).toContainEqual({ userId: who.userId, trigger: "doubled" });
+  });
+
+  it("requeues a run that never finished after six hours", async () => {
+    const who = await learner(db, "stalled", "Stalled");
+    await db
+      .insert(schema.learnerSchedulers)
+      .values({ userId: who.userId, importedAt: NOW, queuedAt: NOW });
+    created.length = 0;
+    await queueScheduleFits(db, queue, new Date(NOW.getTime() + 60 * 60_000), { sweep: false });
+    expect(created).toEqual([]);
+    await queueScheduleFits(db, queue, new Date(NOW.getTime() + 7 * 3_600_000), { sweep: false });
+    expect(created).toEqual([{ userId: who.userId, trigger: "import" }]);
+  });
+});
+
+describe("adopted weights", () => {
+  it("schedule only while tuning is on", async () => {
+    const who = await learner(db, "adopter", "Adopter");
+    const weights = weightsFrom(FORGETFUL_WEIGHTS)!;
+    await recordFit(
+      db,
+      who.userId,
+      { outcome: "adopted", reviews: 500, change: -0.02, weights },
+      NOW,
+    );
+    expect(await tunedWeights(db, who.userId)).toEqual(weights);
+    expect((await fitInputs(db, who.userId)).current).toEqual(weights);
+    await updateSettings(who, { tunedSchedule: false });
+    expect(await tunedWeights(db, who.userId)).toBeNull();
+    expect((await fitInputs(db, who.userId)).tuned).toBe(false);
+  });
+
+  it("clear Anki's candidates once they have been scored", async () => {
+    const who = await learner(db, "candidate", "Candidate");
+    await db
+      .insert(schema.learnerSchedulers)
+      .values({ userId: who.userId, candidates: [[...FORGETFUL_WEIGHTS]] });
+    expect((await fitInputs(db, who.userId)).candidates).toHaveLength(1);
+    await recordFit(db, who.userId, { outcome: "too_little_history", reviews: 10 }, NOW);
+    expect((await fitInputs(db, who.userId)).candidates).toHaveLength(1);
+    await recordFit(db, who.userId, { outcome: "kept", reviews: 500, change: 0 }, NOW);
+    expect((await fitInputs(db, who.userId)).candidates).toEqual([]);
+  });
+});

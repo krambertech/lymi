@@ -43,6 +43,7 @@ export function defaultSettings(userId: string): UserSettings {
     onboardedAt: null,
     learningKind: null,
     learningLanguage: null,
+    tunedSchedule: true,
     createdAt: now,
     updatedAt: now,
   };
@@ -69,7 +70,8 @@ export async function updateSettings(ctx: ServiceContext, patch: SettingsPatch) 
     patch.appLanguage === undefined &&
     patch.dailyGoal === undefined &&
     patch.sessionReplay === undefined &&
-    patch.learningEmails === undefined
+    patch.learningEmails === undefined &&
+    patch.tunedSchedule === undefined
   )
     return getSettings(ctx);
   const before = await getSettings(ctx);
@@ -79,6 +81,8 @@ export async function updateSettings(ctx: ServiceContext, patch: SettingsPatch) 
   const emailsChanged =
     patch.learningEmails !== undefined &&
     patch.learningEmails !== (before.learningEmails !== false);
+  const tunedChanged =
+    patch.tunedSchedule !== undefined && patch.tunedSchedule !== before.tunedSchedule;
   const update = ctx.db
     .update(schema.userSettings)
     .set({
@@ -92,10 +96,11 @@ export async function updateSettings(ctx: ServiceContext, patch: SettingsPatch) 
       }),
       ...(patch.sessionReplay !== undefined && { sessionReplay: patch.sessionReplay }),
       ...(patch.learningEmails !== undefined && { learningEmails: patch.learningEmails }),
+      ...(patch.tunedSchedule !== undefined && { tunedSchedule: patch.tunedSchedule }),
       updatedAt: new Date(),
     })
     .where(eq(schema.userSettings.userId, ctx.userId));
-  if (replayChanged || emailsChanged) {
+  if (replayChanged || emailsChanged || tunedChanged) {
     await ctx.db.batch([
       update,
       ...(replayChanged
@@ -118,11 +123,23 @@ export async function updateSettings(ctx: ServiceContext, patch: SettingsPatch) 
             }),
           ]
         : []),
+      ...(tunedChanged
+        ? [
+            auditStatement(ctx, {
+              entity: "account",
+              action: "schedule.tuned_choice",
+              id: ctx.userId,
+              details: { on: patch.tunedSchedule },
+            }),
+          ]
+        : []),
     ]);
     if (replayChanged)
       track(ctx.analytics, { name: "session_replay_set", on: patch.sessionReplay === true });
     if (emailsChanged && patch.learningEmails === false)
       track(ctx.analytics, { name: "email_unsubscribed", via: "settings" });
+    if (tunedChanged)
+      track(ctx.analytics, { name: "tuned_schedule_set", on: patch.tunedSchedule === true });
   } else await update;
   if (patch.dailyGoal !== undefined) {
     await applyGoalToToday(ctx, patch.dailyGoal);

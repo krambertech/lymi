@@ -138,6 +138,7 @@ export const lymi: SourceAdapter<LymiNote> = {
       audio: 0,
       unsupported: 0,
       languages: Object.fromEntries(manifest.decks.map((deck) => [deck.id, deck.defaultLanguage])),
+      ...(manifest.scheduler?.weights ? { schedulerWeights: [manifest.scheduler.weights] } : {}),
     };
     const counts = new Map<string, number>();
     for (const card of lines(bytes)) {

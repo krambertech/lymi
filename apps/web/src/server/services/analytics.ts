@@ -35,7 +35,9 @@ export function track(dataset: AnalyticsWriter | undefined, event: AnalyticsEven
                   ? `${event.format}:${event.scope}`
                   : event.name === "apple_revocation_attempted"
                     ? `${event.outcome}:${event.reason ?? ""}`
-                    : "";
+                    : event.name === "schedule_fitted"
+                      ? `${event.trigger}:${event.outcome}`
+                      : "";
   const value =
     event.name === "card_added" || event.name === "enrichment_finished"
       ? event.count

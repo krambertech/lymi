@@ -186,6 +186,22 @@ function readModels(db: SqliteFile) {
   return { models, decks };
 }
 
+const FSRS_PARAMS_FIELDS = [6, 5, 3];
+const MAX_WEIGHT_SETS = 10;
+
+function fsrsWeights(db: SqliteFile): number[][] {
+  if (!db.hasTable("deck_config")) return [];
+  const found = new Map<string, number[]>();
+  for (const row of db.rows("deck_config")) {
+    const config = decodeProto(blob(row.config));
+    const weights = FSRS_PARAMS_FIELDS.map((field) => proto.floats(config, field)).find(
+      (list) => list.length > 0,
+    );
+    if (weights && found.size < MAX_WEIGHT_SETS) found.set(weights.join(","), weights);
+  }
+  return [...found.values()];
+}
+
 /** A card's due date in ms from Anki's mix of day numbers and timestamps. */
 function dueOf(row: SqlRow, crt: number): number | null {
   // A card in a filtered deck keeps its home deck's due date in `odue`.
@@ -342,6 +358,7 @@ export const anki: SourceAdapter<AnkiNote> = {
     const db = await readCollection(file, entry);
     const media = await mediaIndex(file, zip);
     const { models, decks } = readModels(db);
+    const schedulerWeights = fsrsWeights(db);
     const crt = int([...db.rows("col")][0]?.crt);
 
     // Revlog ids are millisecond timestamps and its rows come in rowid order, so each card's
@@ -388,6 +405,7 @@ export const anki: SourceAdapter<AnkiNote> = {
       pictures: 0,
       audio: 0,
       unsupported: 0,
+      ...(schedulerWeights.length > 0 ? { schedulerWeights } : {}),
     };
     const supported = (row: SqlRow) => {
       const model = models.get(String(row.mid));

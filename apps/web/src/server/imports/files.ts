@@ -347,6 +347,14 @@ export const proto = {
     const bytes = fields.find((f) => f.number === number)?.bytes;
     return bytes ? decodeProto(bytes) : undefined;
   },
+  floats(fields: ProtoField[], number: number): number[] {
+    return proto.all(fields, number).flatMap((bytes) => {
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      return Array.from({ length: Math.floor(bytes.length / 4) }, (_, i) =>
+        view.getFloat32(i * 4, true),
+      );
+    });
+  },
   all(fields: ProtoField[], number: number): Uint8Array[] {
     return fields.flatMap((f) => (f.number === number && f.bytes ? [f.bytes] : []));
   },

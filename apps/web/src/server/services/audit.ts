@@ -84,6 +84,7 @@ type AccountAction =
   | "ai.consent"
   | "replay.choice"
   | "email.learning_choice"
+  | "schedule.tuned_choice"
   | "analytics.review_start"
   | "rename"
   | "avatar.upload"

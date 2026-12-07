@@ -96,6 +96,8 @@ Lymi is a flashcard app for learning any subject with spaced repetition. Cards c
 
 **Rest day**: A past day that fell short of its goal, with reviews or none, and still kept the run, because the run had no other rest day in the six days before it. Automatic and never declared or stored. It keeps the streak without adding to it; any other short day breaks the run. _Avoid_: Freeze, skip, pass, grace
 
+**Tuned schedule**: The FSRS weights Lymi fits to one learner's own grades and adopts only when they predict that learner's recall better than the weights in use, an Anki import's weights included. On by default and silent; turning it off returns to the standard schedule. It changes the next interval of a card only when that card is graded. Stored as `tunedSchedule` and `learner_schedulers`. _Avoid_: Optimizer, personalised algorithm, adaptive schedule (adaptive is the pronunciation switch)
+
 **Review day**: One learner-local date measured against its goal. It is open until satisfied, then goal met or exhausted; a day Lymi confirms had nothing eligible is nothing due. The day boundary follows the review timezone. _Avoid_: Session, day (in the API)
 
 **Daily goal**: How many recall attempts satisfy a learner-local day's streak goal: 25 for a new account from its first visit to Today or a skipped Welcome, the learner's choice at Welcome on the phone, and 50 for an account from before either. Every accepted grade counts, Forgot and a card seen again included; completing every eligible review below the goal also satisfies the day. Changed afterwards only in the streak modal. _Avoid_: Target, quota, XP, cards per day

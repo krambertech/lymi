@@ -21,6 +21,7 @@ export type LogEvent =
   | "card_picture_not_stored"
   | "consent_analytics_failed"
   | "cron_job_failed"
+  | "schedule_fit_not_queued"
   | "deck_choice_failed"
   | "email_bounced"
   | "email_budget_unreadable"

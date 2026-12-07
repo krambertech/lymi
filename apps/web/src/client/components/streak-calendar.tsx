@@ -201,39 +201,41 @@ export function StreakCalendar({
                 const reviews = plural(count, { one: "# review", other: "# reviews" });
                 // Each way a day can end has its own sentence: only one of them met a goal.
                 const label =
-                  away && !on
-                    ? isToday
-                      ? t`Today, ${day}: on a break`
-                      : count === 0
-                        ? t`${day}: on a break`
-                        : t`${day}: on a break, ${reviews}`
-                    : future
-                      ? t`${day}: not yet`
-                      : resting
-                        ? count === 0
-                          ? t`${day}: rest day`
-                          : t`${day}: rest day, ${reviews}`
-                        : entry?.outcome === "nothing_due"
-                          ? isToday
-                            ? t`Today, ${day}: nothing due`
-                            : t`${day}: nothing due`
-                          : count === 0
+                  picking && date < today
+                    ? day
+                    : away && !on
+                      ? isToday
+                        ? t`Today, ${day}: on a break`
+                        : count === 0
+                          ? t`${day}: on a break`
+                          : t`${day}: on a break, ${reviews}`
+                      : future
+                        ? t`${day}: not yet`
+                        : resting
+                          ? count === 0
+                            ? t`${day}: rest day`
+                            : t`${day}: rest day, ${reviews}`
+                          : entry?.outcome === "nothing_due"
                             ? isToday
-                              ? t`Today, ${day}: no reviews yet`
-                              : t`${day}: no reviews`
-                            : entry?.outcome === "goal_met"
+                              ? t`Today, ${day}: nothing due`
+                              : t`${day}: nothing due`
+                            : count === 0
                               ? isToday
-                                ? t`Today, ${day}: goal reached, ${reviews}`
-                                : t`${day}: goal reached, ${reviews}`
-                              : entry?.outcome === "exhausted"
+                                ? t`Today, ${day}: no reviews yet`
+                                : t`${day}: no reviews`
+                              : entry?.outcome === "goal_met"
                                 ? isToday
-                                  ? t`Today, ${day}: all due cards reviewed, ${reviews}`
-                                  : t`${day}: all due cards reviewed, ${reviews}`
-                                : isToday
-                                  ? t`Today, ${day}: ${reviews}`
-                                  : on
-                                    ? t`${day}: ${reviews}`
-                                    : t`${day}: ${reviews}, goal missed`;
+                                  ? t`Today, ${day}: goal reached, ${reviews}`
+                                  : t`${day}: goal reached, ${reviews}`
+                                : entry?.outcome === "exhausted"
+                                  ? isToday
+                                    ? t`Today, ${day}: all due cards reviewed, ${reviews}`
+                                    : t`${day}: all due cards reviewed, ${reviews}`
+                                  : isToday
+                                    ? t`Today, ${day}: ${reviews}`
+                                    : on
+                                      ? t`${day}: ${reviews}`
+                                      : t`${day}: ${reviews}, goal missed`;
                 const marks = (
                   <>
                     {resting ? (
@@ -288,12 +290,6 @@ export function StreakCalendar({
                           drawAt >= 0 && "streak-pop",
                         )}
                         style={delay}
-                      />
-                    )}
-                    {ends && (
-                      <i
-                        aria-hidden="true"
-                        className="absolute top-1/2 left-1/2 block size-8 -translate-1/2 rounded-full bg-plate shadow-[inset_0_0_0_2px_var(--ink)]"
                       />
                     )}
                     {isToday && !on && (

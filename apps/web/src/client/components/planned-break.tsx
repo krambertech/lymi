@@ -156,12 +156,12 @@ export function PlanBreakView({
         </p>
       </div>
       <StreakCalendar
-        days={new Map(summary.days.map((d) => [d.date, d]))}
+        days={new Map()}
         today={today}
         month={month}
         onMonth={setMonth}
         firstMonth={today.slice(0, 7)}
-        breaks={chosen ? [chosen] : []}
+        breaks={chosen ? [chosen] : start ? [{ start, end: start }] : []}
         picking={{ start, end, onPick: pick }}
       />
       {chosen && (

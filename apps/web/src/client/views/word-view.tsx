@@ -293,7 +293,7 @@ function spanLabel(i18n: I18n, days: number): string {
 const HISTORY_ROWS = 8;
 
 /** A field at rest: its label, the AI badge when the AI wrote it, and the text. */
-function ReadField({
+export function ReadField({
   label,
   aside,
   value,
@@ -751,6 +751,7 @@ export function WordView({
                     )
                   }
                   speaker={exampleSound && <ExampleAudioButton sound={exampleSound} />}
+                  labelled
                 />
                 {owner && translation && card.exampleTranslationStale && (
                   <p className="text-sm text-ink-muted">

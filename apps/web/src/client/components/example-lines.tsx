@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { type KnownReadings, stripReadings, textDirection } from "@lymi/core";
 import { clsx } from "clsx";
-import type { ReactNode } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 import { Skeleton } from "./skeleton";
 import { ExampleText } from "./term-text";
 
@@ -20,9 +20,14 @@ interface Props {
   speaker?: ReactNode;
   /** Plays the example when the sentence itself is clicked. */
   onPlay?: (() => void) | undefined;
+  labelled?: boolean | undefined;
 }
 
+export type ExampleLook = "today" | "plain" | "label" | "rule";
+export const ExampleLookContext = createContext<ExampleLook | null>(null);
+
 const LINE = "hyphenate whitespace-pre-line [overflow-wrap:anywhere]";
+const PLAIN_LINE = "whitespace-pre-line [overflow-wrap:anywhere]";
 
 /** A card's example as one inset block: the sentence over its translation, the speaker in the corner. */
 export function ExampleLines({
@@ -35,9 +40,16 @@ export function ExampleLines({
   badge,
   speaker,
   onPlay,
+  labelled,
 }: Props) {
   const { i18n } = useLingui();
+  const look = useContext(ExampleLookContext);
   const lang = language ?? undefined;
+  if (look && look !== "today" && !language) {
+    return (
+      <PlainExample look={look} example={example} translation={translation} labelled={labelled} />
+    );
+  }
   return (
     <div className="relative grid gap-1 rounded-lg bg-plate-nested px-3.5 py-3">
       {/* The room is on this box, in the interface's direction, since the corner stays put under a right-to-left sentence. */}
@@ -81,6 +93,32 @@ export function ExampleLines({
           {speaker}
         </span>
       )}
+    </div>
+  );
+}
+
+function PlainExample({
+  look,
+  example,
+  translation,
+  labelled,
+}: {
+  look: Exclude<ExampleLook, "today">;
+  example: string;
+  translation?: string | null | undefined;
+  labelled?: boolean | undefined;
+}) {
+  const { t } = useLingui();
+  const tone = labelled ? "text-ink" : "text-ink-secondary";
+  return (
+    <div className={clsx("grid gap-1", look === "rule" && "border-s-2 border-edge-strong ps-3")}>
+      {look === "label" && !labelled && (
+        <p className="text-xs font-medium tracking-[0.08em] text-ink-muted uppercase">{t`Example`}</p>
+      )}
+      <p dir="auto" className={clsx(PLAIN_LINE, "text-md leading-relaxed", tone)}>
+        {example}
+      </p>
+      {translation && <p className={clsx(PLAIN_LINE, "text-base text-ink-muted")}>{translation}</p>}
     </div>
   );
 }

@@ -51,7 +51,7 @@ export function RecallLevelPrototype() {
         <SettingsGroup
           id="review"
           title="How much to review"
-          description="Remembering more takes more reviews. A change applies to each card the next time you review it, so your days shift over a few weeks."
+          description="Applies to each card at its next review."
         >
           <div className="grid gap-2">
             <Rows {...props} />
@@ -83,7 +83,7 @@ function Rows({ learner, level, onLevel }: TakeProps) {
           <span className="flex flex-1 items-baseline justify-between gap-3">
             <span className="text-base font-medium text-ink">{l.name}</span>
             <span className="text-sm tabular-nums text-ink-secondary">
-              About {average(forecast(learner, l.value))} reviews a day
+              About {average(forecast(learner, l.value))} a day
             </span>
           </span>
         </RadioCard>
@@ -96,15 +96,15 @@ function Summary({ learner, level }: { learner: Learner; level: Level }) {
   const days = forecast(learner, level);
   const busy = overGoal(days, learner.goal);
   const chosen = LEVELS.find((l) => l.value === level);
-  const recall = `You’ll remember about ${chosen?.percent}% of cards when they come up.`;
+  const recall = `You’ll remember about ${chosen?.percent}% of cards.`;
   return (
     <p className="text-sm text-ink-secondary">
       {recall}{" "}
       {busy === 0
-        ? `That fits within your daily goal of ${learner.goal}.`
+        ? `Within your daily goal of ${learner.goal}.`
         : busy === days.length
-          ? `That’s more than your daily goal of ${learner.goal} every day, and cards past your goal wait for another day.`
-          : `On ${busy} of the next 30 days that’s more than your daily goal of ${learner.goal}, and cards past your goal wait for another day.`}
+          ? `Over your daily goal of ${learner.goal} every day.`
+          : `Over your daily goal of ${learner.goal} on ${busy} of the next 30 days.`}
     </p>
   );
 }
@@ -134,10 +134,10 @@ function Adaptive({
           </FieldLabel>
           <FieldDescription>
             {!on
-              ? "Off. Cards come up on the standard timing everyone starts with."
+              ? "Off. Cards use the standard timing."
               : waiting
-                ? `Lymi learns how quickly you forget from your grades. It starts after about ${learner.reviewsToAdapt} more reviews.`
-                : "Lymi learns how quickly you forget from your grades and times each card to match."}
+                ? `Starts after about ${learner.reviewsToAdapt} more reviews.`
+                : "Times each card to how fast you forget."}
           </FieldDescription>
         </FieldContent>
         <Switch className="self-center" checked={on} onCheckedChange={onChange} />

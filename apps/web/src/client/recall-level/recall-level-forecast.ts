@@ -1,23 +1,20 @@
 export type Level = "fewer" | "balanced" | "more";
 
-export const LEVELS: { value: Level; name: string; percent: number; line: string }[] = [
+export const LEVELS: { value: Level; name: string; percent: number }[] = [
   {
     value: "fewer",
     name: "Fewer reviews",
     percent: 85,
-    line: "Remember about 85%.",
   },
   {
     value: "balanced",
     name: "Balanced",
     percent: 90,
-    line: "Remember about 90%. The default.",
   },
   {
     value: "more",
     name: "Remember more",
     percent: 95,
-    line: "Remember about 95%.",
   },
 ];
 

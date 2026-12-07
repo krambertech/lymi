@@ -30,7 +30,7 @@ const REST_EDGE = "border-y-2 border-dashed border-amber";
 const REST = `${REST_FILL} ${REST_EDGE}`;
 
 const PLANNED = "bg-plate-nested border-y-2 border-dashed border-ink-muted/40";
-const PICKED = `${RUN_FILL} border-y-2 border-transparent`;
+const PICKED = "bg-[color-mix(in_oklab,var(--amber)_40%,var(--plate))] border-y-2 border-transparent";
 
 /** A local date as a Date at noon UTC, so formatting it in UTC can never slip a day. */
 const asDate = (date: string) => new Date(`${date}T12:00:00Z`);
@@ -294,7 +294,13 @@ export function StreakCalendar({
                         style={delay}
                       />
                     )}
-                    {isToday && !on && (
+                    {ends && (
+                      <i
+                        aria-hidden="true"
+                        className="absolute top-1/2 left-1/2 block size-8 -translate-1/2 rounded-full bg-amber"
+                      />
+                    )}
+                    {isToday && !on && !ends && (
                       <i
                         aria-hidden="true"
                         className="absolute top-1/2 left-1/2 block size-8 -translate-1/2 rounded-full edge-strong"
@@ -312,7 +318,11 @@ export function StreakCalendar({
                       aria-hidden="true"
                       className={clsx(
                         "relative text-sm tabular-nums",
-                        on ? "font-medium text-ink" : "text-ink-muted",
+                        ends
+                          ? "font-semibold text-amber-ink"
+                          : on || (picking && away)
+                            ? "font-medium text-ink"
+                            : "text-ink-muted",
                         isToday && "font-semibold",
                         picking && !pickable && "opacity-40",
                       )}

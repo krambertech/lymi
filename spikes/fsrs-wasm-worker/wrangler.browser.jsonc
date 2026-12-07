@@ -1,0 +1,7 @@
+{
+  "name": "fsrs-spike-browser",
+  "main": "src/browser.ts",
+  // Same as apps/web/wrangler.jsonc, so workerd behaves as the product Worker does.
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"]
+}

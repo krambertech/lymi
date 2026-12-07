@@ -57,6 +57,7 @@ import { deckSections, sections } from "./routes/sections";
 import { series } from "./routes/series";
 import { settings } from "./routes/settings";
 import { stats } from "./routes/stats";
+import { spikeFsrsFit } from "./routes/spike-fsrs-fit";
 import { deckTags, tags } from "./routes/tags";
 import { renameLearner } from "./services/account";
 import { recordRequest } from "./services/analytics";
@@ -280,6 +281,9 @@ if (import.meta.env.DEV || import.meta.env.LYMI_APP_PREVIEW) {
   const { dev } = await import("./routes/dev");
   app.route("/api/dev", dev);
 }
+
+// DO NOT MERGE: slice 2 spike, kept in the production build to measure its bundle cost.
+app.route("/api/spike/fsrs-fit", spikeFsrsFit);
 
 // Resend's delivery reports are signed, not sent with a session.
 app.route("/api/email/events", emailEvents);

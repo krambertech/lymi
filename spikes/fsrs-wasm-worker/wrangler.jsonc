@@ -1,0 +1,9 @@
+{
+  "name": "fsrs-spike",
+  "main": "src/index.ts",
+  // Same as apps/web/wrangler.jsonc, so workerd behaves as the product Worker does.
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // The paid plan's ceiling, so a long fit is not cut off locally before it is measured.
+  "limits": { "cpu_ms": 300000 }
+}

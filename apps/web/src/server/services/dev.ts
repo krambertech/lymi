@@ -112,7 +112,6 @@ export async function resetAccount(
         ),
       ),
     db.delete(schema.userSettings).where(eq(schema.userSettings.userId, userId)),
-    // Weights fitted to the reviews the reseed deletes would schedule its new ones.
     db.delete(schema.learnerSchedulers).where(eq(schema.learnerSchedulers.userId, userId)),
     // The connection names decks by id, which the reseed replaces.
     db.delete(schema.readwiseBooks).where(eq(schema.readwiseBooks.userId, userId)),

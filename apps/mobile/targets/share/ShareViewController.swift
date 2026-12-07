@@ -42,7 +42,8 @@ final class ShareViewController: UIViewController {
 
   /// Selected text without a link is one card, as before, with the page's title as its source when
   /// the app sends one. A shared link, or text around one as YouTube and Spotify share, opens the
-  /// pick list.
+  /// pick list. Safari sends a page as a link with its title as the item's text, and a selection as
+  /// text alone, so an item's text counts only when the item carries no link.
   private func shared() async -> Shared {
     let items = extensionContext?.inputItems.compactMap { $0 as? NSExtensionItem } ?? []
     var text = ""
@@ -50,12 +51,15 @@ final class ShareViewController: UIViewController {
     var link: URL?
     for item in items {
       if source.isEmpty, let title = item.attributedTitle?.string { source = title }
+      var carriesLink = false
       for provider in item.attachments ?? [] {
-        if link == nil, provider.hasItemConformingToTypeIdentifier(UTType.url.identifier),
+        if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier),
           let url = try? await provider.loadItem(forTypeIdentifier: UTType.url.identifier) as? URL,
-          !url.isFileURL
+          isWeb(url)
         {
-          link = url
+          carriesLink = true
+          if link == nil { link = url }
+          continue
         }
         if text.isEmpty, provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier),
           let shared = try? await provider.loadItem(
@@ -64,12 +68,14 @@ final class ShareViewController: UIViewController {
           text = shared
         }
       }
-      if text.isEmpty, let content = item.attributedContentText?.string { text = content }
+      if text.isEmpty, !carriesLink, let content = item.attributedContentText?.string {
+        text = content
+      }
     }
     let inText = webLink(in: text)
     let term = clean(text, limit: 500)
     if inText == nil && !term.isEmpty { return .text(term: term, source: clean(source, limit: 200)) }
-    if let url = [link].compactMap({ $0 }).first(where: isWeb) ?? inText {
+    if let url = link ?? inText {
       return .link(url.absoluteString)
     }
     return .text(term: "", source: clean(source, limit: 200))

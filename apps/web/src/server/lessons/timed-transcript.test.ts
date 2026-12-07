@@ -73,6 +73,18 @@ describe("timedSentences", () => {
     ]);
   });
 
+  it("keeps a caption's second line", () => {
+    const broken =
+      "0:00\n0 seconds\nHello everybody\nand welcome to this lesson.\n0:04\n4 seconds\nToday we read.\n0:08\n8 seconds\nLet's start.";
+    expect(timedSentences(broken)?.[0]).toEqual({
+      at: 0,
+      text: "Hello everybody and welcome to this lesson.",
+    });
+    const glued =
+      "0:000 secondsHello everybody\nand welcome to this lesson.\n0:044 secondsToday we read.\n0:088 secondsLet's start.";
+    expect(timedSentences(glued)?.[0]?.text).toBe("Hello everybody and welcome to this lesson.");
+  });
+
   it("reads hours", () => {
     const text =
       "1:02:031 hour, 2 minutes, 3 secondsEsimene lause.\n1:02:101 hour, 2 minutes, 10 secondsTeine lause.\n1:02:201 hour, 2 minutes, 20 secondsKolmas lause.";

@@ -137,9 +137,7 @@ function withoutLabel(rest: string, at: number): { rest: string; labelled: boole
   return { rest, labelled: false };
 }
 
-function headingLike(line: string): boolean {
-  return line.length <= 80 && !/[.!?。！？…]["'”’»)]*$/u.test(line);
-}
+const CHAPTER = /^[\p{L}\p{M}]+(?:\s[\p{L}\p{M}]+)?\s\d{1,3}\s*[:：]\s*\S/u;
 
 function segmentsOf(text: string): Segment[] {
   const lines = text.split(/\r\n|\r|\n/).map((line) => line.trim());
@@ -148,9 +146,7 @@ function segmentsOf(text: string): Segment[] {
   let extra: string[] = [];
   const close = () => {
     if (!current) return;
-    const heading = extra.length > 0 && headingLike(extra.at(-1) ?? "");
-    const kept = current.labelled ? [] : heading ? extra.slice(0, -1) : extra;
-    const parts = [...current.parts, ...kept];
+    const parts = [...current.parts, ...extra.filter((line) => !CHAPTER.test(line))];
     const joined = parts.join(" ").replace(CUE, " ").replace(/\s+/g, " ").trim();
     if (joined) segments.push({ at: current.at, text: joined, labelled: current.labelled });
     current = null;

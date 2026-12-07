@@ -39,7 +39,9 @@ interface FormulaProps {
 export function Formula({ tex, source, display = false }: FormulaProps) {
   const katex = useKatex();
   const ref = useRef<HTMLSpanElement>(null);
-  const [failed, setFailed] = useState(false);
+  const drawing = `${display ? "D" : "I"}${tex}`;
+  const [failedOn, setFailedOn] = useState<string | null>(null);
+  const failed = failedOn === drawing;
   useLayoutEffect(() => {
     const element = ref.current;
     if (!katex || !element) return;
@@ -51,12 +53,11 @@ export function Formula({ tex, source, display = false }: FormulaProps) {
         maxSize: 20,
         maxExpand: 200,
       });
-      setFailed(false);
     } catch {
       element.textContent = "";
-      setFailed(true);
+      setFailedOn(drawing);
     }
-  }, [katex, tex, display]);
+  }, [katex, tex, display, drawing]);
   if (!katex || failed) {
     return (
       <span

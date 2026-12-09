@@ -16,7 +16,7 @@ i18n.activate("en");
 vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<typeof import("@tanstack/react-router")>()),
   createFileRoute: () => (options: { component: ComponentType }) => ({ options }),
-  Link: (props: ComponentProps<"a">) => <a {...props} />,
+  Link: ({ children, ...props }: ComponentProps<"a">) => <a {...props}>{children}</a>,
 }));
 vi.mock("../lib/i18n", async (original) => ({
   ...(await original<typeof import("../lib/i18n")>()),
@@ -44,10 +44,15 @@ test("a language picked from the kept copy leaves Learning emails locked until t
   const answered = new Promise<void>((resolve) => {
     answer = resolve;
   });
+  let refuse = () => {};
+  const refused = new Promise<void>((resolve) => {
+    refuse = resolve;
+  });
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const path = new URL(String(input), location.href).pathname;
     if (init?.method === "PATCH") {
       writes.push(JSON.parse(String(init.body)));
+      await refused;
       return Response.json({ error: "unavailable" }, { status: 503 });
     }
     if (path === "/api/settings") {
@@ -85,6 +90,10 @@ test("a language picked from the kept copy leaves Learning emails locked until t
   await userEvent.click(page.getByRole("combobox", { name: "Language" }));
   await userEvent.click(page.getByRole("option", { name: "Українська" }));
   await expect.poll(() => writes).toEqual([{ appLanguage: "uk" }]);
+  await expect.element(toggle).toBeChecked();
+  await expect.element(toggle).toBeDisabled();
+
+  refuse();
   await expect
     .element(page.getByText("Couldn’t save the language. Check your connection and try again."))
     .toBeVisible();

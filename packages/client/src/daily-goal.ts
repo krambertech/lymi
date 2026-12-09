@@ -16,7 +16,7 @@ export function useDailyGoal(): {
   const before = useRef<{
     streak: StreakOut | undefined;
     settings: Settings | undefined;
-    settingsReadAt: number | undefined;
+    settingsReadAt: number;
   } | null>(null);
 
   const setGoal = (dailyGoal: number) => {
@@ -30,7 +30,7 @@ export function useDailyGoal(): {
         },
     );
     qc.setQueryData<Settings>(settingsQuery.queryKey, (s) => s && { ...s, dailyGoal }, {
-      updatedAt: qc.getQueryState(settingsQuery.queryKey)?.dataUpdatedAt,
+      updatedAt: qc.getQueryState(settingsQuery.queryKey)?.dataUpdatedAt ?? Date.now(),
     });
   };
 
@@ -44,7 +44,7 @@ export function useDailyGoal(): {
       before.current ??= {
         streak: qc.getQueryData<StreakOut>(streakQuery.queryKey),
         settings: qc.getQueryData<Settings>(settingsQuery.queryKey),
-        settingsReadAt: qc.getQueryState(settingsQuery.queryKey)?.dataUpdatedAt,
+        settingsReadAt: qc.getQueryState(settingsQuery.queryKey)?.dataUpdatedAt ?? Date.now(),
       };
       await Promise.all([
         qc.cancelQueries({ queryKey: streakQuery.queryKey }),

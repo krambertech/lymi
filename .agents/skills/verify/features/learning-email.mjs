@@ -35,7 +35,7 @@ export default async function drive({ page, step, api, expect }) {
   await step("Open Settings while learning emails are on", async () => {
     await page.goto("/settings");
     await expect(page.getByRole("switch", { name: "Learning emails" })).toBeChecked();
-    await page.waitForTimeout(1500);
+    await expect.poll(() => page.evaluate(keptQueries)).toContain('"queryKey":["settings"]');
     return api("/api/settings");
   });
 
@@ -70,5 +70,28 @@ export default async function drive({ page, step, api, expect }) {
     await expect(page.getByText("A few emails when cards are ready")).toBeVisible();
     await expect.poll(async () => (await api("/api/settings")).learningEmails).toBe(true);
     return api("/api/settings");
+  });
+}
+
+async function keptQueries() {
+  const names = (await indexedDB.databases()).map((d) => d.name);
+  if (!names.includes("lymi")) return "";
+  return new Promise((resolve) => {
+    const open = indexedDB.open("lymi");
+    open.onerror = () => resolve("");
+    open.onsuccess = () => {
+      const db = open.result;
+      if (!db.objectStoreNames.contains("cache")) {
+        db.close();
+        resolve("");
+        return;
+      }
+      const read = db.transaction("cache").objectStore("cache").get("queries");
+      read.onerror = () => resolve("");
+      read.onsuccess = () => {
+        db.close();
+        resolve(typeof read.result === "string" ? read.result : JSON.stringify(read.result ?? ""));
+      };
+    };
   });
 }

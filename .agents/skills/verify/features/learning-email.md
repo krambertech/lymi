@@ -20,6 +20,6 @@ The series that reaches a learner who has stopped: one email per person, a card 
 
 ## Gotchas
 
-The device writes its copy of the query cache at most once a second, so the recipe stays on Settings for a moment before leaving; without a kept copy there is nothing stale to lock.
+The device writes its copy of the query cache at most once a second, so the recipe waits on Settings until IndexedDB `lymi` holds the settings query; without a kept copy there is nothing stale to lock.
 
 The local Worker reads `.dev.vars`, so a real send through `/emails` needs `RESEND_API_KEY` there. A sent email's links point at localhost unless they come from the sample data.

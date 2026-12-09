@@ -39,19 +39,23 @@ function SettingsRoute() {
     onMutate: async (appLanguage) => {
       await qc.cancelQueries({ queryKey: settingsQuery.queryKey });
       const previous = qc.getQueryData<Settings>(settingsQuery.queryKey);
+      const readAt = qc.getQueryState(settingsQuery.queryKey)?.dataUpdatedAt ?? Date.now();
       if (previous) {
-        qc.setQueryData<Settings>(settingsQuery.queryKey, {
-          ...previous,
-          appLanguage,
-          meaningLanguage: appLanguage,
-        });
+        qc.setQueryData<Settings>(
+          settingsQuery.queryKey,
+          { ...previous, appLanguage, meaningLanguage: appLanguage },
+          { updatedAt: readAt },
+        );
       }
       activate(appLanguage);
-      return { previous };
+      return { previous, readAt };
     },
     onError: (_error, _variables, context) => {
-      if (context?.previous) qc.setQueryData(settingsQuery.queryKey, context.previous);
+      if (context?.previous) {
+        qc.setQueryData(settingsQuery.queryKey, context.previous, { updatedAt: context.readAt });
+      }
       activate(context?.previous?.appLanguage ?? pickLocale());
+      void qc.invalidateQueries({ queryKey: settingsQuery.queryKey });
     },
     onSuccess: (value) => qc.setQueryData(settingsQuery.queryKey, value),
   });

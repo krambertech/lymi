@@ -32,6 +32,7 @@ const { server } = vi.hoisted(() => ({
     updateSettings: vi.fn(),
     delays: {} as Record<number, number>,
     stored: undefined as number | undefined,
+    read: Promise.resolve(),
   },
 }));
 
@@ -39,7 +40,13 @@ vi.mock("../lib/queries", async (original) => {
   const { queryOptions } = await import("@tanstack/react-query");
   return {
     ...(await original<typeof import("../lib/queries")>()),
-    settingsQuery: queryOptions({ queryKey: ["settings"], queryFn: () => server.settings }),
+    settingsQuery: queryOptions({
+      queryKey: ["settings"],
+      queryFn: async () => {
+        await server.read;
+        return { ...server.settings };
+      },
+    }),
     forecastQuery: queryOptions({
       queryKey: ["forecast"],
       queryFn: () => {
@@ -71,13 +78,16 @@ afterEach(() => {
   server.delays = {};
   server.stored = undefined;
   server.settings.reviewsUntilTuned = 0;
+  server.settings.tunedSchedule = true;
+  server.read = Promise.resolve();
   server.forecast.levels = structuredClone(levels);
   onlineManager.setOnline(true);
 });
 
-async function renderSection() {
+async function renderSection(kept?: typeof server.settings) {
   const { ReviewAmountSection } = await import("./review-amount-section");
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  if (kept) client.setQueryData(["settings"], kept, { updatedAt: Date.now() - 60_000 });
   render(
     <QueryClientProvider client={client}>
       <I18nProvider i18n={i18n}>
@@ -169,4 +179,22 @@ test("turning adapting off works the reviews a day out again", async () => {
   server.forecast.levels = levels.map((l) => ({ ...l, average: l.average + 10 }));
   await userEvent.click(page.getByRole("switch", { name: "Adapt to my memory" }));
   await expect.element(page.getByText("About 61 a day")).toBeVisible();
+});
+
+test("adapting can't be switched from a kept copy until this visit's read arrives", async () => {
+  let answer = () => {};
+  server.read = new Promise((resolve) => {
+    answer = resolve;
+  });
+  server.settings.tunedSchedule = false;
+  await renderSection({ ...server.settings, tunedSchedule: true });
+  const toggle = page.getByRole("switch", { name: "Adapt to my memory" });
+  await expect.element(toggle).toBeChecked();
+  await expect.element(toggle).toBeDisabled();
+
+  answer();
+  await expect.element(toggle).not.toBeChecked();
+  await expect.element(toggle).toBeEnabled();
+  await userEvent.click(toggle);
+  await expect.poll(() => server.updateSettings.mock.calls).toEqual([[{ tunedSchedule: true }]]);
 });

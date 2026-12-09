@@ -6,6 +6,8 @@ Lint holds this app's mechanical rules (kebab-case client files, `useReduceMotio
 
 The service worker precaches the shell and caches audio clips; every other API response goes through TanStack Query, so offline reviews have one data path.
 
+A query's first render can be a copy kept from an earlier visit, days old. A switch flips whatever it shows, so a Settings switch reads through `useFreshSettings` in `lib/fresh-settings.ts` and stays locked until a read made on this visit arrives. A radio sends the option picked, so it can act on the kept copy.
+
 ## Server
 
 Routes in `src/server/routes` parse, describe for OpenAPI and return; services in `src/server/services` hold the logic and own database access. Every write goes through `src/server/services/audit.ts`, taking actor and connected app from service context so integration activity stays visible.

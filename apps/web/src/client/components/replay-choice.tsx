@@ -1,7 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { MousePointerClick } from "lucide-react";
 import { api, type Settings } from "../lib/api";
+import { useFreshSettings } from "../lib/fresh-settings";
 import { settingsQuery } from "../lib/queries";
 import { InlineError } from "./inline-error";
 import { Field, FieldContent, FieldDescription, FieldLabel } from "./ui/field";
@@ -11,7 +12,7 @@ import { Switch } from "./ui/switch";
 export function ReplayChoice() {
   const { t } = useLingui();
   const qc = useQueryClient();
-  const settings = useQuery({ ...settingsQuery, refetchOnMount: "always" });
+  const { settings, fresh, unreachable } = useFreshSettings();
   const save = useMutation({
     meta: { failure: "inline" },
     mutationFn: (sessionReplay: boolean) => api.updateSettings({ sessionReplay }),
@@ -22,11 +23,7 @@ export function ReplayChoice() {
   return (
     <div className="grid">
       <div className="edge grid rounded-md bg-plate">
-        <Field
-          orientation="horizontal"
-          disabled={!settings.isSuccess}
-          className="relative gap-3 px-4 py-3.5"
-        >
+        <Field orientation="horizontal" disabled={!fresh} className="relative gap-3 px-4 py-3.5">
           <span
             className="grid size-9 shrink-0 place-items-center self-center rounded-full bg-plate-nested text-ink-secondary"
             aria-hidden="true"
@@ -50,6 +47,11 @@ export function ReplayChoice() {
           />
         </Field>
       </div>
+      {unreachable && (
+        <InlineError className="mt-2">
+          <Trans>Couldn’t load this setting. Check your connection and try again.</Trans>
+        </InlineError>
+      )}
       {save.isError && (
         <InlineError className="mt-2">
           <Trans>Couldn’t save the choice. Check your connection and try again.</Trans>

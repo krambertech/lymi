@@ -42,11 +42,24 @@ export default async function drive({ page, step, api, expect }) {
   });
 
   await step("Turn them back on in Settings", async () => {
+    let answer;
+    const answered = new Promise((resolve) => {
+      answer = resolve;
+    });
+    await page.route("**/api/settings", async (route) => {
+      if (route.request().method() === "GET") await answered;
+      await route.fallback();
+    });
     await page.goto("/settings");
-    await page.getByRole("switch", { name: "Learning emails" }).click();
+    const toggle = page.getByRole("switch", { name: "Learning emails" });
+    await expect(toggle).toBeDisabled();
+    answer();
+    await expect(toggle).not.toBeChecked();
+    await expect(toggle).toBeEnabled();
+    await page.unroute("**/api/settings");
+    await toggle.click();
     await expect(page.getByText("A few emails when cards are ready")).toBeVisible();
-    const settings = await api("/api/settings");
-    expect(settings.learningEmails).toBe(true);
-    return settings;
+    await expect.poll(async () => (await api("/api/settings")).learningEmails).toBe(true);
+    return api("/api/settings");
   });
 }

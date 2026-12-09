@@ -213,6 +213,7 @@ const ICONS = {
   report: Flag,
   copy: Copy,
   privacy: ShieldCheck,
+  memory: Brain,
 } as const;
 
 export type IconName = keyof typeof ICONS;

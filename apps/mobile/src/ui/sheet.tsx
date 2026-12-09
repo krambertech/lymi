@@ -4,6 +4,7 @@ import {
   createContext,
   Fragment,
   isValidElement,
+  type ReactElement,
   type ReactNode,
   useContext,
   useEffect,
@@ -293,7 +294,7 @@ export function SheetGroup({ children }: { children: ReactNode }) {
 
 interface BaseSheetRowProps {
   label: string;
-  detail?: string | undefined;
+  detail?: string | ReactElement | undefined;
   destructive?: boolean | undefined;
   value?: string | undefined;
   opens?: boolean | undefined;
@@ -363,7 +364,9 @@ export function SheetRow({
         >
           {label}
         </Text>
-        {detail && <Text className="text-sm text-ink-muted">{detail}</Text>}
+        {typeof detail === "string"
+          ? detail && <Text className="text-sm text-ink-muted">{detail}</Text>
+          : detail}
       </View>
       {value !== undefined && (
         <Text className="text-md text-ink-muted" style={{ fontVariant: ["tabular-nums"] }}>

@@ -36,8 +36,8 @@ const API_DOCS = siteUrl("/docs/api");
 
 /**
  * Everything about the learner, and every setting: Insights first, then this phone's reminder, how
- * much to review and Adapt to my memory, the account's language, this phone's theme, Activity, the learner's data, feedback, the privacy
- * policy and sign-out.
+ * much to review and Adapt to my memory, the account's language, this phone's theme, Activity, the
+ * learner's data, feedback, the privacy policy and sign-out.
  * phone.md "Navigation", ADR 0036.
  */
 export default function You() {

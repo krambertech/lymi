@@ -10,7 +10,9 @@ import {
   type ReviewForecastOut,
 } from "@lymi/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { View } from "react-native";
+import { FieldError } from "../ui/field";
 import { Text } from "../ui/primitives";
 import { Row, RowFace } from "../ui/row";
 import { Sheet, SheetError, SheetGroup, SheetNote, SheetRow } from "../ui/sheet";
@@ -48,14 +50,19 @@ export function ReviewAmountSheet({
 }) {
   const { t, i18n } = useLingui();
   const qc = useQueryClient();
-  const settings = useQuery({ ...settingsQuery, refetchOnMount: "always", enabled: open });
+  const settings = useQuery(settingsQuery);
   const forecast = useQuery({ ...forecastQuery, enabled: open });
   const save = useMutation({
     meta: { failure: "inline" },
     scope: { id: "recall-level" },
+    networkMode: "always",
     mutationFn: (recallLevel: RecallLevel) => api.updateSettings({ recallLevel }),
     onSuccess: (next) => qc.setQueryData<Settings>(settingsQuery.queryKey, next),
   });
+  const { refetch } = settings;
+  useEffect(() => {
+    if (open) void refetch();
+  }, [open, refetch]);
   const level = save.isPending ? save.variables : savedLevel(settings.data);
   const ahead = forecast.data && hasReviews(forecast.data) ? forecast.data : undefined;
   const offline = forecast.fetchStatus === "paused";
@@ -114,6 +121,9 @@ export function ReviewAmountSheet({
         ))}
       </SheetGroup>
       {level !== undefined && <SheetNote>{outlook(level, ahead)}</SheetNote>}
+      {settings.isError && !settings.data && (
+        <SheetError>{t`Couldn’t load this setting. Check your connection and try again.`}</SheetError>
+      )}
       {!forecast.data && (forecast.isError || offline) && (
         <SheetError>
           {t`Couldn’t work out reviews a day. Check your connection and try again.`}
@@ -136,6 +146,7 @@ export function useTunedSchedule() {
   const save = useMutation({
     meta: { failure: "inline" },
     scope: { id: "tuned-schedule" },
+    networkMode: "always",
     mutationFn: (tunedSchedule: boolean) => api.updateSettings({ tunedSchedule }),
     onSuccess: (next) => {
       qc.setQueryData<Settings>(settingsQuery.queryKey, next);
@@ -178,11 +189,13 @@ export function TunedScheduleNote({ tuned }: { tuned: TunedSchedule }) {
   const { t } = useLingui();
   if (tuned.loadFailed || tuned.saveFailed)
     return (
-      <Text className="px-4 text-base text-danger" accessibilityLiveRegion="polite">
-        {tuned.loadFailed
-          ? t`Couldn’t load this setting. Check your connection and try again.`
-          : t`Couldn’t save the choice. Check your connection and try again.`}
-      </Text>
+      <View className="px-3">
+        <FieldError>
+          {tuned.loadFailed
+            ? t`Couldn’t load this setting. Check your connection and try again.`
+            : t`Couldn’t save the choice. Check your connection and try again.`}
+        </FieldError>
+      </View>
     );
   const waiting = tuned.waiting;
   if (tuned.on === undefined)

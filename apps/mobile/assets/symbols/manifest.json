@@ -95,6 +95,7 @@
   "report": "flag.mjs",
   "copy": "copy.mjs",
   "privacy": "shield-check.mjs",
+  "memory": "brain.mjs",
   "controlAdd": "packages/design/src/lantern.ts",
   "controlReview": "packages/design/src/lantern.ts"
 }

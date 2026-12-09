@@ -31,6 +31,7 @@ A change is verified when the feature it touches has been driven in the running 
 | Daily reminder | [reminders.md](features/reminders.md) |
 | Reminder question at a review's end | [reminder-ask.md](features/reminder-ask.md) |
 | Learning emails | [learning-emails.md](features/learning-emails.md) |
+| How much to review and Adapt to my memory | [review-amount.md](features/review-amount.md) |
 | Delete account | [delete-account.md](features/delete-account.md) |
 | Long-press menus | [row-menus.md](features/row-menus.md) |
 | Card peek at any text size | [card-peek.md](features/card-peek.md) |

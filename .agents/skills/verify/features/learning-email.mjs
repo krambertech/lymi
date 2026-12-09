@@ -32,6 +32,13 @@ export default async function drive({ page, step, api, expect }) {
     });
   }
 
+  await step("Open Settings while learning emails are on", async () => {
+    await page.goto("/settings");
+    await expect(page.getByRole("switch", { name: "Learning emails" })).toBeChecked();
+    await page.waitForTimeout(1500);
+    return api("/api/settings");
+  });
+
   await step("Turn learning emails off from the email's link", async () => {
     await page.goto(local(link.learning.unsubscribeUrl));
     await page.getByRole("button", { name: "Turn off" }).click();
@@ -52,6 +59,8 @@ export default async function drive({ page, step, api, expect }) {
     });
     await page.goto("/settings");
     const toggle = page.getByRole("switch", { name: "Learning emails" });
+    await expect(page.getByRole("combobox", { name: "Language" })).toBeVisible();
+    await expect(toggle).toBeChecked();
     await expect(toggle).toBeDisabled();
     answer();
     await expect(toggle).not.toBeChecked();

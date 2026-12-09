@@ -12,12 +12,14 @@ The series that reaches a learner who has stopped: one email per person, a card 
 
 1. Open `url` signed out. The card turns by itself, shows no grades, and Continue goes to `/login`, which returns to `/review`.
 2. Open it signed in as that persona. Grade **Good**. The page goes to `/review`, and opening the link again offers no grades.
-3. Open `unsubscribeUrl` and press **Turn off**. Settings shows Learning emails off once its own read of `/api/settings` arrives; until then the switch is locked, and the recipe holds that read to prove it. Turn it back on.
+3. Open Settings while Learning emails is on, so the device keeps a copy of the settings. Open `unsubscribeUrl` and press **Turn off**. Back in Settings, the kept copy still shows Learning emails on, with the switch locked; the recipe holds the read of `/api/settings` to see this. Once the read arrives the switch shows off. Turn it back on.
 
 ## End state
 
 `reviews` holds one row for the grade, and none from opening the link. `user_settings.learning_emails` follows the switch. `dispatchLearningEmails` sends nothing without `LEARNING_EMAILS_SINCE`.
 
 ## Gotchas
+
+The device writes its copy of the query cache at most once a second, so the recipe stays on Settings for a moment before leaving; without a kept copy there is nothing stale to lock.
 
 The local Worker reads `.dev.vars`, so a real send through `/emails` needs `RESEND_API_KEY` there. A sent email's links point at localhost unless they come from the sample data.

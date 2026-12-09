@@ -12,7 +12,7 @@ The series that reaches a learner who has stopped: one email per person, a card 
 
 1. Open `url` signed out. The card turns by itself, shows no grades, and Continue goes to `/login`, which returns to `/review`.
 2. Open it signed in as that persona. Grade **Good**. The page goes to `/review`, and opening the link again offers no grades.
-3. Open `unsubscribeUrl` and press **Turn off**. Settings shows Learning emails off. Turn it back on.
+3. Open `unsubscribeUrl` and press **Turn off**. Settings shows Learning emails off once its own read of `/api/settings` arrives; until then the switch is locked, and the recipe holds that read to prove it. Turn it back on.
 
 ## End state
 

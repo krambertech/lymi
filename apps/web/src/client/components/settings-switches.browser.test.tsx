@@ -44,6 +44,10 @@ const switches: {
 
 function serve(stored: Record<string, unknown>, { writesFail = false } = {}) {
   const writes: Write[] = [];
+  let refuse: () => void = () => {};
+  const refused = new Promise<void>((resolve) => {
+    refuse = resolve;
+  });
   let answer: () => void = () => {};
   const answered = new Promise<void>((resolve) => {
     answer = resolve;
@@ -59,7 +63,10 @@ function serve(stored: Record<string, unknown>, { writesFail = false } = {}) {
     }
     const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
     writes.push({ path, method, body });
-    if (writesFail) return Response.json({ error: "unavailable" }, { status: 503 });
+    if (writesFail) {
+      await refused;
+      return Response.json({ error: "unavailable" }, { status: 503 });
+    }
     return Response.json(
       path === "/api/settings/ai-consent"
         ? { ...stored, aiConsent: body.allowed }
@@ -69,6 +76,7 @@ function serve(stored: Record<string, unknown>, { writesFail = false } = {}) {
   return {
     writes,
     answer,
+    refuse,
     fail: () => {
       readFails = true;
       answer();
@@ -136,6 +144,7 @@ function GoalAndEmails() {
       <button type="button" onClick={() => goal.change(20)}>
         Goal 20
       </button>
+      <output>{goal.status ?? "idle"}</output>
       <LearningEmailsChoice />
     </>
   );
@@ -151,7 +160,12 @@ test("a daily goal saved from the kept copy leaves the switch locked until the r
   await expect
     .poll(() => server.writes)
     .toEqual([expect.objectContaining({ body: { dailyGoal: 20 } })]);
-  await new Promise((done) => setTimeout(done, 50));
+  await expect.element(page.getByRole("status")).toHaveTextContent("saving");
+  await expect.element(toggle).toBeChecked();
+  await expect.element(toggle).toBeDisabled();
+
+  server.refuse();
+  await expect.element(page.getByRole("status")).toHaveTextContent("error");
   await expect.element(toggle).toBeChecked();
   await expect.element(toggle).toBeDisabled();
 

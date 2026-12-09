@@ -39,7 +39,7 @@ function SettingsRoute() {
     onMutate: async (appLanguage) => {
       await qc.cancelQueries({ queryKey: settingsQuery.queryKey });
       const previous = qc.getQueryData<Settings>(settingsQuery.queryKey);
-      const readAt = qc.getQueryState(settingsQuery.queryKey)?.dataUpdatedAt;
+      const readAt = qc.getQueryState(settingsQuery.queryKey)?.dataUpdatedAt ?? Date.now();
       if (previous) {
         qc.setQueryData<Settings>(
           settingsQuery.queryKey,

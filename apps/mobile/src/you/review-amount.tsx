@@ -31,7 +31,7 @@ export function ReviewAmountRow({ onPress }: { onPress: () => void }) {
   const level = savedLevel(useQuery(settingsQuery).data);
   return (
     <Row
-      icon="reviewAmount"
+      icon="modes"
       label={t`How much to review`}
       value={level === undefined ? undefined : i18n._(NAMES[level])}
       onPress={onPress}
@@ -160,7 +160,7 @@ export function TunedScheduleSwitch({ tuned }: { tuned: TunedSchedule }) {
   const { t } = useLingui();
   return (
     <RowFace
-      icon="adapt"
+      icon="memory"
       label={t`Adapt to my memory`}
       control={
         <Switch

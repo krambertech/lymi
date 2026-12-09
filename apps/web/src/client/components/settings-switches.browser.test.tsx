@@ -1,5 +1,6 @@
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
+import { useDailyGoal } from "@lymi/client/daily-goal";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentType } from "react";
 import { afterEach, expect, test, vi } from "vitest";
@@ -41,7 +42,7 @@ const switches: {
   },
 ];
 
-function serve(stored: Record<string, unknown>) {
+function serve(stored: Record<string, unknown>, { writesFail = false } = {}) {
   const writes: Write[] = [];
   let answer: () => void = () => {};
   const answered = new Promise<void>((resolve) => {
@@ -58,6 +59,7 @@ function serve(stored: Record<string, unknown>) {
     }
     const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
     writes.push({ path, method, body });
+    if (writesFail) return Response.json({ error: "unavailable" }, { status: 503 });
     return Response.json(
       path === "/api/settings/ai-consent"
         ? { ...stored, aiConsent: body.allowed }
@@ -106,20 +108,54 @@ test.each(switches)(
 
     await userEvent.click(toggle);
     await expect.element(toggle).toBeChecked();
-    expect(server.writes).toEqual([
-      expect.objectContaining({ body: expect.objectContaining(turnOn) }),
-    ]);
+    await expect
+      .poll(() => server.writes)
+      .toEqual([expect.objectContaining({ body: expect.objectContaining(turnOn) })]);
   },
 );
 
-test("a switch whose read fails stays locked and says it couldn't load", async () => {
-  const server = serve({ learningEmails: false });
-  await renderWithCachedCopy(LearningEmailsChoice, { learningEmails: true });
-  server.fail();
+test.each(switches)(
+  "$label stays locked and says it couldn't load when the read fails",
+  async ({ label, Choice, field }) => {
+    const server = serve({ [field]: false });
+    await renderWithCachedCopy(Choice, { [field]: true });
+    server.fail();
 
+    await expect
+      .element(page.getByText("Couldn’t load this setting. Check your connection and try again."))
+      .toBeVisible();
+    await expect.element(page.getByRole("switch", { name: label })).toBeDisabled();
+    expect(server.writes).toEqual([]);
+  },
+);
+
+function GoalAndEmails() {
+  const goal = useDailyGoal();
+  return (
+    <>
+      <button type="button" onClick={() => goal.change(20)}>
+        Goal 20
+      </button>
+      <LearningEmailsChoice />
+    </>
+  );
+}
+
+test("a daily goal saved from the kept copy leaves the switch locked until the read arrives", async () => {
+  const server = serve({ learningEmails: false, dailyGoal: 10 }, { writesFail: true });
+  await renderWithCachedCopy(GoalAndEmails, { learningEmails: true, dailyGoal: 10 });
+  const toggle = page.getByRole("switch", { name: "Learning emails" });
+  await expect.element(toggle).toBeDisabled();
+
+  await userEvent.click(page.getByRole("button", { name: "Goal 20" }));
   await expect
-    .element(page.getByText("Couldn’t load this setting. Check your connection and try again."))
-    .toBeVisible();
-  await expect.element(page.getByRole("switch", { name: "Learning emails" })).toBeDisabled();
-  expect(server.writes).toEqual([]);
+    .poll(() => server.writes)
+    .toEqual([expect.objectContaining({ body: { dailyGoal: 20 } })]);
+  await new Promise((done) => setTimeout(done, 50));
+  await expect.element(toggle).toBeChecked();
+  await expect.element(toggle).toBeDisabled();
+
+  server.answer();
+  await expect.element(toggle).not.toBeChecked();
+  await expect.element(toggle).toBeEnabled();
 });

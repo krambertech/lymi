@@ -16,6 +16,7 @@ export function useDailyGoal(): {
   const before = useRef<{
     streak: StreakOut | undefined;
     settings: Settings | undefined;
+    settingsReadAt: number | undefined;
   } | null>(null);
 
   const setGoal = (dailyGoal: number) => {
@@ -28,7 +29,9 @@ export function useDailyGoal(): {
           today: daySatisfied(s.today.outcome) ? s.today : { ...s.today, goal: dailyGoal },
         },
     );
-    qc.setQueryData<Settings>(settingsQuery.queryKey, (s) => s && { ...s, dailyGoal });
+    qc.setQueryData<Settings>(settingsQuery.queryKey, (s) => s && { ...s, dailyGoal }, {
+      updatedAt: qc.getQueryState(settingsQuery.queryKey)?.dataUpdatedAt,
+    });
   };
 
   const mutation = useMutation({
@@ -41,6 +44,7 @@ export function useDailyGoal(): {
       before.current ??= {
         streak: qc.getQueryData<StreakOut>(streakQuery.queryKey),
         settings: qc.getQueryData<Settings>(settingsQuery.queryKey),
+        settingsReadAt: qc.getQueryState(settingsQuery.queryKey)?.dataUpdatedAt,
       };
       await Promise.all([
         qc.cancelQueries({ queryKey: streakQuery.queryKey }),
@@ -59,7 +63,9 @@ export function useDailyGoal(): {
       if (id !== latest.current) return;
       if (before.current?.streak) qc.setQueryData(streakQuery.queryKey, before.current.streak);
       if (before.current?.settings)
-        qc.setQueryData(settingsQuery.queryKey, before.current.settings);
+        qc.setQueryData(settingsQuery.queryKey, before.current.settings, {
+          updatedAt: before.current.settingsReadAt,
+        });
       before.current = null;
       void qc.invalidateQueries({ queryKey: settingsQuery.queryKey });
       void qc.invalidateQueries({ queryKey: streakQuery.queryKey });

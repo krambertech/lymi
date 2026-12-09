@@ -10,7 +10,6 @@ export async function env({ api }) {
   return { PER_DAY: balanced > 0 ? `About ${balanced} a day` : "" };
 }
 
-/** The level and the switch reached the account. */
 export async function check({ api, poll }) {
   return poll(async () => {
     const { recallLevel, tunedSchedule } = await api("/api/settings");

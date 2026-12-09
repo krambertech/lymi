@@ -33,6 +33,7 @@ import {
   FileUp,
   Flag,
   FolderInput,
+  Gauge,
   GripVertical,
   Image as ImageIcon,
   ImageMinus,
@@ -86,6 +87,7 @@ import {
   UserMinus,
   UserPlus,
   Volume2,
+  Waves,
   X,
   Zap,
 } from "lucide-react-native";
@@ -213,6 +215,8 @@ const ICONS = {
   report: Flag,
   copy: Copy,
   privacy: ShieldCheck,
+  reviewAmount: Gauge,
+  adapt: Waves,
 } as const;
 
 export type IconName = keyof typeof ICONS;

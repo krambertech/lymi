@@ -23,13 +23,20 @@ import { LanguageNote, LanguageRow, useAppLanguage } from "../../../you/language
 import { LearningEmailsSwitch } from "../../../you/learning-emails";
 import { ProfileSheet, useProfile } from "../../../you/profile";
 import { Blocked, ReminderSwitch, TimeRow, useReminder } from "../../../you/reminder";
+import {
+  ReviewAmountRow,
+  ReviewAmountSheet,
+  TunedScheduleNote,
+  TunedScheduleSwitch,
+  useTunedSchedule,
+} from "../../../you/review-amount";
 
 /** The API reference, where publishing and deck reports are done with a key. ADR 0028. */
 const API_DOCS = siteUrl("/docs/api");
 
 /**
- * Everything about the learner, and every setting: Insights first, then this phone's reminder, the
- * account's language, this phone's theme, Activity, the learner's data, feedback, the privacy
+ * Everything about the learner, and every setting: Insights first, then this phone's reminder, how
+ * much to review and Adapt to my memory, the account's language, this phone's theme, Activity, the learner's data, feedback, the privacy
  * policy and sign-out.
  * phone.md "Navigation", ADR 0036.
  */
@@ -42,6 +49,8 @@ export default function You() {
   const profile = useProfile();
   const [editing, setEditing] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [choosingAmount, setChoosingAmount] = useState(false);
+  const tuned = useTunedSchedule();
   // Publishing and its reports are done with an API key by the few accounts Lymi lets publish.
   const publishes = useDecks().data?.some((d) => d.role === "owner" && d.published) ?? false;
   const themes: { value: ThemeChoice; label: string }[] = [
@@ -63,6 +72,14 @@ export default function You() {
           <LearningEmailsSwitch />
         </Rows>
         {reminder.blocked && <Blocked />}
+      </View>
+
+      <View className="gap-2">
+        <Rows>
+          <ReviewAmountRow onPress={() => setChoosingAmount(true)} />
+          <TunedScheduleSwitch tuned={tuned} />
+        </Rows>
+        <TunedScheduleNote tuned={tuned} />
       </View>
 
       <View className="gap-2">
@@ -137,6 +154,7 @@ export default function You() {
       </Rows>
 
       <ProfileSheet open={editing} onOpenChange={setEditing} profile={profile} />
+      <ReviewAmountSheet open={choosingAmount} onOpenChange={setChoosingAmount} />
       <ExportSheet open={exporting} onOpenChange={setExporting} scope={{ kind: "library" }} />
     </Screen>
   );

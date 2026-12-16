@@ -3,7 +3,7 @@ export const start = "/settings";
 
 const offline = "Olena K.";
 
-export default async function drive({ page, step, api, expect }) {
+export default async function drive({ page, step, api, expect, failRequest }) {
   const before = await api("/api/me");
   // A persona reset keeps the name, so the target differs from whatever an earlier run left.
   const renamed = before.name === "Olena Kovalenko" ? "Olena Bondar" : "Olena Kovalenko";
@@ -60,7 +60,9 @@ export default async function drive({ page, step, api, expect }) {
 
   await step("Offline, the save fails and the dialog keeps the typed name", async () => {
     await page.route("**/api/me", (route) =>
-      route.request().method() === "PATCH" ? route.abort("internetdisconnected") : route.fallback(),
+      route.request().method() === "PATCH"
+        ? failRequest(route, "internetdisconnected")
+        : route.fallback(),
     );
     await open();
     await field.fill(offline);

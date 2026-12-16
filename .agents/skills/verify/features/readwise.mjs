@@ -4,7 +4,7 @@ export const persona = "learner";
 
 const book = "Una stagione a Torino";
 
-export default async function drive({ page, step, api, expect }) {
+export default async function drive({ page, step, api, expect, failRequest }) {
   await step("Open Readwise from Settings", async () => {
     await page.getByRole("link", { name: /^Readwise/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Readwise" })).toBeVisible();
@@ -48,7 +48,7 @@ export default async function drive({ page, step, api, expect }) {
   await step("A disconnect that cannot reach Lymi says so and stays connected", async () => {
     await page.goBack();
     await page.route(connection, (route) =>
-      route.request().method() === "DELETE" ? route.abort("failed") : route.fallback(),
+      route.request().method() === "DELETE" ? failRequest(route, "failed") : route.fallback(),
     );
     await page.getByRole("button", { name: "Disconnect Readwise" }).click();
     await page.getByRole("button", { name: "Disconnect Readwise" }).click();

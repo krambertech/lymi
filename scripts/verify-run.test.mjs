@@ -1,0 +1,111 @@
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { createServer } from "node:http";
+import { join } from "node:path";
+import { test } from "node:test";
+import { promisify } from "node:util";
+
+test("the verification CLI only passes a complete, clean run", async (t) => {
+  const root = mkdtempSync("node_modules/verify-");
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  cpSync(".agents/skills/verify/scripts", join(root, "scripts"), { recursive: true });
+  mkdirSync(join(root, "features"));
+  const server = createServer((req, res) => {
+    res.setHeader("Content-Type", "application/json");
+    if (req.url === "/api/health") {
+      return res.end(
+        JSON.stringify({ ok: true, name: "lymi-product", version: { id: "fixture" } }),
+      );
+    }
+    if (req.url === "/api/dev/state") {
+      if (req.headers.cookie?.includes("broken=1")) res.writeHead(503);
+      return res.end(
+        JSON.stringify({
+          persona: { id: "learner" },
+          counts: { decks: 1, cards: 9, due: 9, reviews: 0 },
+        }),
+      );
+    }
+    if (req.url.startsWith("/api/dev/sign-in")) {
+      res.setHeader("Set-Cookie", "signed=1; Path=/");
+      res.setHeader("Content-Type", "text/html");
+      return res.end("<main>Review</main>");
+    }
+    if (req.url.startsWith("/broken")) res.writeHead(503);
+    res.end("{}");
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const run = async (recipes, code) => {
+    for (const [name, action] of Object.entries(recipes)) {
+      writeFileSync(
+        join(root, "features", `${name}.mjs`),
+        `export default async ({ page, step, failRequest }) => step("Check", async () => { ${action} });`,
+      );
+    }
+    const result = await promisify(execFile)(process.execPath, [
+      join(root, "scripts/run.mjs"),
+      ...Object.keys(recipes),
+      "--url",
+      url,
+      "--version",
+      "fixture",
+      "--pr",
+      "1",
+      "--out",
+      root,
+    ]).catch((error) => error);
+    assert.equal(result.code ?? 0, code, result.stderr + result.stdout);
+    return result.stdout;
+  };
+  const injected = `
+    await page.route("**/broken", route => failRequest(route, { status: 503, body: "offline" }), { times: 1 });
+    await page.evaluate(() => fetch("/broken"));
+  `;
+  const modal = `await page.setContent('<main inert>Background</main><dialog open>Choose a deck</dialog>')`;
+  const clean = await run({ sample: "", simulated: injected, modal }, 0);
+  const dialogDir = clean.match(/^PASS modal  (.+)$/m)[1];
+  assert.match(readFileSync(join(dialogDir, "01-check.aria.yml"), "utf8"), /Choose a deck/);
+  assert.match(clean, /^PASS simulated /m);
+  assert.match(clean, /^PASS sample /m);
+  const output = await run(
+    {
+      mixed: injected + 'await page.evaluate(() => fetch("/broken"))',
+      sample: 'page.screenshot = async () => { throw Error("capture lost") }',
+      aria: 'await page.evaluate(() => document.querySelector("main").hidden = true)',
+      state: 'await page.evaluate(() => document.cookie = "broken=1; path=/")',
+      exception:
+        'await Promise.all([page.waitForEvent("pageerror"), page.evaluate(() => setTimeout(() => { throw Error("crash") }, 0))])',
+      console: 'await page.evaluate(() => console.error("unexpected"))',
+      server: 'await page.evaluate(() => fetch("/broken?key=private"))',
+    },
+    1,
+  );
+  for (const name of ["sample", "aria", "state", "exception", "console", "server", "mixed"]) {
+    assert.match(output, new RegExp(`^FAIL ${name} `, "m"));
+    const dir = output.match(new RegExp(`^FAIL ${name}  (.+)$`, "m"))[1];
+    const verdict = readFileSync(join(dir, "verdict.md"), "utf8");
+    assert.match(verdict, /^# .+: FAIL/);
+    assert.doesNotMatch(verdict, /private/);
+    if (name === "mixed") assert.match(verdict, /Unexpected errors:[^]*HTTP 503/);
+    if (name === "exception") assert.match(verdict, /page error: crash/);
+    if (name === "aria") assert.match(verdict, /aria.yml: empty capture/);
+    if (name === "state") assert.match(verdict, /state.json: GET .* HTTP 503/);
+    if (name === "sample") {
+      assert.match(verdict, /capture lost/);
+      assert.doesNotMatch(verdict, /01-check.png/);
+      assert.ok(!readdirSync(dir).includes("01-check.png"));
+      assert.ok(readdirSync(dir).includes("01-check.state.json"));
+    }
+  }
+});

@@ -1,14 +1,18 @@
 export const title = "Sign in";
+export const signedOut = true;
 export const persona = "learner";
 export const start = "/login?returnTo=%2Flibrary";
 
-export default async function drive({ page, base, step, api, expect }) {
+export default async function drive({ page, base, step, api, expect, expectClientError }) {
   // The preview access cookie must survive signing out of the learner account.
   const signedOut = await page.request.post(`${base}/api/auth/sign-out`, {
     headers: { origin: base },
     data: {},
   });
   expect(signedOut.ok()).toBe(true);
+  expectClientError("GET", "/api/dev/state", 401);
+  expectClientError("GET", "/api/me", 401);
+  expectClientError("POST", "/api/auth/sign-in/social", 404);
   await page.goto(`${base}/login?returnTo=%2Flibrary`);
   await step("Apple sign-in is available alongside Google and email", async () => {
     await expect(

@@ -1,4 +1,4 @@
-import { answerWord, markAnswer, sameAnswer, singleChange } from "../answers";
+import { answerWord, answerWords, markAnswer, sameAnswer, singleChange } from "../answers";
 import { fixing, markFix } from "../fix";
 import { type MarkedItem, realForms } from "../sentences";
 import VERIFIED from "../verified-forms.json";
@@ -156,20 +156,31 @@ export function alwaysRightVariants(sentence: string): string[] {
 
 const CHECKED: ReadonlySet<MarkedItem["kind"]> = new Set(["translate", "rewrite", "ask", "fix"]);
 
+const normalized = (sentence: string) => answerWords(sentence).join(" ");
+
 function variantsOf(answers: readonly string[]): string[] {
   const out: string[] = [];
+  const seen = new Set<string>();
   for (const answer of answers)
-    for (const sentence of alwaysRightVariants(answer))
-      if (!out.some((each) => sameAnswer(each, sentence))) out.push(sentence);
+    for (const sentence of alwaysRightVariants(answer)) {
+      const key = normalized(sentence);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(sentence);
+    }
   return out;
 }
 
 export function rejectedVariants(item: MarkedItem): string[] {
   if (!CHECKED.has(item.kind)) return [];
-  if (item.kind !== "fix")
+  if (item.kind !== "fix") {
+    const accepted = new Set(item.answers.map(normalized));
     return variantsOf(item.answers).filter(
-      (variant) => markAnswer(variant, item.answers, realForms(item)).verdict !== "right",
+      (variant) =>
+        !accepted.has(normalized(variant)) &&
+        markAnswer(variant, item.answers, realForms(item)).verdict !== "right",
     );
+  }
   const { wrong } = item;
   if (wrong === undefined) return [];
   const fixed = { ...item, wrong };

@@ -40,6 +40,14 @@ test("the verification CLI only passes a complete, clean run", async (t) => {
       res.setHeader("Content-Type", "text/html");
       return res.end("<main>Review</main>");
     }
+    if (req.url === "/api/push/config") {
+      res.writeHead(503);
+      const outage = req.headers.cookie?.includes("outage=1");
+      return res.end(
+        JSON.stringify({ error: outage ? "Down" : "Reminders are not configured yet" }),
+      );
+    }
+    if (req.url === "/api/me") res.writeHead(401);
     if (req.url.startsWith("/broken")) res.writeHead(503);
     res.end("{}");
   });
@@ -50,7 +58,7 @@ test("the verification CLI only passes a complete, clean run", async (t) => {
     for (const [name, action] of Object.entries(recipes)) {
       writeFileSync(
         join(root, "features", `${name}.mjs`),
-        `export default async ({ page, step, failRequest }) => step("Check", async () => { ${action} });`,
+        `export default async ({ page, step, failRequest, expectClientError }) => step("Check", async () => { ${action} });`,
       );
     }
     const result = await promisify(execFile)(process.execPath, [
@@ -73,13 +81,26 @@ test("the verification CLI only passes a complete, clean run", async (t) => {
     await page.evaluate(() => fetch("/broken"));
   `;
   const modal = `await page.setContent('<main inert>Background</main><dialog open>Choose a deck</dialog>')`;
-  const clean = await run({ sample: "", simulated: injected, modal }, 0);
+  const offline = `
+    await page.route("**/offline", route => failRequest(route, "internetdisconnected"));
+    await page.evaluate(() => fetch("/offline").catch(() => null));
+  `;
+  const signedOut = `
+    expectClientError("GET", "/api/me", 401);
+    await page.evaluate(() => fetch("/api/me"));
+  `;
+  const unconfigured = 'await page.evaluate(() => fetch("/api/push/config").then(r => r.json()))';
+  const clean = await run(
+    { sample: "", simulated: injected, modal, offline, signedOut, unconfigured },
+    0,
+  );
   const dialogDir = clean.match(/^PASS modal  (.+)$/m)[1];
   assert.match(readFileSync(join(dialogDir, "01-check.aria.yml"), "utf8"), /Choose a deck/);
   assert.match(clean, /^PASS simulated /m);
   assert.match(clean, /^PASS sample /m);
   const output = await run(
     {
+      outage: 'await page.evaluate(() => document.cookie = "outage=1; path=/");' + unconfigured,
       mixed: injected + 'await page.evaluate(() => fetch("/broken"))',
       sample: 'page.screenshot = async () => { throw Error("capture lost") }',
       aria: 'await page.evaluate(() => document.querySelector("main").hidden = true)',
@@ -91,12 +112,22 @@ test("the verification CLI only passes a complete, clean run", async (t) => {
     },
     1,
   );
-  for (const name of ["sample", "aria", "state", "exception", "console", "server", "mixed"]) {
+  for (const name of [
+    "sample",
+    "aria",
+    "state",
+    "exception",
+    "console",
+    "server",
+    "mixed",
+    "outage",
+  ]) {
     assert.match(output, new RegExp(`^FAIL ${name} `, "m"));
     const dir = output.match(new RegExp(`^FAIL ${name}  (.+)$`, "m"))[1];
     const verdict = readFileSync(join(dir, "verdict.md"), "utf8");
     assert.match(verdict, /^# .+: FAIL/);
     assert.doesNotMatch(verdict, /private/);
+    if (name === "outage") assert.match(verdict, /HTTP 503 .*push\/config/);
     if (name === "mixed") assert.match(verdict, /Unexpected errors:[^]*HTTP 503/);
     if (name === "exception") assert.match(verdict, /page error: crash/);
     if (name === "aria") assert.match(verdict, /aria.yml: empty capture/);

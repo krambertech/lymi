@@ -1,4 +1,14 @@
-export function observeErrors(page, base, report) {
+function missingConfiguration(base, feature, response) {
+  const url = new URL(response.url());
+  if (response.status() !== 503 || response.request().method() !== "GET" || url.origin !== base)
+    return;
+  if (url.pathname === "/api/push/config") return "Reminders are not configured yet";
+  if (feature === "example-audio" && /^\/api\/audio\/[^/]+\/example$/.test(url.pathname))
+    return "Example audio is not configured";
+}
+
+export function observeErrors(page, { base, feature, development }, report) {
+  const pending = [];
   const allowed = new Set();
   const injected = new WeakMap();
   const expected = [];
@@ -23,12 +33,29 @@ export function observeErrors(page, base, report) {
     const status = response.status();
     const request = response.request();
     const url = response.url();
-    if (injected.get(request) === status || allowed.has(`${request.method()} ${url} ${status}`)) {
+    const missing = development && missingConfiguration(base, feature, response);
+    if (
+      missing ||
+      injected.get(request) === status ||
+      allowed.has(`${request.method()} ${url} ${status}`)
+    ) {
       expectResource(
         url,
         `the server responded with a status of ${status} (${response.statusText()})`,
       );
-      observed.push(`HTTP ${status} ${url}`);
+      if (missing) {
+        pending.push(
+          response
+            .json()
+            .catch(() => null)
+            .then((body) => {
+              if (body?.error === missing) observed.push(`HTTP ${status} ${url}: ${missing}`);
+              else report(`HTTP ${status} ${url}`);
+            }),
+        );
+      } else {
+        observed.push(`HTTP ${status} ${url}`);
+      }
     } else if (status >= 500) {
       report(`HTTP ${status} ${url}`);
     }
@@ -42,6 +69,8 @@ export function observeErrors(page, base, report) {
   function failRequest(route, failure) {
     const request = route.request();
     if (typeof failure === "string") {
+      if (failure !== "internetdisconnected" && failure !== "failed")
+        throw new Error(`Unsupported simulated failure: ${failure}`);
       const code = failure === "internetdisconnected" ? "ERR_INTERNET_DISCONNECTED" : "ERR_FAILED";
       expectResource(request.url(), `net::${code}`);
       observed.push(`${code} ${request.url()}`);
@@ -51,5 +80,9 @@ export function observeErrors(page, base, report) {
     return route.fulfill(failure);
   }
 
-  return { failRequest, expectClientError, observed };
+  function finishStep() {
+    expected.length = 0;
+  }
+
+  return { failRequest, expectClientError, observed, finishStep, pending };
 }

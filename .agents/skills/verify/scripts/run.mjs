@@ -70,9 +70,9 @@ if (values.help || positionals.length === 0 || unknown.length > 0) {
 
 const base = values.url.replace(/\/+$/, "");
 const sha = values.sha ?? git(["rev-parse", "HEAD"]);
-const where = ["localhost", "127.0.0.1"].includes(new URL(base).hostname)
-  ? "local"
-  : new URL(base).hostname.split(".")[0];
+const { hostname } = new URL(base);
+const local = ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
+const where = local ? "local" : hostname.split(".")[0];
 const owner = values.pr
   ? `pr-${values.pr}`
   : (git(["branch", "--show-current"]) ?? "detached").replaceAll("/", "-");
@@ -129,8 +129,12 @@ async function driveFeature(browser, name) {
   context.setDefaultTimeout(15_000);
   const page = await context.newPage();
   const problems = [];
-  const { failRequest, expectClientError, observed } = observeErrors(page, base, (problem) =>
-    problems.push(redact(problem)),
+  const development =
+    local || (values.version && /^preview-lymi-app-pr-\d+\.[^.]+\.workers\.dev$/.test(hostname));
+  const { failRequest, expectClientError, observed, finishStep, pending } = observeErrors(
+    page,
+    { base, feature: name, development },
+    (problem) => problems.push(redact(problem)),
   );
 
   const api = async (path) => {
@@ -205,6 +209,7 @@ async function driveFeature(browser, name) {
       }
       return `${JSON.stringify({ ...state, stored: record.stored }, null, 2)}\n`;
     });
+    finishStep();
     if (!record.ok) throw Object.assign(new Error(record.error), { recorded: true });
   };
 
@@ -253,6 +258,7 @@ async function driveFeature(browser, name) {
     }
   }
 
+  await Promise.all(pending);
   const ok = problems.length === 0 && steps.length > 0 && steps.every((s) => s.ok);
   const timeout = steps.some((s) => s.timedOut);
   const timeoutNote = steps.some((s) => s.timedOut && s.action === "set up")

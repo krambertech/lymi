@@ -35,6 +35,7 @@ export const UNMAPPED_ROUTES = {
   "/design": "developer-only design system pages; production redirects home",
   "/design/$page": "developer-only design system pages; production redirects home",
   "/design/components/$group": "developer-only design system pages; production redirects home",
+  "/design/break": "a developer-only prototype of a planned break; production redirects home",
   "/design/frame/$specimen": "developer-only design system pages; production redirects home",
   "/desktop/add": "the Mac app's quick-add panel, driven in apps/desktop rather than a browser",
   "/desktop/sign-in":

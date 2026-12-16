@@ -55,6 +55,7 @@ Start from [the pull request template](../.github/pull_request_template.md). Ope
 | --- | --- |
 | Always | A Summary of at most 150 words and at most 600 words in all, not counting images, screenshot tables and fenced output. It names no audit skill from outside this repository. |
 | The diff touches rendered UI | An image of each affected surface ([guide](../.agents/skills/open-pr/references/screenshots.md)) and a `Try it:` line with the preview path or screen, the persona and the steps; or a `No visible change:` line that says why. A failed attachment leaves the pull request blocked. |
+| The diff shows a web product or shared CSS change | At least one [verified step PNG](../.agents/skills/open-pr/references/screenshots.md#upload). The description check compares the published image hash and the recorded commit with the PR. An ancestor still counts when the full diff against the base is identical. |
 | The diff changes behavior | A `Review:` line in Verification with the reviewer, the rounds and the verdict, or why none ran. |
 
 A bot's pull request gets the same findings as warnings.

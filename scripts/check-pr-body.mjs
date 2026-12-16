@@ -3,6 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { verifiedImage } from "../.agents/skills/verify/scripts/proof.mjs";
 
 const SUMMARY_WORDS = 150;
 const BODY_WORDS = 600;
@@ -32,6 +33,13 @@ function changesBehavior(path) {
   );
 }
 
+function visible(body) {
+  return body
+    .replaceAll("\r\n", "\n")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/^ *(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ *\1[^\n]*$/gm, "");
+}
+
 function prose(body) {
   const kept = [];
   let table = [];
@@ -39,10 +47,7 @@ function prose(body) {
     if (!table.some((row) => /!\[|<img\b/.test(row))) kept.push(...table);
     table = [];
   };
-  const text = body
-    .replaceAll("\r\n", "\n")
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/^ *(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ *\1[^\n]*$/gm, "");
+  const text = visible(body);
   for (const line of text.split("\n")) {
     if (/^\s*\|/.test(line)) table.push(line);
     else {
@@ -82,7 +87,7 @@ function labelled(text, label) {
   return /[\p{L}\p{N}]/u.test(value) ? value : "";
 }
 
-export function checkBody({ title, body, files }) {
+export function checkBody({ title, body, files, hasProof = () => false }) {
   const errors = [];
   const add = (rule, message) => errors.push({ rule, message });
   const text = prose(body);
@@ -120,14 +125,30 @@ export function checkBody({ title, body, files }) {
     );
   }
 
-  if (files.some(rendersUi) && !labelled(text, "No visible change")) {
-    if (!/!\[[^\]]*\]\(\s*\S|<img\b/.test(body)) {
+  if (files.some(rendersUi)) {
+    const exempt = labelled(text, "No visible change");
+    const images = [
+      ...visible(body).matchAll(/!\[[^\]]*\]\(\s*([^\s)]+)\)|<img\b[^>]*?\ssrc=["']([^"']+)["']/gi),
+    ].map((m) => m[1] ?? m[2]);
+    if (!images.length && !exempt) {
       add(
         "screenshots",
         "the diff changes rendered UI and the body has no image; attach one per affected surface, or add “No visible change: <why>”",
       );
+    } else if (
+      images.length &&
+      files.some(
+        (file) =>
+          rendersUi(file) && (file.startsWith("apps/web/") || file.startsWith("packages/design/")),
+      ) &&
+      !images.some(hasProof)
+    ) {
+      add(
+        "proof",
+        "web UI proof is missing or stale. Run verify on the committed patch and upload a step PNG with pnpm pr:media.",
+      );
     }
-    if (countWords(labelled(text, "Try it")) < 4) {
+    if (!exempt && countWords(labelled(text, "Try it")) < 4) {
       add(
         "try",
         "the diff changes rendered UI and no “Try it: …” line says how to open the changed state; name the preview path or screen, the persona and the steps",
@@ -147,7 +168,12 @@ export function checkBody({ title, body, files }) {
 
 function main([bodyFile, ...titleWords], env) {
   const local = bodyFile !== undefined;
+  const base = local ? "origin/main" : env.BASE_SHA;
+  const head = local
+    ? execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim()
+    : env.HEAD_SHA;
   const errors = checkBody({
+    hasProof: (url) => verifiedImage(url, base, head),
     title: local ? titleWords.join(" ") : (env.PR_TITLE ?? ""),
     body: local ? readFileSync(bodyFile, "utf8") : (env.PR_BODY ?? ""),
     files: (local

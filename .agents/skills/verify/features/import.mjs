@@ -9,7 +9,7 @@ const file = join(
   "../../../../apps/web/src/server/imports/anki/fixtures/current.apkg",
 );
 
-export default async function drive({ page, step, api, expect }) {
+export default async function drive({ page, step, api, expect, failRequest }) {
   const { counts: seeded } = await api("/api/dev/state");
 
   await step("Open Import from Anki from Settings", async () => {
@@ -31,7 +31,7 @@ export default async function drive({ page, step, api, expect }) {
 
   const preview = "**/api/imports/*/preview";
   await step("A preview that cannot reach Lymi offers Try again", async () => {
-    await page.route(preview, (route) => route.abort("failed"));
+    await page.route(preview, (route) => failRequest(route, "failed"));
     await page.getByRole("button", { name: "Back", exact: true }).click();
     await page.getByRole("checkbox").last().click();
     await page.getByRole("button", { name: "Continue", exact: true }).click();

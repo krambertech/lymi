@@ -10,13 +10,13 @@ const unsent = (page) =>
         .length,
   );
 
-export default async function drive({ page, step, api, expect }) {
+export default async function drive({ page, step, api, expect, failRequest }) {
   const heading = (due) => page.getByRole("heading", { name: `${due} cards due today` });
   const attempts = async () => (await api("/api/stats/streak")).today.attempts;
 
   await step("With grades cut off, grade one card Good", async () => {
     await expect(heading(9)).toBeVisible();
-    await page.route(GRADE, (route) => route.abort("internetdisconnected"));
+    await page.route(GRADE, (route) => failRequest(route, "internetdisconnected"));
     await page
       .getByRole("region", { name: "Today" })
       .getByRole("link", { name: /^Review/ })

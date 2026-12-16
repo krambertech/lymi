@@ -850,6 +850,9 @@ msgstr "{value, plural, one {# year} other {# years}}"
 msgid "{waiting, plural, one {# invitation is waiting. Cancel it to invite someone else.} other {# invitations are waiting. Cancel one to invite someone else.}}"
 msgstr "{waiting, plural, one {# invitation is waiting. Cancel it to invite someone else.} other {# invitations are waiting. Cancel one to invite someone else.}}"
 
+msgid "{waiting, plural, one {Starts after about # more review.} other {Starts after about # more reviews.}}"
+msgstr "{waiting, plural, one {Starts after about # more review.} other {Starts after about # more reviews.}}"
+
 #. placeholder {0}: busiest.count
 msgid "{weekday} is the busiest day, with {0, plural, one {# card} other {# cards}}."
 msgstr "{weekday} is the busiest day, with {0, plural, one {# card} other {# cards}}."
@@ -951,6 +954,9 @@ msgstr "A word or phrase"
 msgid "A–Z"
 msgstr "A–Z"
 
+msgid "About {count} a day"
+msgstr "About {count} a day"
+
 msgid "About {minutes}, {reviews}"
 msgstr "About {minutes}, {reviews}"
 
@@ -968,6 +974,9 @@ msgstr "Activity"
 
 msgid "Activity needs a connection"
 msgstr "Activity needs a connection"
+
+msgid "Adapt to my memory"
+msgstr "Adapt to my memory"
 
 msgid "Adaptive pronunciation"
 msgstr "Adaptive pronunciation"
@@ -1242,6 +1251,9 @@ msgstr "API reference"
 msgid "App language, and the language AI uses for meanings."
 msgstr "App language, and the language AI uses for meanings."
 
+msgid "Applies to each card at its next review."
+msgstr "Applies to each card at its next review."
+
 msgid "Apply"
 msgstr "Apply"
 
@@ -1383,6 +1395,10 @@ msgstr "Back to the deck"
 
 msgid "Backup script on the laptop"
 msgstr "Backup script on the laptop"
+
+msgctxt "recall level"
+msgid "Balanced"
+msgstr "Balanced"
 
 msgid "Beta"
 msgstr "Beta"
@@ -1909,6 +1925,9 @@ msgstr "Couldn’t load this deck"
 msgid "Couldn’t load this import"
 msgstr "Couldn’t load this import"
 
+msgid "Couldn’t load this setting. Check your connection and try again."
+msgstr "Couldn’t load this setting. Check your connection and try again."
+
 msgid "Couldn’t load Today"
 msgstr "Couldn’t load Today"
 
@@ -2081,6 +2100,9 @@ msgstr "Couldn’t turn off the join link. Try again."
 
 msgid "Couldn’t turn on the join link. Try again."
 msgstr "Couldn’t turn on the join link. Try again."
+
+msgid "Couldn’t work out reviews a day. Check your connection and try again."
+msgstr "Couldn’t work out reviews a day. Check your connection and try again."
 
 msgid "Couldn’t write the file. Try again."
 msgstr "Couldn’t write the file. Try again."
@@ -2531,6 +2553,10 @@ msgstr "Feedback sent"
 msgid "Fewer"
 msgstr "Fewer"
 
+msgctxt "recall level"
+msgid "Fewer reviews"
+msgstr "Fewer reviews"
+
 msgid "Fields AI can fill"
 msgstr "Fields AI can fill"
 
@@ -2772,6 +2798,9 @@ msgstr "How it’s asked"
 
 msgid "How much time a day?"
 msgstr "How much time a day?"
+
+msgid "How much to review"
+msgstr "How much to review"
 
 msgid "How sections open"
 msgstr "How sections open"
@@ -3680,6 +3709,9 @@ msgstr "Notifications are off for Lymi. Turn them on in Settings to get the remi
 msgid "Off"
 msgstr "Off"
 
+msgid "Off. Cards use the standard timing."
+msgstr "Off. Cards use the standard timing."
+
 msgid "Often forgotten"
 msgstr "Often forgotten"
 
@@ -3811,6 +3843,12 @@ msgstr "other decks"
 
 msgid "Other subjects"
 msgstr "Other subjects"
+
+msgid "Over your daily goal of {goal} every day."
+msgstr "Over your daily goal of {goal} every day."
+
+msgid "Over your daily goal of {goal} on {busy} of the next {total} days."
+msgstr "Over your daily goal of {goal} on {busy} of the next {total} days."
 
 msgid "Owner"
 msgstr "Owner"
@@ -4078,6 +4116,10 @@ msgstr "Recognition card for {cue}, read {reading}. Tap to reveal"
 
 msgid "Recognition card for {cue}. Tap to reveal"
 msgstr "Recognition card for {cue}. Tap to reveal"
+
+msgctxt "recall level"
+msgid "Remember more"
+msgstr "Remember more"
 
 msgid "Remind me at {time}"
 msgstr "Remind me at {time}"
@@ -5017,6 +5059,9 @@ msgstr "Those terms are already in your decks"
 msgid "Time"
 msgstr "Time"
 
+msgid "Times each card to how fast you forget."
+msgstr "Times each card to how fast you forget."
+
 msgid "To export every deck at once, open Settings and choose Export everything instead."
 msgstr "To export every deck at once, open Settings and choose Export everything instead."
 
@@ -5338,6 +5383,9 @@ msgstr "Who can join"
 msgid "Who’s in this deck needs a connection"
 msgstr "Who’s in this deck needs a connection"
 
+msgid "Within your daily goal of {goal}."
+msgstr "Within your daily goal of {goal}."
+
 msgid "Words and phrases in a language you’re learning."
 msgstr "Words and phrases in a language you’re learning."
 
@@ -5437,6 +5485,9 @@ msgstr "You were removed from this deck, so you can’t add it again. Your revie
 
 msgid "You wrote this"
 msgstr "You wrote this"
+
+msgid "You’ll remember about {percent}% of cards."
+msgstr "You’ll remember about {percent}% of cards."
 
 msgid "You’re already in this deck."
 msgstr "You’re already in this deck."

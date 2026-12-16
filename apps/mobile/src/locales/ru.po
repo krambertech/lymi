@@ -850,6 +850,9 @@ msgstr "{value, plural, one {# год} few {# года} many {# лет} other {#
 msgid "{waiting, plural, one {# invitation is waiting. Cancel it to invite someone else.} other {# invitations are waiting. Cancel one to invite someone else.}}"
 msgstr "{waiting, plural, one {# приглашение ждёт ответа. Отмени его, чтобы пригласить кого-то другого.} few {# приглашения ждут ответа. Отмени одно, чтобы пригласить кого-то другого.} many {# приглашений ждут ответа. Отмени одно, чтобы пригласить кого-то другого.} other {# приглашения ждут ответа. Отмени одно, чтобы пригласить кого-то другого.}}"
 
+msgid "{waiting, plural, one {Starts after about # more review.} other {Starts after about # more reviews.}}"
+msgstr "{waiting, plural, one {Начнётся примерно ещё через # повторение.} few {Начнётся примерно ещё через # повторения.} many {Начнётся примерно ещё через # повторений.} other {Начнётся примерно ещё через # повторения.}}"
+
 #. placeholder {0}: busiest.count
 msgid "{weekday} is the busiest day, with {0, plural, one {# card} other {# cards}}."
 msgstr "{weekday} — самый загруженный день: {0, plural, one {# карточка} few {# карточки} many {# карточек} other {# карточки}}."
@@ -951,6 +954,9 @@ msgstr "Слово или фраза"
 msgid "A–Z"
 msgstr "А–Я"
 
+msgid "About {count} a day"
+msgstr "Около {count} в день"
+
 msgid "About {minutes}, {reviews}"
 msgstr "Примерно {minutes}, {reviews}"
 
@@ -968,6 +974,9 @@ msgstr "Активность"
 
 msgid "Activity needs a connection"
 msgstr "Для активности нужно соединение"
+
+msgid "Adapt to my memory"
+msgstr "Подстраиваться под мою память"
 
 msgid "Adaptive pronunciation"
 msgstr "Адаптивное произношение"
@@ -1242,6 +1251,9 @@ msgstr "Справочник API"
 msgid "App language, and the language AI uses for meanings."
 msgstr "Язык приложения и язык, на котором AI пишет значения."
 
+msgid "Applies to each card at its next review."
+msgstr "Действует для каждой карточки с её следующего повторения."
+
 msgid "Apply"
 msgstr "Применить"
 
@@ -1383,6 +1395,10 @@ msgstr "К колоде"
 
 msgid "Backup script on the laptop"
 msgstr "Скрипт резервной копии на ноутбуке"
+
+msgctxt "recall level"
+msgid "Balanced"
+msgstr "Сбалансированно"
 
 msgid "Beta"
 msgstr "Бета"
@@ -1909,6 +1925,9 @@ msgstr "Не удалось загрузить эту колоду"
 msgid "Couldn’t load this import"
 msgstr "Не удалось загрузить этот импорт"
 
+msgid "Couldn’t load this setting. Check your connection and try again."
+msgstr "Не удалось загрузить эту настройку. Проверь соединение и попробуй снова."
+
 msgid "Couldn’t load Today"
 msgstr "Не удалось загрузить экран «Сегодня»"
 
@@ -2081,6 +2100,9 @@ msgstr "Не удалось выключить ссылку для присое�
 
 msgid "Couldn’t turn on the join link. Try again."
 msgstr "Не удалось включить ссылку для присоединения. Попробуй ещё раз."
+
+msgid "Couldn’t work out reviews a day. Check your connection and try again."
+msgstr "Не удалось посчитать повторения в день. Проверь соединение и попробуй снова."
 
 msgid "Couldn’t write the file. Try again."
 msgstr "Не удалось записать файл. Попробуй ещё раз."
@@ -2531,6 +2553,10 @@ msgstr "Обратная связь отправлена"
 msgid "Fewer"
 msgstr "Меньше"
 
+msgctxt "recall level"
+msgid "Fewer reviews"
+msgstr "Меньше повторений"
+
 msgid "Fields AI can fill"
 msgstr "Что может заполнить AI"
 
@@ -2772,6 +2798,9 @@ msgstr "Как спрашивать"
 
 msgid "How much time a day?"
 msgstr "Сколько времени в день?"
+
+msgid "How much to review"
+msgstr "Сколько повторять"
 
 msgid "How sections open"
 msgstr "Как открываются разделы"
@@ -3680,6 +3709,9 @@ msgstr "Уведомления для Lymi выключены. Включи их
 msgid "Off"
 msgstr "Выключено"
 
+msgid "Off. Cards use the standard timing."
+msgstr "Отключено. Карточки идут по стандартному расписанию."
+
 msgid "Often forgotten"
 msgstr "Часто забываются"
 
@@ -3811,6 +3843,12 @@ msgstr "другие колоды"
 
 msgid "Other subjects"
 msgstr "Другие темы"
+
+msgid "Over your daily goal of {goal} every day."
+msgstr "Каждый день больше твоей дневной цели ({goal})."
+
+msgid "Over your daily goal of {goal} on {busy} of the next {total} days."
+msgstr "Больше твоей дневной цели ({goal}) в {busy} из следующих {total} дней."
 
 msgid "Owner"
 msgstr "Владелец"
@@ -4078,6 +4116,10 @@ msgstr "Карточка на распознавание для {cue}, чита�
 
 msgid "Recognition card for {cue}. Tap to reveal"
 msgstr "Карточка на распознавание для {cue}. Нажми, чтобы открыть"
+
+msgctxt "recall level"
+msgid "Remember more"
+msgstr "Помнить больше"
 
 msgid "Remind me at {time}"
 msgstr "Напомнить в {time}"
@@ -5017,6 +5059,9 @@ msgstr "Эти термины уже есть в твоих колодах"
 msgid "Time"
 msgstr "Время"
 
+msgid "Times each card to how fast you forget."
+msgstr "Подбирает время каждой карточки под то, как быстро ты забываешь."
+
 msgid "To export every deck at once, open Settings and choose Export everything instead."
 msgstr "Чтобы экспортировать все колоды сразу, открой Settings и выбери Export everything."
 
@@ -5338,6 +5383,9 @@ msgstr "Кто может присоединиться"
 msgid "Who’s in this deck needs a connection"
 msgstr "Чтобы увидеть, кто в этой колоде, нужно соединение"
 
+msgid "Within your daily goal of {goal}."
+msgstr "В пределах твоей дневной цели ({goal})."
+
 msgid "Words and phrases in a language you’re learning."
 msgstr "Слова и фразы языка, который учишь."
 
@@ -5437,6 +5485,9 @@ msgstr "Тебя убрали из этой колоды, поэтому доб�
 
 msgid "You wrote this"
 msgstr "Это написано тобой"
+
+msgid "You’ll remember about {percent}% of cards."
+msgstr "Ты будешь помнить около {percent}% карточек."
 
 msgid "You’re already in this deck."
 msgstr "Ты уже в этой колоде."

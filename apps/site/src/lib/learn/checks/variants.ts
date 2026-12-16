@@ -156,6 +156,20 @@ export function alwaysRightVariants(sentence: string): string[] {
 
 const CHECKED: ReadonlySet<MarkedItem["kind"]> = new Set(["translate", "rewrite", "ask", "fix"]);
 
+export function rejectedAnswers(
+  items: readonly MarkedItem[],
+  at: (item: MarkedItem) => string,
+): string[] {
+  return items.flatMap((item) =>
+    item.answers
+      .filter((answer) => markAnswer(answer, [answer], realForms(item)).verdict !== "right")
+      .map(
+        (answer) =>
+          `${at(item)}: ${item.kind} item "${item.id}" marks its accepted answer “${answer}” as not right. Fix: make the marker accept every answer the item lists.`,
+      ),
+  );
+}
+
 const normalized = (sentence: string) => answerWords(sentence).join(" ");
 
 function variantsOf(answers: readonly string[]): string[] {

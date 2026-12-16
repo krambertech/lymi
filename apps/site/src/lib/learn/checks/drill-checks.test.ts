@@ -26,7 +26,7 @@ import {
   strategyScore,
 } from "./giveaways";
 import { sentenceProblems } from "./sentences";
-import { unlistedVariants } from "./variants";
+import { rejectedAnswers, unlistedVariants } from "./variants";
 
 const BANKS = import.meta.glob<{ DRILLS: DrillBank }>(
   "../../../components/learn/lessons/*.drills.ts",
@@ -248,6 +248,16 @@ describe.each(banks)("drill bank $slug", ({ slug, file, bank }) => {
         () => file,
       ),
       "Always-right variants are accepted (checklists.md#quizzes)",
+    );
+  });
+
+  it("marks every accepted answer of its typed items right", () => {
+    expectNone(
+      rejectedAnswers(
+        bank.items.flatMap((item) => ("answers" in item && item.kind !== "form" ? [item] : [])),
+        () => file,
+      ),
+      "Accepted answers are marked right (checklists.md#quizzes)",
     );
   });
 

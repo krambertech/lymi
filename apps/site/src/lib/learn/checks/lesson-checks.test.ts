@@ -49,7 +49,7 @@ import {
 import { nameProblems, questionProblems } from "./questions";
 import { recording, resetRecording } from "./record";
 import { repeatedIds, sentenceProblems, writtenItems } from "./sentences";
-import { unlistedVariants } from "./variants";
+import { rejectedAnswers, unlistedVariants } from "./variants";
 
 /**
  * Every `Object.fromEntries` the lesson modules make while they load. A glossary built from a list
@@ -557,6 +557,7 @@ const roundsKey = (unit: PickUnit) =>
 const SENTENCE_KNOWN = { verified: VERIFIED as Record<string, string>, clipSays: heardText };
 const SENTENCE_RULE = "Written sentences can be marked fairly (checklists.md#quizzes)";
 const VARIANT_RULE = "Always-right variants are accepted (checklists.md#quizzes)";
+const ACCEPTED_RULE = "Accepted answers are marked right (checklists.md#quizzes)";
 
 describe("the kit page", () => {
   it.each(LOCALES)("shows written sentences that can be marked fairly, in %s", async (locale) => {
@@ -1021,6 +1022,17 @@ describe.each(SLUGS)("lesson %s", (slug) => {
         (item) => where(slug, `id: "${item.id}"`),
       ),
       VARIANT_RULE,
+    );
+  });
+
+  it("marks every accepted answer of its written items right", () => {
+    const items = writtenItems(rendered(slug, "en").recording.parts);
+    expectNone(
+      rejectedAnswers(
+        items.map(({ item }) => item),
+        (item) => where(slug, `id: "${item.id}"`),
+      ),
+      ACCEPTED_RULE,
     );
   });
 

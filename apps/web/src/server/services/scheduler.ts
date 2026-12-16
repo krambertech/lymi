@@ -18,9 +18,8 @@ import {
 export const FIT_TRIGGERS = ["import", "monthly", "doubled"] as const;
 export type FitTrigger = (typeof FIT_TRIGGERS)[number];
 
-export interface FitRunParams {
-  userId: string;
-  trigger: FitTrigger;
+export interface FitRunParams extends DueFit {
+  queuedAt: number;
 }
 
 export type FitResult =
@@ -222,36 +221,27 @@ export async function countedReviews(db: Db, userId: string): Promise<number> {
 
 export async function recordFit(
   db: Db,
-  userId: string,
+  run: FitRunParams,
   result: FitResult | { outcome: "failed"; reviews: number } | { outcome: "off" },
   inputsAt: Date,
   at: Date = inputsAt,
 ) {
-  if (result.outcome === "off") {
-    await db
-      .update(schema.learnerSchedulers)
-      .set({ queuedAt: null, updatedAt: at })
-      .where(eq(schema.learnerSchedulers.userId, userId));
-    return;
-  }
-  const scored = result.outcome === "adopted" || result.outcome === "kept";
-  const importedLater = sql`${schema.learnerSchedulers.importedAt} > ${inputsAt.getTime()}`;
-  const set = {
-    queuedAt: null,
-    fittedAt: inputsAt,
-    updatedAt: at,
-    ...progress(result),
-    ...(scored
-      ? {
-          candidates: sql`case when ${importedLater} then ${schema.learnerSchedulers.candidates} else null end`,
-        }
-      : {}),
-    ...(result.outcome === "adopted" ? { weights: result.weights, adoptedAt: at } : {}),
-  };
-  await db
-    .insert(schema.learnerSchedulers)
-    .values({ userId, ...set, ...(scored ? { candidates: null } : {}) })
-    .onConflictDoUpdate({ target: schema.learnerSchedulers.userId, set });
+  const table = schema.learnerSchedulers;
+  const importedLater = sql`${table.importedAt} > ${inputsAt.getTime()}`;
+  const saved = await db
+    .update(table)
+    .set({
+      queuedAt: null,
+      updatedAt: at,
+      ...(result.outcome !== "off" ? { fittedAt: inputsAt, ...progress(result) } : {}),
+      ...(result.outcome === "adopted" || result.outcome === "kept"
+        ? { candidates: sql`case when ${importedLater} then ${table.candidates} else null end` }
+        : {}),
+      ...(result.outcome === "adopted" ? { weights: result.weights, adoptedAt: at } : {}),
+    })
+    .where(and(eq(table.userId, run.userId), eq(table.queuedAt, new Date(run.queuedAt))))
+    .returning({ userId: table.userId });
+  return saved.length > 0;
 }
 
 export async function tunedWeights(db: Db, userId: string): Promise<number[] | null> {
@@ -321,8 +311,8 @@ export function noteImportedLog(db: Db, userId: string, candidates: number[][], 
     .onConflictDoUpdate({ target: schema.learnerSchedulers.userId, set });
 }
 
-export interface FitQueue {
-  create(options: { params: FitRunParams }): Promise<unknown>;
+interface FitQueue<T = unknown> {
+  create(options: { params: FitRunParams }): Promise<T>;
 }
 
 export interface DueFit {
@@ -408,41 +398,44 @@ export async function dueFits(db: Db, at: Date, sweep: boolean): Promise<DueFit[
   return due;
 }
 
+export async function queueFit<T>(db: Db, queue: FitQueue<T>, fit: DueFit, at: Date) {
+  const table = schema.learnerSchedulers;
+  const stale = at.getTime() - QUEUE_STALE_MS;
+  const claimed = await db
+    .insert(table)
+    .values({ userId: fit.userId, queuedAt: at, updatedAt: at })
+    .onConflictDoUpdate({
+      target: table.userId,
+      set: { queuedAt: at, updatedAt: at },
+      setWhere: sql`${table.queuedAt} is null or ${table.queuedAt} < ${stale}`,
+    })
+    .returning({ userId: table.userId });
+  if (!claimed.length) return null;
+  try {
+    return await queue.create({ params: { ...fit, queuedAt: at.getTime() } });
+  } catch (error) {
+    await db
+      .update(table)
+      .set({ queuedAt: null })
+      .where(and(eq(table.userId, fit.userId), eq(table.queuedAt, at)));
+    throw error;
+  }
+}
+
 export async function queueScheduleFits(
   db: Db,
   queue: FitQueue,
   at: Date,
   options: { sweep: boolean },
 ): Promise<{ queued: number; failed: number }> {
-  const stale = new Date(at.getTime() - QUEUE_STALE_MS);
   let queued = 0;
   let failed = 0;
   for (const fit of await dueFits(db, at, options.sweep)) {
-    const claimed = await db
-      .insert(schema.learnerSchedulers)
-      .values({ userId: fit.userId, queuedAt: at, updatedAt: at })
-      .onConflictDoUpdate({
-        target: schema.learnerSchedulers.userId,
-        set: { queuedAt: at, updatedAt: at },
-        setWhere: sql`${schema.learnerSchedulers.queuedAt} is null or ${schema.learnerSchedulers.queuedAt} < ${stale.getTime()}`,
-      })
-      .returning({ userId: schema.learnerSchedulers.userId });
-    if (!claimed.length) continue;
     try {
-      await queue.create({ params: { userId: fit.userId, trigger: fit.trigger } });
-      queued++;
+      if ((await queueFit(db, queue, fit, at)) !== null) queued++;
     } catch (error) {
       log.warn("schedule_fit_not_queued", { error });
       failed++;
-      await db
-        .update(schema.learnerSchedulers)
-        .set({ queuedAt: null })
-        .where(
-          and(
-            eq(schema.learnerSchedulers.userId, fit.userId),
-            eq(schema.learnerSchedulers.queuedAt, at),
-          ),
-        );
     }
   }
   return { queued, failed };

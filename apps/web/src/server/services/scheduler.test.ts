@@ -24,6 +24,7 @@ import {
   fittedEvent,
   fitWeights,
   learnerProfile,
+  queueFit,
   queueScheduleFits,
   readGradeHistory,
   recordFit,
@@ -241,12 +242,23 @@ describe("when a fit is due", () => {
   });
 });
 
+async function claim(userId: string, at = NOW) {
+  const run = await queueFit(
+    db,
+    { create: async ({ params }) => params },
+    { userId, trigger: "import" },
+    at,
+  );
+  if (!run) throw new Error("Fit already queued");
+  return run;
+}
+
 describe("a fit with too little history", () => {
   it("comes back once enough more reviews could supply the missing targets", async () => {
     const who = await learner(db, "short", "Short");
     await recordFit(
       db,
-      who.userId,
+      await claim(who.userId),
       { outcome: "too_little_history", reviews: 100, targets: 0 },
       NOW,
     );
@@ -265,7 +277,7 @@ describe("a fit with too little history", () => {
 describe("a failed fit", () => {
   it("waits for the learner's reviews to double before trying again", async () => {
     const who = await learner(db, "failing", "Failing");
-    await recordFit(db, who.userId, { outcome: "failed", reviews: 80 }, NOW);
+    await recordFit(db, await claim(who.userId), { outcome: "failed", reviews: 80 }, NOW);
     const [row] = await db
       .select()
       .from(schema.learnerSchedulers)
@@ -297,8 +309,8 @@ describe("queueing", () => {
         sweep: false,
       }),
     ).toEqual({ queued: 0, failed: 0 });
-    expect(created).toEqual([{ userId: who.userId, trigger: "import" }]);
-    await recordFit(db, who.userId, { outcome: "kept", reviews: 900, change: 0.01 }, NOW);
+    expect(created).toEqual([{ userId: who.userId, trigger: "import", queuedAt: NOW.getTime() }]);
+    await recordFit(db, created[0]!, { outcome: "kept", reviews: 900, change: 0.01 }, NOW);
     expect(
       await queueScheduleFits(db, queue, new Date(NOW.getTime() + 30 * 60_000), { sweep: false }),
     ).toEqual({ queued: 0, failed: 0 });
@@ -312,7 +324,7 @@ describe("queueing", () => {
       .values({ userId: who.userId, importedAt: landed, candidates: [[...FORGETFUL_WEIGHTS]] });
     await recordFit(
       db,
-      who.userId,
+      await claim(who.userId),
       { outcome: "kept", reviews: 900, change: 0 },
       NOW,
       new Date(NOW.getTime() + 120_000),
@@ -320,8 +332,15 @@ describe("queueing", () => {
     expect((await fitInputs(db, who.userId)).candidates).toHaveLength(1);
     created.length = 0;
     await queueScheduleFits(db, queue, new Date(NOW.getTime() + 15 * 60_000), { sweep: false });
-    expect(created).toEqual([{ userId: who.userId, trigger: "import" }]);
-    await recordFit(db, who.userId, { outcome: "kept", reviews: 900, change: 0 }, landed);
+    expect(created).toEqual([
+      { userId: who.userId, trigger: "import", queuedAt: NOW.getTime() + 15 * 60_000 },
+    ]);
+    await recordFit(
+      db,
+      created[0]!,
+      { outcome: "kept", reviews: 900, change: 0 },
+      new Date(created[0]!.queuedAt),
+    );
   });
 
   it("leaves a learner who turned tuning off alone", async () => {
@@ -338,7 +357,11 @@ describe("queueing", () => {
     await db.insert(schema.learnerOpenings).values({ userId: who.userId, openedAt: NOW });
     created.length = 0;
     await queueScheduleFits(db, queue, NOW, { sweep: true });
-    expect(created).toContainEqual({ userId: who.userId, trigger: "doubled" });
+    expect(created).toContainEqual({
+      userId: who.userId,
+      trigger: "doubled",
+      queuedAt: NOW.getTime(),
+    });
   });
 
   it("requeues a run that never finished after six hours", async () => {
@@ -350,7 +373,41 @@ describe("queueing", () => {
     await queueScheduleFits(db, queue, new Date(NOW.getTime() + 60 * 60_000), { sweep: false });
     expect(created).toEqual([]);
     await queueScheduleFits(db, queue, new Date(NOW.getTime() + 7 * 3_600_000), { sweep: false });
-    expect(created).toEqual([{ userId: who.userId, trigger: "import" }]);
+    expect(created).toEqual([
+      { userId: who.userId, trigger: "import", queuedAt: NOW.getTime() + 7 * 3_600_000 },
+    ]);
+  });
+
+  it("keeps a replacement fit in charge when the stalled fit finishes", async () => {
+    const { userId } = await learner(db, "replaced", "Replaced");
+    await db.insert(schema.learnerSchedulers).values({ userId, importedAt: NOW });
+    const later = new Date(NOW.getTime() + 7 * 3_600_000);
+    created.length = 0;
+    await queueScheduleFits(db, queue, NOW, { sweep: false });
+    await queueScheduleFits(db, queue, later, { sweep: false });
+    const runs = created.filter((run) => run.userId === userId);
+    expect(runs).toHaveLength(2);
+    const stale = {
+      outcome: "adopted" as const,
+      reviews: 500,
+      change: -0.01,
+      weights: [...default_w],
+    };
+    await recordFit(db, runs[0]!, stale, NOW, later);
+    expect.soft(await tunedWeights(db, userId)).toBeNull();
+    expect(await recordFit(db, runs[0]!, { outcome: "off" }, NOW, later)).toBe(false);
+    await recordFit(
+      db,
+      runs[1]!,
+      { ...stale, reviews: 900, weights: [...FORGETFUL_WEIGHTS] },
+      later,
+    );
+    expect(await tunedWeights(db, userId)).toEqual(FORGETFUL_WEIGHTS);
+    await recordFit(db, runs[0]!, stale, NOW, later);
+    expect(await tunedWeights(db, userId)).toEqual(FORGETFUL_WEIGHTS);
+    expect(await recordFit(db, runs[0]!, { outcome: "failed", reviews: 500 }, NOW, later)).toBe(
+      false,
+    );
   });
 });
 
@@ -360,7 +417,7 @@ describe("adopted weights", () => {
     const weights = weightsFrom(FORGETFUL_WEIGHTS)!;
     await recordFit(
       db,
-      who.userId,
+      await claim(who.userId),
       { outcome: "adopted", reviews: 500, change: -0.02, weights },
       NOW,
     );
@@ -378,7 +435,7 @@ describe("adopted weights", () => {
     expect(await learnerProfile(db, who.userId)).toEqual({ retention: 0.95 });
     await recordFit(
       db,
-      who.userId,
+      await claim(who.userId),
       { outcome: "adopted", reviews: 500, change: -0.02, weights },
       NOW,
     );
@@ -395,12 +452,17 @@ describe("adopted weights", () => {
     expect((await fitInputs(db, who.userId)).candidates).toHaveLength(1);
     await recordFit(
       db,
-      who.userId,
+      await claim(who.userId),
       { outcome: "too_little_history", reviews: 10, targets: 2 },
       NOW,
     );
     expect((await fitInputs(db, who.userId)).candidates).toHaveLength(1);
-    await recordFit(db, who.userId, { outcome: "kept", reviews: 500, change: 0 }, NOW);
+    await recordFit(
+      db,
+      await claim(who.userId, new Date(NOW.getTime() + DAY)),
+      { outcome: "kept", reviews: 500, change: 0 },
+      new Date(NOW.getTime() + DAY),
+    );
     expect((await fitInputs(db, who.userId)).candidates).toEqual([]);
   });
 });
@@ -421,7 +483,7 @@ describe("reviews until the first fit", () => {
     expect(await reviewsUntilTuned(db, fresh.userId)).toBe(MIN_TARGETS);
     await recordFit(
       db,
-      fresh.userId,
+      await claim(fresh.userId),
       { outcome: "adopted", reviews: 500, change: -0.02, weights: weightsFrom(FORGETFUL_WEIGHTS)! },
       NOW,
     );

@@ -33,7 +33,9 @@ type Fitted = FitResult | { outcome: "off" };
 
 export class FitWorkflow extends WorkflowEntrypoint<Bindings, FitRunParams> {
   async run(event: WorkflowEvent<FitRunParams>, step: WorkflowStep) {
-    const { userId, trigger } = event.payload;
+    const run = event.payload;
+    const { userId, trigger } = run;
+    if (run.queuedAt === undefined) return { outcome: "superseded" as const };
     const inputsAt = event.timestamp;
     const db = createDb(this.env.DB);
     const analytics = () =>
@@ -47,12 +49,16 @@ export class FitWorkflow extends WorkflowEntrypoint<Bindings, FitRunParams> {
         return fitWeights(history, inputs.current, inputs.candidates, fitter);
       });
     } catch (error) {
-      await step.do("failed", RECORD_STEP, async () => {
+      const saved = await step.do("failed", RECORD_STEP, async () => {
         const reviews = await countedReviews(db, userId);
-        await recordFit(db, userId, { outcome: "failed", reviews }, inputsAt, new Date());
-        const writer = analytics();
-        track(writer, fittedEvent({ outcome: "failed" }, trigger));
-        await writer.flush();
+        return recordFit(db, run, { outcome: "failed", reviews }, inputsAt, new Date());
+      });
+      await step.do("report failure", RECORD_STEP, async () => {
+        if (saved) {
+          const writer = analytics();
+          track(writer, fittedEvent({ outcome: "failed" }, trigger));
+          await writer.flush();
+        }
         await reportServerException(this.env, error, {
           route: "schedule-fit",
           method: "WORKFLOW",
@@ -61,9 +67,12 @@ export class FitWorkflow extends WorkflowEntrypoint<Bindings, FitRunParams> {
       });
       return { outcome: "failed" as const };
     }
-    await step.do("record", RECORD_STEP, async () => {
-      await recordFit(db, userId, fitted, inputsAt, new Date());
-      if (fitted.outcome === "off") return;
+    const saved = await step.do("record", RECORD_STEP, () =>
+      recordFit(db, run, fitted, inputsAt, new Date()),
+    );
+    if (!saved) return { outcome: "superseded" as const };
+    if (fitted.outcome === "off") return fitted;
+    await step.do("report fit", RECORD_STEP, async () => {
       const writer = analytics();
       track(writer, fittedEvent(fitted, trigger));
       await writer.flush();

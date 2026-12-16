@@ -22,6 +22,7 @@ import { geometryNotes } from "./geometry.mjs";
 import { handOver, returnPath } from "./hand-over.mjs";
 import { measure, settle, watchShifts } from "./measure.mjs";
 import { observeErrors } from "./problems.mjs";
+import { cleanHead, saveProof } from "./proof.mjs";
 import { timedOut } from "./timeouts.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -112,6 +113,7 @@ function slug(text) {
 }
 
 async function driveFeature(browser, name) {
+  const initialHead = cleanHead();
   const feature = await import(join(featuresDir, `${name}.mjs`));
   const persona = feature.persona ?? "learner";
   const width = `${values.phone ? "-phone" : ""}${values.motion ? "-motion" : ""}`;
@@ -266,6 +268,19 @@ async function driveFeature(browser, name) {
     ? "TIMEOUT in set up means the start page never loaded, so no step ran. Check that the server is up and read its log, then rerun this feature alone."
     : "TIMEOUT means Playwright waited out its limit for something that never came, which other sessions loading the machine can cause. Rerun this feature alone; a second TIMEOUT means it is likely missing.";
   const result = ok ? (notes.size > 0 ? "PASS+NOTES" : "PASS") : timeout ? "TIMEOUT" : "FAIL";
+  if (ok && initialHead === sha && cleanHead() === sha) {
+    saveProof(
+      dir,
+      sha,
+      name,
+      result,
+      steps.map((step) => step.files[0]),
+    );
+  } else if (ok) {
+    process.stderr.write(
+      "No PR proof for a dirty or mismatched checkout. Commit the change and run again.\n",
+    );
+  }
   const start = feature.start ?? "/today";
   const handed = handOver({
     origin: base,

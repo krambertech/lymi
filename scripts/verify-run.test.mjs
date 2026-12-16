@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { EventEmitter } from "node:events";
 import {
   cpSync,
@@ -11,7 +11,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createServer } from "node:http";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { promisify } from "node:util";
 import { observeErrors } from "../.agents/skills/verify/scripts/problems.mjs";
@@ -60,7 +60,23 @@ test("an unused offline expectation expires at the end of its step", async () =>
 });
 
 test("the verification CLI only passes a complete, clean run", async (t) => {
-  const root = mkdtempSync("node_modules/verify-");
+  const root = resolve(mkdtempSync("node_modules/verify-"));
+  const cwd = join(root, "checkout");
+  mkdirSync(cwd);
+  const git = (...args) =>
+    execFileSync("git", args, { cwd, encoding: "utf8", stdio: "pipe" }).trim();
+  git("init", "-b", "main");
+  git(
+    "-c",
+    "user.name=Fixture",
+    "-c",
+    "user.email=fixture@example.org",
+    "commit",
+    "--no-gpg-sign",
+    "--allow-empty",
+    "-m",
+    "base",
+  );
   t.after(() => rmSync(root, { recursive: true, force: true }));
   cpSync(".agents/skills/verify/scripts", join(root, "scripts"), { recursive: true });
   mkdirSync(join(root, "features"));
@@ -110,18 +126,22 @@ test("the verification CLI only passes a complete, clean run", async (t) => {
         `export default async ({ page, step, failRequest, expectClientError }) => step("Check", async () => { ${action} });`,
       );
     }
-    const result = await promisify(execFile)(process.execPath, [
-      join(root, "scripts/run.mjs"),
-      ...Object.keys(recipes),
-      "--url",
-      url,
-      "--version",
-      "fixture",
-      "--pr",
-      "1",
-      "--out",
-      root,
-    ]).catch((error) => error);
+    const result = await promisify(execFile)(
+      process.execPath,
+      [
+        join(root, "scripts/run.mjs"),
+        ...Object.keys(recipes),
+        "--url",
+        url,
+        "--version",
+        "fixture",
+        "--pr",
+        "1",
+        "--out",
+        root,
+      ],
+      { cwd },
+    ).catch((error) => error);
     assert.equal(result.code ?? 0, code, result.stderr + result.stdout);
     return result.stdout;
   };
@@ -156,6 +176,13 @@ test("the verification CLI only passes a complete, clean run", async (t) => {
   assert.match(readFileSync(join(dialogDir, "01-check.aria.yml"), "utf8"), /Choose a deck/);
   assert.match(clean, /^PASS simulated /m);
   assert.match(clean, /^PASS sample /m);
+  const sample = clean.match(/^PASS sample  (.+)$/m)[1];
+  assert.deepEqual(JSON.parse(readFileSync(join(sample, "manifest.json"), "utf8")), {
+    head: git("rev-parse", "HEAD"),
+    feature: "sample",
+    verdict: "PASS",
+    screenshots: { "01-check.png": git("hash-object", join(sample, "01-check.png")) },
+  });
   const output = await run(
     {
       unrelated: audio,
@@ -188,6 +215,7 @@ test("the verification CLI only passes a complete, clean run", async (t) => {
     const dir = output.match(new RegExp(`^FAIL ${name}  (.+)$`, "m"))[1];
     const verdict = readFileSync(join(dir, "verdict.md"), "utf8");
     assert.match(verdict, /^# .+: FAIL/);
+    assert.ok(!readdirSync(dir).includes("manifest.json"));
     assert.doesNotMatch(verdict, /private/);
     if (name === "unsupported") assert.match(verdict, /Unsupported simulated failure: timedout/);
     if (name === "unrelated") assert.match(verdict, /HTTP 503 .*audio\/x\/example/);
@@ -203,4 +231,7 @@ test("the verification CLI only passes a complete, clean run", async (t) => {
       assert.ok(readdirSync(dir).includes("01-check.state.json"));
     }
   }
+  writeFileSync(join(cwd, "uncommitted"), "pending change");
+  const dirty = await run({ dirty: "" }, 0);
+  assert.ok(!readdirSync(dirty.match(/^PASS dirty  (.+)$/m)[1]).includes("manifest.json"));
 });

@@ -40,9 +40,15 @@ For a new surface or a change where comparison adds no value, use one labelled i
 
 ## Upload
 
-Pick the path by environment: a cloud session has `CLAUDE_CODE_REMOTE=true`.
+For a visible change to the web product or shared design CSS, include at least one original step PNG from a passing [verify](../../verify/SKILL.md) run on the committed patch. Reference its exact basename in the body and upload it from its run folder before `pnpm pr:check`.
 
-### Local session: GitHub CLI
+```bash
+pnpm pr:media --body "$PR_BODY_FILE" "$RUN_DIR/03-reveal-the-first-card-and-grade-it-good.png"
+```
+
+The uploader checks the image against the run manifest and publishes its commit, feature, verdict and image hash beside the PNG. The state and session files stay local. Keep the pinned link in the PR. Before images, comparison sheets and additional views can use either path below. For site or phone changes alone, choose the path by environment.
+
+### Local attachments with GitHub CLI
 
 GitHub CLI 2.99 and later uploads to GitHub's own attachment storage with `--attach`, which also gives a recording a video player. It rewrites a local reference only when the attach path matches it exactly, so run `gh` from the screenshot folder with bare filenames; that folder is not the repository, so pass `-R` and `--head`:
 
@@ -60,7 +66,7 @@ gh pr create \
 
 Use `gh pr edit <number> -R krambertech/lymi --attach ...` the same way for an existing PR. When the installed CLI is older than 2.99, use the cloud path instead.
 
-### Cloud session: `pnpm pr:media`
+### Pinned uploads with `pnpm pr:media`
 
 The session's GitHub proxy refuses `gh pr create`, `gh pr edit` and `--attach`, so upload from the repository first:
 

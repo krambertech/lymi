@@ -18,7 +18,13 @@ const body = ({
   `## Summary\n\n${summary}\n\n## Screenshots\n\n${screenshots}\n\n## Verification\n\n${verification}\n${rest}`;
 
 const rules = (text, files, title = "fix(web): show undo after archive") =>
-  checkBody({ title, body: text, files }).map(({ rule }) => rule);
+  checkBody({
+    title,
+    body: text,
+    files,
+    hasProof: (url) =>
+      url === "./after.png" || url === "https://github.com/user-attachments/assets/1",
+  }).map(({ rule }) => rule);
 
 const words = (count) => Array(count).fill("word").join(" ");
 
@@ -173,4 +179,17 @@ test("a label with only formatting after it says nothing", () => {
   for (const said of ["**No visible change:** types only.", "**No visible change**: types only."]) {
     assert.deepEqual(rules(body({ screenshots: said }), [SCREEN]), [], said);
   }
+});
+
+test("a stale image, hidden example or no-change label cannot supply web proof", () => {
+  const stale = body({
+    screenshots: "![Before](https://example.invalid/old.png)\nTry it: open Review and grade Good.",
+  });
+  for (const file of [SCREEN, "packages/design/tokens.css"]) {
+    assert.deepEqual(rules(stale, [file]), ["proof"]);
+    assert.deepEqual(rules(stale + "\nNo visible change: types only", [file]), ["proof"]);
+    assert.deepEqual(rules(stale + "\n<!-- ![After](./after.png) -->", [file]), ["proof"]);
+    assert.deepEqual(rules(stale + '\n<img src="./after.png">', [file]), []);
+  }
+  assert.deepEqual(rules(stale, ["apps/site/src/index.astro", "apps/mobile/src/index.tsx"]), []);
 });

@@ -94,6 +94,8 @@ Each step saves a screenshot, an ARIA snapshot of the open dialog or `main` and 
 
 After each step the runner measures what is on screen: controls in one row whose heights or centres are 1 to 6 px apart, an icon more than 1 px off its text's first line, a control wider than its parent, a heading larger than the h1, and content that moved without input. Findings go under Geometry in `verdict.md` with their sizes and a 3x crop, and make the result PASS+NOTES. A measurement error fails the run. A layout finding alone leaves it at PASS+NOTES. Open each crop, fix what your diff caused and report the rest as findings about `main`.
 
+A passing run that starts and ends on the same clean commit writes `manifest.json` with that commit and the Git hash of each step PNG. A dirty checkout still gives local feedback. [Upload an original step PNG](../open-pr/references/screenshots.md#upload) from a clean run for web UI proof.
+
 Evidence goes to `/mnt/project-files/evidence/pr-<n>/<feature>-<where>[-phone][-motion]-<sha>-<run>/` when the project folder exists, else to the temp directory, so it outlives the worktree and the server. Name the folder in the pull request's Verification section and attach the screenshots a reviewer needs; [Proof matches the change](../../../AGENTS.md#before-you-push) says when a run is the proof and what else it needs. Persona data is local and seeded, so the files carry no private content; never drive a real account to produce them.
 
 ## Cleanup

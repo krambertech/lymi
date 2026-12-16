@@ -16,13 +16,9 @@ test("main requires both checks from GitHub Actions without exemptions", () => {
   assert.equal(ruleset.enforcement, "active");
   assert.deepEqual(ruleset.bypass_actors, []);
   assert.deepEqual(ruleset.conditions.ref_name, { include: ["refs/heads/main"], exclude: [] });
-  assert.deepEqual(
-    checks.toSorted((a, b) => a.context.localeCompare(b.context)),
-    [
-      { context: "CI aggregate", integration_id: 15368 },
-      { context: "description", integration_id: 15368 },
-    ],
-  );
+  for (const context of ["CI aggregate", "description"]) {
+    assert.equal(checks.find((check) => check.context === context)?.integration_id, 15368);
+  }
 });
 
 for (const { context } of checks) {

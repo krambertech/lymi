@@ -246,6 +246,7 @@ async function driveFeature(browser, name) {
         files: [],
       });
   } finally {
+    await Promise.all(pending.splice(0));
     await context.close();
   }
   if (values.motion) {

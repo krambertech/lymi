@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
+import { EventEmitter } from "node:events";
 import {
   cpSync,
   mkdirSync,
@@ -13,6 +14,50 @@ import { createServer } from "node:http";
 import { join } from "node:path";
 import { test } from "node:test";
 import { promisify } from "node:util";
+import { observeErrors } from "../.agents/skills/verify/scripts/problems.mjs";
+
+test("a missing reminder key in production is an outage", async () => {
+  const page = new EventEmitter();
+  const problems = [];
+  const base = "https://my.lymi.app";
+  const { pending } = observeErrors(
+    page,
+    { base, feature: "review", development: false },
+    (error) => problems.push(error),
+  );
+  page.emit("response", {
+    url: () => base + "/api/push/config",
+    request: () => ({ method: () => "GET" }),
+    status: () => 503,
+    statusText: () => "Service Unavailable",
+    json: async () => ({ error: "Reminders are not configured yet" }),
+  });
+  await Promise.all(pending);
+  assert.deepEqual(problems, ["HTTP 503 https://my.lymi.app/api/push/config"]);
+});
+
+test("an unused offline expectation expires at the end of its step", async () => {
+  const page = new EventEmitter();
+  const problems = [];
+  const base = "http://localhost";
+  const url = base + "/api/review/grade";
+  const { failRequest, finishStep } = observeErrors(
+    page,
+    { base, feature: "offline-grades", development: true },
+    (error) => problems.push(error),
+  );
+  await failRequest(
+    { request: () => ({ url: () => url }), abort: async () => {} },
+    "internetdisconnected",
+  );
+  finishStep();
+  page.emit("console", {
+    type: () => "error",
+    location: () => ({ url }),
+    text: () => "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+  });
+  assert.equal(problems.length, 1);
+});
 
 test("the verification CLI only passes a complete, clean run", async (t) => {
   const root = mkdtempSync("node_modules/verify-");
@@ -46,6 +91,10 @@ test("the verification CLI only passes a complete, clean run", async (t) => {
       return res.end(
         JSON.stringify({ error: outage ? "Down" : "Reminders are not configured yet" }),
       );
+    }
+    if (req.url === "/api/audio/x/example?v=1") {
+      res.writeHead(503);
+      return res.end(JSON.stringify({ error: "Example audio is not configured" }));
     }
     if (req.url === "/api/me") res.writeHead(401);
     if (req.url.startsWith("/broken")) res.writeHead(503);
@@ -90,8 +139,17 @@ test("the verification CLI only passes a complete, clean run", async (t) => {
     await page.evaluate(() => fetch("/api/me"));
   `;
   const unconfigured = 'await page.evaluate(() => fetch("/api/push/config").then(r => r.json()))';
+  const audio = 'await page.evaluate(() => fetch("/api/audio/x/example?v=1").then(r => r.json()))';
   const clean = await run(
-    { sample: "", simulated: injected, modal, offline, signedOut, unconfigured },
+    {
+      sample: "",
+      simulated: injected,
+      modal,
+      offline,
+      signedOut,
+      unconfigured,
+      "example-audio": audio,
+    },
     0,
   );
   const dialogDir = clean.match(/^PASS modal  (.+)$/m)[1];
@@ -100,6 +158,8 @@ test("the verification CLI only passes a complete, clean run", async (t) => {
   assert.match(clean, /^PASS sample /m);
   const output = await run(
     {
+      unrelated: audio,
+      unsupported: offline.replace("internetdisconnected", "timedout"),
       outage: 'await page.evaluate(() => document.cookie = "outage=1; path=/");' + unconfigured,
       mixed: injected + 'await page.evaluate(() => fetch("/broken"))',
       sample: 'page.screenshot = async () => { throw Error("capture lost") }',
@@ -121,12 +181,16 @@ test("the verification CLI only passes a complete, clean run", async (t) => {
     "server",
     "mixed",
     "outage",
+    "unrelated",
+    "unsupported",
   ]) {
     assert.match(output, new RegExp(`^FAIL ${name} `, "m"));
     const dir = output.match(new RegExp(`^FAIL ${name}  (.+)$`, "m"))[1];
     const verdict = readFileSync(join(dir, "verdict.md"), "utf8");
     assert.match(verdict, /^# .+: FAIL/);
     assert.doesNotMatch(verdict, /private/);
+    if (name === "unsupported") assert.match(verdict, /Unsupported simulated failure: timedout/);
+    if (name === "unrelated") assert.match(verdict, /HTTP 503 .*audio\/x\/example/);
     if (name === "outage") assert.match(verdict, /HTTP 503 .*push\/config/);
     if (name === "mixed") assert.match(verdict, /Unexpected errors:[^]*HTTP 503/);
     if (name === "exception") assert.match(verdict, /page error: crash/);

@@ -69,8 +69,10 @@ export function observeErrors(page, { base, feature, development }, report) {
   function failRequest(route, failure) {
     const request = route.request();
     if (typeof failure === "string") {
-      if (failure !== "internetdisconnected" && failure !== "failed")
-        throw new Error(`Unsupported simulated failure: ${failure}`);
+      if (failure !== "internetdisconnected" && failure !== "failed") {
+        report(`Unsupported simulated failure: ${failure}`);
+        return route.abort("failed");
+      }
       const code = failure === "internetdisconnected" ? "ERR_INTERNET_DISCONNECTED" : "ERR_FAILED";
       expectResource(request.url(), `net::${code}`);
       observed.push(`${code} ${request.url()}`);

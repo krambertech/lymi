@@ -310,6 +310,7 @@ jobs:
         run: node scripts/flaky-issues.mjs
 
   check:
+    name: CI aggregate
     needs: [plan, quality, models, browser_e2e, flaky_issues]
     if: ${{ always() }}
     runs-on: ubuntu-latest

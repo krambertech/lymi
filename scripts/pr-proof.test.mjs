@@ -84,6 +84,12 @@ test("the PR gate checks the screenshot and the patch, including after a merge f
     writeFileSync(pr, body("./" + name));
     return cli("pr-media.mjs", ["--body", pr, png]);
   };
+  const crop = "01-review.height-1.png";
+  writeFileSync(join(root, crop), capture);
+  writeFileSync(pr, body("./" + crop));
+  const extra = cli("pr-media.mjs", ["--body", pr, join(root, crop)]);
+  assert.equal(extra.status, 0, extra.stderr);
+  check(1);
   writeFileSync(png, "replaced");
   assert.match(upload().stderr, /does not match/);
   writeFileSync(png, capture);

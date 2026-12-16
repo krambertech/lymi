@@ -39,7 +39,8 @@ function valid({ head, feature, verdict, blob }) {
 
 export function screenshotProof(manifest, name, file) {
   const { head, feature, verdict, screenshots } = JSON.parse(readFileSync(manifest, "utf8"));
-  const proof = { head, feature, verdict, blob: screenshots?.[name] };
+  if (!Object.hasOwn(screenshots, name)) return null;
+  const proof = { head, feature, verdict, blob: screenshots[name] };
   if (!valid(proof) || git("hash-object", "--no-filters", file).toString().trim() !== proof.blob)
     throw new Error(`${name} does not match the successful verification run. Capture it again.`);
   return proof;

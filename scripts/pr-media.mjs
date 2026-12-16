@@ -168,6 +168,7 @@ function prepare(files, folder, directory) {
       existsSync(join(dirname(path), "verdict.md"))
     ) {
       const proof = screenshotProof(manifest, name, path);
+      if (!proof) return upload;
       const file = join(directory, name + ".proof.json");
       writeFileSync(file, JSON.stringify(proof) + "\n");
       entries.push({ file, path: upload.path + ".proof.json" });

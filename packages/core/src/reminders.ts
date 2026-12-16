@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { type StreakDay, summariseStreak } from "./streak";
+import type { Break } from "./responses/stats";
+import { inBreak, type StreakDay, summariseStreak } from "./streak";
 
 /** Which of the day's messages a reminder carried, for the analytics and nothing the learner sees. */
 export const ReminderMessage = z.enum(["ready", "to_goal", "after_rest", "next_cards"]);
@@ -22,6 +23,7 @@ export interface ReminderDay {
   due: number;
   /** The goal the day will be measured against, when it has no row yet. */
   goal: number;
+  breaks?: readonly Break[] | undefined;
 }
 
 export interface Reminder {
@@ -31,10 +33,11 @@ export interface Reminder {
 }
 
 /**
- * The one reminder a day, chosen by how the day went, or null when it should stay silent. A phone
- * asks about days still to come, which it reads as days the learner stays away. docs/review.md.
+ * The one reminder a day, chosen by how the day went, or null for silence, as on a break day. A
+ * phone asks about days still to come, which it reads as days the learner stays away. docs/review.md.
  */
-export function reminderFor({ date, days, due, goal }: ReminderDay): Reminder | null {
+export function reminderFor({ date, days, due, goal, breaks = [] }: ReminderDay): Reminder | null {
+  if (inBreak(breaks, date)) return null;
   const day = days.find((d) => d.date === date);
   const attempts = day?.attempts ?? 0;
   const dayGoal = day?.goal ?? goal;
@@ -44,7 +47,7 @@ export function reminderFor({ date, days, due, goal }: ReminderDay): Reminder | 
 
   const yesterday = previousDay(date);
   // An ended run has no rest day behind it, so a streak that ended is never mentioned.
-  if (summariseStreak([...days], date).restDays.includes(yesterday)) {
+  if (summariseStreak([...days], date, breaks).restDays.includes(yesterday)) {
     return { message: "after_rest", count: due };
   }
   // Nothing graded on a first review is due the next day, so only "next" is true then.
@@ -54,7 +57,14 @@ export function reminderFor({ date, days, due, goal }: ReminderDay): Reminder | 
   return { message: "ready", count: due };
 }
 
-/** Whether the learner has stayed away long enough that reminders stop. */
-export function remindersQuiet(lastOpened: Date, now: Date): boolean {
-  return now.getTime() - lastOpened.getTime() >= QUIET_AFTER_DAYS * 24 * 60 * 60 * 1000;
+/** Whether the learner has stayed away long enough that reminders stop; a break's end is an opening. */
+export function remindersQuiet(
+  lastOpened: Date,
+  now: Date,
+  lastBreakDay?: string | null | undefined,
+): boolean {
+  const breakDay = lastBreakDay ? Date.parse(`${lastBreakDay}T00:00:00Z`) : Number.NaN;
+  const opened =
+    breakDay <= now.getTime() ? Math.max(lastOpened.getTime(), breakDay) : lastOpened.getTime();
+  return now.getTime() - opened >= QUIET_AFTER_DAYS * 24 * 60 * 60 * 1000;
 }

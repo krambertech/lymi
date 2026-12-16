@@ -28,6 +28,7 @@ erDiagram
   user ||--o{ review_days : "one per local date"
   review_days ||--o{ reviews : "counts toward"
   reviews ||--o| review_undos : "taken back"
+  user ||--o{ breaks : "planned breaks"
   user ||--o{ audit_log : "every write"
   user ||--|| user_settings : has
   user ||--o| user_avatars : "photo"
@@ -290,6 +291,12 @@ erDiagram
     text user_id FK
     int undone_at
   }
+  breaks {
+    text id PK
+    text user_id FK
+    text starts_on "local YYYY-MM-DD"
+    text ends_on "local YYYY-MM-DD, included"
+  }
   audit_log {
     text id PK
     text user_id FK
@@ -297,7 +304,7 @@ erDiagram
     text actor_client "OAuth client or API key id"
     text actor_client_name "its name at the write"
     text action "create update archive restore grade"
-    text entity "deck | series | section | card | review | account | import | export"
+    text entity "deck | series | section | card | review | break | account | import | export"
     text entity_id
     json payload
     int created_at
@@ -327,7 +334,9 @@ Expired auth rows go on a schedule, not only with their account. Each cron run (
 
 ### Review days
 
-A review day is one learner-local date measured against its streak goal. Attempts are counted from `reviews` less `review_undos`, never stored as a counter. A grade fixes `review_day_id` when it lands, in the review timezone of that moment, so a later timezone change never moves completed history. `outcome` only moves forward on a grade or a lower goal; Undo recomputes it and can reopen a day. Reviews from before daily goals have no day and still count as a reviewed day. A rest day has no column: the streak summary derives it on every read. The rules are in [How a review works](review.md); `nextOutcome` in `packages/core/src/streak.ts` decides each move, and `settleDay` in `services/review-days.ts` writes it only while the outcome, goal and attempts it was decided from still hold, deciding again when another grade, undo or visit moved one first.
+A review day is one learner-local date measured against its streak goal. Attempts are counted from `reviews` less `review_undos`, never stored as a counter. A grade fixes `review_day_id` when it lands, in the review timezone of that moment, so a later timezone change never moves completed history. `outcome` only moves forward on a grade or a lower goal; Undo recomputes it and can reopen a day. Reviews from before daily goals have no day and still count as a reviewed day. A rest day has no column: the streak summary derives it on every read.
+
+A break is a range of learner-local dates, both ends included, whose days keep the streak without growing it. A learner has at most one break still planned or running, which `services/breaks.ts` replaces on an edit, and every past break stays, because the streak is derived from the whole history on every read. Ending a break not yet started deletes it; ending a running one moves `ends_on` to today. The rules are in [How a review works](review.md#a-planned-break-keeps-the-streak). The rules are in [How a review works](review.md); `nextOutcome` in `packages/core/src/streak.ts` decides each move, and `settleDay` in `services/review-days.ts` writes it only while the outcome, goal and attempts it was decided from still hold, deciding again when another grade, undo or visit moved one first.
 
 ### Sections
 
@@ -476,7 +485,7 @@ Three ways in, one shape on the server. A session cookie is the learner in the a
 ### Rules the API enforces
 
 - Reads need any credential. Writes need the `write` scope, or 403.
-- Grading, key management and the learner's photo are the learner's alone. Any key or token gets 403, whatever its scope.
+- Grading, key management, planning or ending a break and the learner's photo are the learner's alone. Any key or token gets 403, whatever its scope; a key or token still reads breaks in the streak.
 - Join links are managed and followed only from the app. Reading, turning on, or turning off a deck's link needs the owner's session; joining needs the learner's session. Any key or token gets 403.
 - A series is its owner's alone. Any other caller gets 404 for it, and a member's deck carries `seriesId: null`. Only the owner's own active decks can go in one; a deck they joined gets 403.
 - A section is its deck's owner's to change; a member gets 403 and a stranger 404. A member reads the same sections with their own standing. Starting a section is learner-only, like grading, so a key or MCP token gets 403.

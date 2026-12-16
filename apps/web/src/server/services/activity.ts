@@ -94,6 +94,7 @@ const SENTENCES: Sentences = {
   // A rename that only changes case; every other tag change is a card edit and reads as one.
   tag: { rename: null },
   review: { grade: null, undo_grade: null },
+  break: { plan: null, edit: null, cancel: null, end: null },
   account: {
     "onboarding.finish": null,
     "analytics.consent": null,

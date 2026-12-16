@@ -58,7 +58,7 @@ export function streakToday(
       ? summary
       : {
           ...summary,
-          ...summariseStreak(summary.days, date),
+          ...summariseStreak(summary.days, date, summary.breaks),
           today: { date, attempts: 0, goal: summary.goal, outcome: "open" },
         };
   const attempts = Math.max(rolled.today.attempts, state.attempts);

@@ -72,7 +72,7 @@ import { SectionProgress } from "../components/section-progress";
 import { Skeleton } from "../components/skeleton";
 import { StartPanel, StartPanelSection } from "../components/start-panel";
 import { StateIcon, stateMarks } from "../components/state-mark";
-import { type StreakSummary, useTodayStatus } from "../components/streak";
+import { type StreakSummary, useBreakLine, useTodayStatus } from "../components/streak";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -300,8 +300,10 @@ function DeckPlates({
 }) {
   const { t, i18n } = useLingui();
   const summary = useTodayStatus(streak, deck.due);
+  const breakLine = useBreakLine(streak);
   // A day confirmed as nothing due shows no goal line here, even once this deck has cards due.
-  const status = deck.due > 0 && streak?.today.outcome === "nothing_due" ? "" : summary;
+  const goal = deck.due > 0 && streak?.today.outcome === "nothing_due" ? "" : summary;
+  const status = [goal, breakLine].filter(Boolean).join(" ");
   const due = deck.due;
   const next = due === 0 ? nextDueLabel(i18n.locale, cards) : null;
   const total = cards.length;

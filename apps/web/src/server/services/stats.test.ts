@@ -1,5 +1,6 @@
 import type { StreakDay } from "@lymi/core";
 import { describe, expect, it } from "vitest";
+import { dateFormatter } from "./days";
 import { type DayLight, lastThirty, longestRun, withImported } from "./stats";
 
 const day = (date: string, lit: boolean): DayLight => ({ date, lit });
@@ -30,12 +31,7 @@ describe("longestRun", () => {
 });
 
 describe("withImported", () => {
-  const helsinki = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Helsinki",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
+  const helsinki = dateFormatter("Europe/Helsinki");
   const streakDay = (
     date: string,
     attempts: number,
@@ -123,12 +119,7 @@ describe("lastThirty", () => {
 });
 
 describe("date bucketing", () => {
-  const helsinki = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Helsinki",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
+  const helsinki = dateFormatter("Europe/Helsinki");
 
   it("files an imported bucket on the right side of a clock change", () => {
     // Europe changes its clocks on 29 March 2026: Helsinki is +2 before and +3 after, so the

@@ -489,8 +489,13 @@ function wallClock(instant: Date, fmt: Intl.DateTimeFormat) {
   };
 }
 
+export function localDateFormatter(zone: string) {
+  const fmt = formatter(zone);
+  return { format: (instant: Date) => wallClock(instant, fmt).date };
+}
+
 export function localDate(instant: Date, zone: string): string {
-  return wallClock(instant, formatter(zone)).date;
+  return localDateFormatter(zone).format(instant);
 }
 
 export function startOfLocalDay(date: string, zone: string): Date {

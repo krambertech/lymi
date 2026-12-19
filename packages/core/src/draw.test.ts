@@ -308,6 +308,7 @@ describe("returns", () => {
     const log = [grade("b", 1), grade("a", 1), grade("c", 3)];
     expect(draw(cards, log, day)).toBeNull();
     expect(drawableCount(cards, log, day)).toBe(0);
+    expect(drawableCount(cards, log, day, {}, 30)).toBe(0);
     expect(forgottenToday(log)).toHaveLength(2);
   });
 

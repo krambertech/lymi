@@ -138,7 +138,7 @@ export function moveCardsToDeck(qc: QueryClient, deckId: string, cardIds: string
 }
 
 const showMarks = (qc: QueryClient, marks: ReadonlyMap<string, boolean>) => {
-  for (const [id, important] of marks) showWrite(qc, { kind: "card.important", id, important });
+  if (marks.size) showWrite(qc, { kind: "card.important", marks });
 };
 
 export function markCards(qc: QueryClient, deckId: string, cardIds: string[], mark: boolean) {

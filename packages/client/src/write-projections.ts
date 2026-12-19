@@ -204,7 +204,21 @@ const retotal = (decks: DeckSummary[], deckId: string | undefined, by: number) =
     ? decks.map((d) => (d.id === deckId ? { ...d, total: Math.max(0, d.total + by) } : d))
     : decks;
 
-function onDecks(decks: DeckSummary[], w: Write, lookup: Lookup): DeckSummary[] {
+type Projection = Write | { kind: "card.important"; marks: ReadonlyMap<string, boolean> };
+
+type Marks = Extract<Projection, { kind: "card.important" }>;
+
+function markFor(w: Marks, id: string) {
+  if ("marks" in w) return w.marks.get(id);
+  return w.id === id ? w.important : undefined;
+}
+
+function markedRow<T extends Reviewed>(row: T, w: Marks): T {
+  const important = markFor(w, row.card.id);
+  return important === undefined ? row : { ...row, card: { ...row.card, important } };
+}
+
+function onDecks(decks: DeckSummary[], w: Projection, lookup: Lookup): DeckSummary[] {
   switch (w.kind) {
     case "deck.create":
       return decks.some((d) => d.id === w.input.id) ? decks : [...decks, localDeck(w, lookup)];
@@ -230,7 +244,7 @@ function onDecks(decks: DeckSummary[], w: Write, lookup: Lookup): DeckSummary[] 
   }
 }
 
-function onArchivedDecks(decks: DeckSummary[], w: Write, lookup: Lookup): DeckSummary[] {
+function onArchivedDecks(decks: DeckSummary[], w: Projection, lookup: Lookup): DeckSummary[] {
   switch (w.kind) {
     case "deck.archive": {
       const deck = lookup.deck(w.id);
@@ -246,7 +260,7 @@ function onArchivedDecks(decks: DeckSummary[], w: Write, lookup: Lookup): DeckSu
   }
 }
 
-function onDeckCards(rows: DeckRow[], deckId: string, w: Write, lookup: Lookup): DeckRow[] {
+function onDeckCards(rows: DeckRow[], deckId: string, w: Projection, lookup: Lookup): DeckRow[] {
   switch (w.kind) {
     case "card.add":
       if (w.input.deckId !== deckId || rows.some((row) => row.card.id === w.input.id)) return rows;
@@ -265,9 +279,7 @@ function onDeckCards(rows: DeckRow[], deckId: string, w: Write, lookup: Lookup):
     case "card.archive":
       return rows.filter((row) => row.card.id !== w.id);
     case "card.important":
-      return rows.map((r) =>
-        r.card.id === w.id ? { ...r, card: { ...r.card, important: w.important } } : r,
-      );
+      return rows.map((r) => markedRow(r, w));
     case "card.restore": {
       const card = lookup.card(w.id);
       if (!card || card.deckId !== deckId || rows.some((row) => row.card.id === w.id)) return rows;
@@ -278,7 +290,7 @@ function onDeckCards(rows: DeckRow[], deckId: string, w: Write, lookup: Lookup):
   }
 }
 
-function onArchivedCards(cards: CardHit[], w: Write, lookup: Lookup): CardHit[] {
+function onArchivedCards(cards: CardHit[], w: Projection, lookup: Lookup): CardHit[] {
   switch (w.kind) {
     case "card.archive": {
       const card = lookup.card(w.id);
@@ -291,7 +303,10 @@ function onArchivedCards(cards: CardHit[], w: Write, lookup: Lookup): CardHit[] 
     case "card.update":
       return cards.map((c) => (c.id === w.id ? { ...c, ...patchCard(c, w.patch) } : c));
     case "card.important":
-      return cards.map((c) => (c.id === w.id ? { ...c, important: w.important } : c));
+      return cards.map((c) => {
+        const important = markFor(w, c.id);
+        return important === undefined ? c : { ...c, important };
+      });
     default:
       return cards;
   }
@@ -356,19 +371,21 @@ function withoutDeck<T extends Review>(
 const recount = (decks: Review["decks"], deckId: string, by: number) =>
   decks && deckId in decks ? { ...decks, [deckId]: Math.max(0, (decks[deckId] ?? 0) + by) } : decks;
 
-function withCard<T extends Review>(data: T, w: Write): T {
+function withCard<T extends Review>(data: T, w: Projection): T {
   const list = data.cards ? "cards" : "items";
   const entries = data[list];
   if (!entries) return data;
   switch (w.kind) {
-    case "card.update":
-    case "card.important": {
+    case "card.important":
+      if (!entries.some((e) => markFor(w, e.card.id) !== undefined)) return data;
+      return { ...data, [list]: entries.map((e) => markedRow(e, w)) };
+    case "card.update": {
       if (!entries.some((e) => e.card.id === w.id)) return data;
-      const card = (c: Card) =>
-        w.kind === "card.update" ? patchCard(c, w.patch) : { ...c, important: w.important };
       return {
         ...data,
-        [list]: entries.map((e) => (e.card.id === w.id ? { ...e, card: card(e.card) } : e)),
+        [list]: entries.map((e) =>
+          e.card.id === w.id ? { ...e, card: patchCard(e.card, w.patch) } : e,
+        ),
       };
     }
     case "card.archive": {
@@ -389,7 +406,7 @@ function withCard<T extends Review>(data: T, w: Write): T {
 function onReview<T extends Review>(
   scope: string,
   data: T,
-  w: Write,
+  w: Projection,
   lookup: Lookup,
   fetched: boolean,
 ): T {
@@ -407,7 +424,7 @@ function onReview<T extends Review>(
 
 type Page = CardSearchPage;
 
-function onArchivedPages(pages: Page[], w: Write, lookup: Lookup): Page[] {
+function onArchivedPages(pages: Page[], w: Projection, lookup: Lookup): Page[] {
   const held = w.kind === "card.archive" && pages.some((p) => p.cards.some((c) => c.id === w.id));
   let changed = false;
   const next = pages.map((page, i) => {
@@ -423,7 +440,7 @@ function onArchivedPages(pages: Page[], w: Write, lookup: Lookup): Page[] {
 export function applyWrite<T>(
   key: QueryKey,
   data: T,
-  w: Write,
+  w: Projection,
   lookup: Lookup,
   fetched = false,
 ): T {
@@ -541,7 +558,7 @@ function unparkCard(qc: QueryClient, id: string) {
   parkedCards.delete(id);
 }
 
-export function showWrite(qc: QueryClient, w: Write) {
+export function showWrite(qc: QueryClient, w: Projection) {
   if (w.kind === "deck.restore") unparkDeck(qc, w.id);
   if (w.kind === "card.restore") unparkCard(qc, w.id);
   if (w.kind === "card.archive") parkCard(qc, w.id);

@@ -14,7 +14,7 @@
     "apps/web/src/server/imports/write-run.ts": "0dedac9cf4c3fe78"
   },
   "GradeOutbox": {
-    "packages/client/src/grades.ts": "9d2efb4a6ef742d4",
+    "packages/client/src/grades.ts": "48eb37a3e68eaac1",
     "apps/web/src/server/services/review.ts": "bb5b81939ac92f09",
     "apps/web/src/server/services/review-days.ts": "70b08ae23d7ceee0"
   }

@@ -168,16 +168,14 @@ const modeOfGrade = (g: LocalGrade) => `${g.cardId} ${modeKey(g.mode)}`;
 
 interface Flushed {
   sent: number;
-  offline: boolean;
-  /** Modes with a grade still queued, so a later grade of the same mode waits behind it. */
-  held: Set<string>;
   /** Grades the server refused and the outbox dropped, with the status it gave. */
   refused: { grade: LocalGrade; status: number }[];
 }
 
 async function flushQueued(before?: string): Promise<Flushed> {
-  const offline = (await settleUndos()) === "offline";
-  const result: Flushed = { sent: 0, offline, held: new Set(), refused: [] };
+  const result: Flushed = { sent: 0, refused: [] };
+  if ((await settleUndos()) === "offline") return result;
+  const held = new Set<string>();
   const cutoff = before ? new Date(before).getTime() : Number.POSITIVE_INFINITY;
   for (const grade of read().filter(
     (g) => g.sentAt === undefined && !g.undone && new Date(g.reviewedAt).getTime() < cutoff,
@@ -185,22 +183,20 @@ async function flushQueued(before?: string): Promise<Flushed> {
     const mode = modeOfGrade(grade);
     if (read().some((g) => same(g, grade) && g.undone)) continue;
     const beingUndone = read().some((g) => g.undone && mayBeOnServer(g) && modeOfGrade(g) === mode);
-    if (result.offline || beingUndone || result.held.has(mode)) {
-      result.held.add(mode);
+    if (beingUndone || held.has(mode)) {
+      held.add(mode);
       continue;
     }
     try {
       const outcome = await send(grade);
-      if (outcome === "offline") {
-        result.offline = true;
-        result.held.add(mode);
-      } else if (outcome === "sent") result.sent += 1;
+      if (outcome === "offline") return result;
+      if (outcome === "sent") result.sent += 1;
     } catch (err) {
       // A refused grade can never land, unless the refusal is one to wait out.
       if (turnedAway(err) && !waitsToSend(err.status)) {
         write(read().filter((g) => !same(g, grade)));
         result.refused.push({ grade, status: err.status });
-      } else result.held.add(mode);
+      } else held.add(mode);
     }
   }
   return result;

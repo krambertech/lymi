@@ -73,15 +73,25 @@ describe("recording a grade", () => {
     expect(await grades.recordGrade(g("a", 1))).toBe("queued");
     grade.mockRejectedValueOnce(offline());
     expect(await grades.recordGrade(g("b"))).toBe("queued");
+    grade.mockRejectedValueOnce(offline());
+    expect(await grades.recordGrade(g("c"))).toBe("queued");
+    expect(grades.outboxSize()).toBe(3);
+
+    grade.mockResolvedValueOnce(accepted("rev-a")).mockRejectedValueOnce(offline());
+    expect(await grades.flushOutbox()).toBe(1);
     expect(grades.outboxSize()).toBe(2);
 
-    grade.mockResolvedValueOnce(accepted("rev-a")).mockResolvedValueOnce(accepted("rev-b"));
+    grades.resetGradeCache();
+    grade.mockResolvedValueOnce(accepted("rev-b")).mockResolvedValueOnce(accepted("rev-c"));
     expect(await grades.flushOutbox()).toBe(2);
     expect(grade.mock.calls.map(([body]) => (body as { cardId: string }).cardId)).toEqual([
       "a",
       "a",
       "a",
+      "a",
       "b",
+      "b",
+      "c",
     ]);
     expect(grades.outboxSize()).toBe(0);
   });

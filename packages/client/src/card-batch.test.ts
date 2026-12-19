@@ -109,12 +109,18 @@ describe("marking chosen cards important", () => {
 
   it("gives each card back the mark it had on Undo", async () => {
     qc.setQueryData(key, [row("a", true), row("b"), row("c")]);
+    const draw = ["queue", "all", "draw"];
+    qc.setQueryData(draw, { total: 3, cards: [row("a", true), row("b"), row("c")] });
+    const inReview = () =>
+      qc.getQueryData<{ cards: DeckRow[] }>(draw)?.cards.map((entry) => entry.card.important);
     api.setCardsImportant.mockImplementation(async (cards: { cardId: string }[]) => ({
       results: cards.map((c) => ({ id: c.cardId, status: "updated" })),
     }));
     const marking = markCards(qc, "d1", ["a", "b"], true);
     await expect(marking.done).resolves.toEqual(["a", "b"]);
+    expect(inReview()).toEqual([true, true, false]);
     await marking.undo(["a", "b"]);
+    expect(inReview()).toEqual([true, false, false]);
     expect(api.setCardsImportant).toHaveBeenLastCalledWith([
       { cardId: "a", important: true },
       { cardId: "b", important: false },

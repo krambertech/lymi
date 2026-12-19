@@ -1,4 +1,5 @@
 import type {
+  DayWindow,
   Direction,
   DrawLogEntry,
   GradeInput,
@@ -57,6 +58,7 @@ import { learnerProfile } from "./scheduler";
 import { openReadySections, visibleSection } from "./sections";
 import { activeSeries } from "./series-access";
 import { getSettings } from "./settings";
+import { slippingForCards } from "./slipping";
 
 /**
  * The order today's review takes: what `draw` would serve if every grade succeeded, ADR 0019.
@@ -105,7 +107,12 @@ export async function reviewQueue(
       ? roundOrder(cards, log, day, { deckId, round, slipping })
       : drawOrder(cards, log, day, { deckId }, limit);
   const front = order.slice(0, limit);
-  const content = await presentContent(ctx, [...new Set(front.map((d) => d.cardId))]);
+  const { content, oftenForgotten } = await presentContent(
+    ctx,
+    [...new Set(front.map((d) => d.cardId))],
+    day,
+    slipping,
+  );
 
   const items = front.flatMap((drawn) => {
     const state = states.get(drawKey(drawn.cardId, drawn.mode));
@@ -128,7 +135,7 @@ export async function reviewQueue(
           3: next[3].toISOString(),
           4: next[4].toISOString(),
         },
-        slipping: slipping.has(drawn.cardId),
+        slipping: oftenForgotten.has(drawn.cardId),
       },
     ];
   });
@@ -172,7 +179,7 @@ export async function reviewDraw(
   if (opts.sectionId) await visibleSection(ctx, opts.sectionId, opts.deckId);
   // The series or section narrows the rows loaded, so the rules need no scope of their own for it.
   const scope = { deckId: opts.deckId };
-  const { cards, log, day, states, slipping, profile } = await drawInputs(ctx, {
+  const { cards, log, day, states, profile } = await drawInputs(ctx, {
     ...scope,
     seriesId: opts.seriesId,
     sectionId: opts.sectionId,
@@ -187,7 +194,7 @@ export async function reviewDraw(
     if (missed(entry.rating, entry.stateBefore)) include.add(entry.cardId);
   }
   const position = new Map([...include].map((cardId, index) => [cardId, index]));
-  const content = await presentContent(ctx, [...include]);
+  const { content, oftenForgotten } = await presentContent(ctx, [...include], day);
 
   return {
     day: { date: day.date, zone, start: day.start, end: day.end },
@@ -231,7 +238,7 @@ export async function reviewDraw(
         });
         const row = content.get(card.cardId);
         return row && modes.length > 0
-          ? [{ card: row, modes, slipping: slipping.has(card.cardId) }]
+          ? [{ card: row, modes, slipping: oftenForgotten.has(card.cardId) }]
           : [];
       }),
     log: log.map((entry) => ({
@@ -248,10 +255,18 @@ export async function reviewDraw(
 }
 
 /** The cards a draw returned, as the API shows them, by id. */
-async function presentContent(ctx: ServiceContext, ids: string[]) {
-  const rows = [...(await cardsById(ctx, ids)).values()];
-  const views = await presentCards(ctx.db, rows, ctx.userId);
-  return new Map(views.map((view) => [view.id, view]));
+async function presentContent(
+  ctx: ServiceContext,
+  ids: string[],
+  day: DayWindow,
+  slipping?: Set<string>,
+) {
+  const [rows, oftenForgotten] = await Promise.all([
+    cardsById(ctx, ids),
+    slipping ?? slippingForCards(ctx, day, ids),
+  ]);
+  const views = await presentCards(ctx.db, [...rows.values()], ctx.userId);
+  return { content: new Map(views.map((view) => [view.id, view])), oftenForgotten };
 }
 
 /** Where review drew the term's reading: over the cue until the card is Known, else only after the reveal. */

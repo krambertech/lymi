@@ -1,5 +1,5 @@
 import { drawableCount as countDrawable, type DrawCard, drawOrder, modeKey } from "@lymi/core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Db } from "../db";
 import { addCards } from "./cards";
 import type { ServiceContext } from "./context";
@@ -8,6 +8,7 @@ import { drawableCount } from "./draw";
 import { gradeCard, reviewDraw, reviewQueue, reviewRounds } from "./review";
 import { checkToday, setReviewTimezone, undoReview } from "./review-days";
 import { updateSettings } from "./settings";
+import { holdNoon } from "./test-clock";
 import { learner, testDb } from "./test-db";
 
 let db: Db;
@@ -368,7 +369,13 @@ describe("Today rounds", () => {
     expect((await reviewRounds(ctx)).slipping).toBe(0);
   });
 
-  it("counts each day's first grade, drops a card that sticks and ignores today", async () => {
+  it("counts each day's first grade, drops a card that sticks and ignores today", async ({
+    onTestFinished,
+  }) => {
+    holdNoon();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     const { ctx, cards } = await setup([
       { term: "üks", meaning: "one" },
       { term: "kaks", meaning: "two" },
@@ -377,11 +384,9 @@ describe("Today rounds", () => {
     ]);
     const [drilled, slipping, stuck, today] = cards;
     if (!drilled || !slipping || !stuck || !today) throw new Error("no cards");
-    const noon = new Date();
-    noon.setUTCHours(12, 0, 0, 0);
     const history = async (cardId: string, days: [number, 1 | 3][]) => {
       for (const [daysAgo, rating] of days) {
-        const reviewedAt = new Date(noon.getTime() - daysAgo * DAY);
+        const reviewedAt = new Date(Date.now() - daysAgo * DAY);
         await gradeCard(ctx, { cardId, direction: "recognition", rating, reviewedAt });
       }
     };
@@ -392,7 +397,7 @@ describe("Today rounds", () => {
       [1, 1],
     ]);
     for (const minutes of [1, 2, 3]) {
-      const reviewedAt = new Date(noon.getTime() - DAY + minutes * 60_000);
+      const reviewedAt = new Date(Date.now() - DAY + minutes * 60_000);
       await gradeCard(ctx, { cardId: drilled.id, direction: "recognition", rating: 1, reviewedAt });
     }
     await history(slipping.id, [
@@ -428,5 +433,13 @@ describe("Today rounds", () => {
     );
     expect(flags.get(slipping.id)).toBe(true);
     expect(flags.get(today.id)).toBe(false);
+
+    const forgotten = await reviewQueue(ctx, { round: "forgotten" });
+    expect(forgotten.items.map((item) => [item.card.id, item.slipping])).toEqual(
+      expect.arrayContaining([
+        [slipping.id, true],
+        [today.id, false],
+      ]),
+    );
   });
 });

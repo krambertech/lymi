@@ -66,8 +66,7 @@ export interface DrawInputs {
   cards: DrawCard[];
   log: DrawLogEntry[];
   states: Map<string, DrawState>;
-  /** Often-forgotten card ids among the loaded cards. */
-  slipping: Set<string>;
+  slipping: Set<string> | undefined;
   profile: SchedulingProfile;
 }
 
@@ -159,8 +158,7 @@ export async function drawInputs(ctx: ServiceContext, opts: DrawOptions): Promis
   const now = opts.now ?? new Date();
   const day = dayWindow(now, opts.zone);
   const sibling = alias(schema.cardStates, "sibling");
-  // Joined in this one query, so its whole-history aggregate runs once per draw.
-  const slip = slippingCardIds(ctx, day).as("slip");
+  const slip = opts.slipping ? slippingCardIds(ctx, day).as("slip") : undefined;
   const modeColumns = {
     id: schema.cardStates.id,
     direction: schema.cardStates.direction,
@@ -194,7 +192,7 @@ export async function drawInputs(ctx: ServiceContext, opts: DrawOptions): Promis
       : or(
           lt(schema.cardStates.due, day.end),
           gte(schema.cardStates.lastReview, day.start),
-          opts.slipping ? isNotNull(slip.id) : undefined,
+          slip ? isNotNull(slip.id) : undefined,
         ),
     opts.deckId ? eq(schema.cards.deckId, opts.deckId) : undefined,
     opts.seriesId ? inSeries(userId, opts.seriesId) : undefined,
@@ -221,25 +219,26 @@ export async function drawInputs(ctx: ServiceContext, opts: DrawOptions): Promis
       deckDirections: schema.decks.directions,
       state: modeColumns,
       sibling: siblingColumns,
-      slipping: slip.id,
+      slipping: slip?.id ?? sql<null>`null`,
       important: schema.importantCards.id,
     })
     .from(schema.cardStates)
     .innerJoin(schema.cards, eq(schema.cards.id, schema.cardStates.cardId))
     .innerJoin(schema.decks, eq(schema.decks.id, schema.cards.deckId))
     .leftJoin(sibling, siblingOn)
-    .leftJoin(slip, eq(slip.id, schema.cardStates.cardId))
     .leftJoin(
       schema.importantCards,
       and(
         eq(schema.importantCards.cardId, schema.cardStates.cardId),
         eq(schema.importantCards.userId, userId),
       ),
-    )
-    .where(where);
+    );
+  const scoped = slip
+    ? candidateRows.leftJoin(slip, eq(slip.id, schema.cardStates.cardId))
+    : candidateRows;
 
   const [candidates, log, profile] = await Promise.all([
-    candidateRows,
+    scoped.where(where),
     dayLog(ctx, day),
     learnerProfile(db, userId),
   ]);
@@ -280,7 +279,9 @@ export async function drawInputs(ctx: ServiceContext, opts: DrawOptions): Promis
     cards.set(card.id, entry);
   }
 
-  const slipping = new Set(candidates.flatMap((row) => (row.slipping ? [row.card.id] : [])));
+  const slipping = slip
+    ? new Set(candidates.flatMap((row) => (row.slipping ? [row.card.id] : [])))
+    : undefined;
 
   return {
     day,

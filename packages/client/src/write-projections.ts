@@ -23,26 +23,36 @@ export interface Lookup {
   me: Me | undefined;
 }
 
-export function cacheLookup(qc: QueryClient): Lookup {
-  const cards = new Map<string, Card>();
-  for (const card of qc.getQueryData<CardHit[]>(["cards", "archived"]) ?? [])
-    cards.set(card.id, card);
+function cachedCardReader(qc: QueryClient) {
+  const archived = qc.getQueryData<CardHit[]>(["cards", "archived"]);
   const pages = qc.getQueryData<{ pages: CardSearchPage[] }>(["cards", "archived", "pages"]);
-  for (const page of pages?.pages ?? []) for (const card of page.cards) cards.set(card.id, card);
-  for (const [key, data] of qc.getQueriesData<Review>({ queryKey: ["queue"] })) {
-    if (!shapeOf(key) || !data) continue;
-    for (const e of data.cards ?? data.items ?? []) if (e?.card) cards.set(e.card.id, e.card);
-  }
-  for (const [key, rows] of qc.getQueriesData<DeckRow[]>({ queryKey: ["decks"] })) {
-    if (shapeOf(key)?.shape !== "deckCards" || !Array.isArray(rows)) continue;
-    for (const row of rows) cards.set(row.card.id, row.card);
-  }
+  const queues = qc.getQueriesData<Review>({ queryKey: ["queue"] });
+  const decks = qc.getQueriesData<DeckRow[]>({ queryKey: ["decks"] });
+  let cards: Map<string, Card> | undefined;
+  return (id: string) => {
+    if (cards) return cards.get(id);
+    cards = new Map<string, Card>();
+    for (const card of archived ?? []) cards.set(card.id, card);
+    for (const page of pages?.pages ?? []) for (const card of page.cards) cards.set(card.id, card);
+    for (const [key, data] of queues) {
+      if (!shapeOf(key) || !data) continue;
+      for (const e of data.cards ?? data.items ?? []) if (e?.card) cards.set(e.card.id, e.card);
+    }
+    for (const [key, rows] of decks) {
+      if (shapeOf(key)?.shape !== "deckCards" || !Array.isArray(rows)) continue;
+      for (const row of rows) cards.set(row.card.id, row.card);
+    }
+    return cards.get(id);
+  };
+}
+
+export function cacheLookup(qc: QueryClient): Lookup {
   const decks = new Map<string, DeckSummary>();
   for (const key of [["decks", "archived"], ["decks"]]) {
     for (const deck of qc.getQueryData<DeckSummary[]>(key) ?? []) decks.set(deck.id, deck);
   }
   return {
-    card: (id) => cards.get(id),
+    card: cachedCardReader(qc),
     deck: (id) => decks.get(id),
     me: qc.getQueryData<Me>(["me"]),
   };

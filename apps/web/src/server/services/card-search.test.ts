@@ -118,11 +118,11 @@ describe("card search paging", () => {
     const cards = await add(ctx, deck.id, ["maja", "majas", "majad", "kass", "koer", "majake"]);
     const houses = cards.filter((card) => card.term.startsWith("maja")).map((card) => card.id);
 
-    const listed = await everyPage(ctx, { query: "maja", limit: 2 });
+    const listed = await everyPage(ctx, { query: "maja", limit: 1 });
 
     expect(listed.ids).toHaveLength(houses.length);
     expect(new Set(listed.ids)).toEqual(new Set(houses));
-    expect(listed.totals).toEqual([4, null]);
+    expect(listed.totals).toEqual([4, null, null, null]);
   });
 
   it("pages archived cards by when they were archived, every card once", async () => {

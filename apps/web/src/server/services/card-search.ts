@@ -44,7 +44,13 @@ import { type ServiceContext, ServiceError } from "./context";
 import { memberOf } from "./members";
 import { askedSql } from "./modes";
 import { reviewZone } from "./review-days";
-import { countedReviewsWhere, lapsesSql, reviewCountSql, slippingCardIds } from "./slipping";
+import {
+  countedReviewsWhere,
+  lapsesSql,
+  reviewCountSql,
+  slippingCardIds,
+  slippingForCards,
+} from "./slipping";
 
 export const SEARCH_LIMIT = 200;
 /** The most rows one search reads before matching text in memory. */
@@ -768,7 +774,7 @@ async function reviewStatsFor(
           ),
         ),
     ),
-    slippingCardIds(ctx, day).then((rows) => new Set(rows.map((row) => row.id))),
+    slippingForCards(ctx, day, cardIds),
   ]);
 
   const tallies = new Map<string, Map<ReviewModeKey, Tally>>();

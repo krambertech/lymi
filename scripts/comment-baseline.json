@@ -1362,7 +1362,7 @@
   "apps/web/src/server/services/dev.test.ts": 2,
   "apps/web/src/server/services/dev.ts": 124,
   "apps/web/src/server/services/draw.test.ts": 15,
-  "apps/web/src/server/services/draw.ts": 27,
+  "apps/web/src/server/services/draw.ts": 25,
   "apps/web/src/server/services/editions.test.ts": 16,
   "apps/web/src/server/services/editions.ts": 53,
   "apps/web/src/server/services/email.test.ts": 1,

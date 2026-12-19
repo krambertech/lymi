@@ -155,6 +155,7 @@ export async function listSections(
       ),
     )
     .orderBy(...sectionOrder);
+  if (found.length === 0) return { sections: [], progress: null };
   const rows = found.map(({ sections: section, section_localizations: text }) => {
     const { revision: _revision, ...rest } = section;
     return { ...rest, name: text?.name ?? section.name };

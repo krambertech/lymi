@@ -1350,7 +1350,7 @@
   "apps/web/src/server/services/content-reports.test.ts": 5,
   "apps/web/src/server/services/content-reports.ts": 32,
   "apps/web/src/server/services/context.ts": 10,
-  "apps/web/src/server/services/days.ts": 7,
+  "apps/web/src/server/services/days.ts": 3,
   "apps/web/src/server/services/deck-choice.ts": 17,
   "apps/web/src/server/services/deck-copies.ts": 27,
   "apps/web/src/server/services/deck-door.ts": 11,

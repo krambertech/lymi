@@ -52,6 +52,15 @@ export interface RecallPoint {
   rate: number;
 }
 
+function retentionCalendar(zone: string, fallback: LocalDateFormatter): LocalDateFormatter {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: zone });
+  } catch (error) {
+    if (error instanceof RangeError) return fallback;
+    throw error;
+  }
+}
+
 /**
  * True retention: of the reviews that came back, how many were remembered. Only the first
  * review of a card on a day counts, because the second is the same card seen again after a
@@ -62,6 +71,7 @@ async function retention(
   { db, userId }: ServiceContext,
   since: Date | null,
   fmt: LocalDateFormatter,
+  zone: string,
   bucket: "week" | "month",
 ): Promise<{ passed: number; failed: number; series: RecallPoint[] }> {
   const rows = await db
@@ -84,15 +94,22 @@ async function retention(
 
   const seen = new Set<string>();
   const buckets = new Map<string, { passed: number; failed: number }>();
+  const calendar = retentionCalendar(zone, fmt);
+  const periodByDay = new Map<string, string>();
   let passed = 0;
   let failed = 0;
   for (const r of rows) {
-    const day = fmt.format(r.reviewedAt);
+    const day = calendar.format(r.reviewedAt);
     const key = `${r.cardId}:${r.direction}:${day}`;
     if (seen.has(key)) continue;
     seen.add(key);
 
-    const at = bucket === "month" ? day.slice(0, 7) : weekOf(day);
+    let at = periodByDay.get(day);
+    if (!at) {
+      const date = fmt.format(r.reviewedAt);
+      at = bucket === "month" ? date.slice(0, 7) : weekOf(date);
+      periodByDay.set(day, at);
+    }
     const b = buckets.get(at) ?? { passed: 0, failed: 0 };
     if (r.rating === 1) {
       failed++;
@@ -422,7 +439,7 @@ export async function insights(
   const since = period === 0 ? null : new Date(Date.now() - period * DAY_MS);
 
   const [recall, days, grid, settings, cards, due, keepsComingBack] = await Promise.all([
-    retention(ctx, since, fmt, period === 0 ? "month" : "week"),
+    retention(ctx, since, fmt, zone, period === 0 ? "month" : "week"),
     lights(ctx, fmt),
     activity(ctx, fmt),
     getSettings(ctx),

@@ -451,7 +451,7 @@ it("says a grade was tuned when adopted weights scheduled it, and schedules with
   );
   const [standard, tuned] = twins as [(typeof twins)[0], (typeof twins)[0]];
   await db.insert(schema.learnerSchedulers).values({ userId: tuned.ctx.userId, weights });
-  const start = new Date().setUTCHours(12, 0, 0, 0) - 5 * 86_400_000;
+  const start = Date.parse("2026-12-14T12:00:00Z");
   const due = [];
   for (const twin of twins) {
     await gradeCard(twin.ctx, {

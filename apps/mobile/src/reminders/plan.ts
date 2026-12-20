@@ -1,5 +1,5 @@
 import {
-  dayWindow,
+  localDateFormatter,
   QUIET_AFTER_DAYS,
   type Reminder,
   reminderFor,
@@ -71,13 +71,14 @@ export function planReminders({
   forecast,
   snoozedUntil,
 }: ReminderInput): PlannedReminder[] {
-  const today = dayWindow(now, zone).date;
+  const reviewDate = localDateFormatter(zone);
+  const today = reviewDate.format(now);
   const planned: PlannedReminder[] = [];
   const snoozed = snoozedUntil && snoozedUntil > now ? snoozedUntil : undefined;
   // One more phone day than the week, so a zone running behind the phone still fills it.
   for (let offset = 0; offset <= DAYS_AHEAD; offset++) {
     const candidate = atTime(now, time, offset);
-    const date = dayWindow(candidate, zone).date;
+    const date = reviewDate.format(candidate);
     if (date < today) continue;
     if (date === today) {
       if (dayDone || left < 1) continue;

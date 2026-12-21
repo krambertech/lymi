@@ -1008,9 +1008,6 @@ msgstr "PDF урока"
 msgid "A PDF, or drop it here"
 msgstr "PDF, или перетащи его сюда"
 
-msgid "a picture with no description"
-msgstr "изображение без описания"
-
 msgid "A pop-up dictionary for Chrome, Edge and Firefox. Hold Shift over a word on any page and press + to add it as a card, with its reading, its meaning and the sentence you read it in."
 msgstr "Всплывающий словарь для Chrome, Edge и Firefox. Наведи курсор на слово на любой странице, удерживая Shift, и нажми +, чтобы добавить его как карточку вместе с чтением, значением и предложением, в котором оно встретилось."
 
@@ -2435,9 +2432,6 @@ msgstr "Отклонить"
 
 msgid "der Hund\tthe dog"
 msgstr "der Hund\tthe dog"
-
-msgid "Describe the scene"
-msgstr "Опиши сцену"
 
 msgid "Describe what the picture shows without naming the term or the meaning."
 msgstr "Опиши, что на изображении, не называя термин или значение."
@@ -4433,9 +4427,6 @@ msgstr "Карточка с изображением"
 
 msgid "Picture described"
 msgstr "Описание изображения изменено"
-
-msgid "Picture description"
-msgstr "Описание изображения"
 
 msgid "Picture description removed"
 msgstr "Описание изображения удалено"

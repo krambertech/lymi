@@ -2,7 +2,7 @@ export const title = "Hint picture";
 export const start = "/library";
 
 const term = "il faro";
-const scene = "A lighthouse keeper waves a pharaoh's crown";
+const scene = { name: "Picture", exact: true };
 
 async function scenePng(page, sky) {
   const url = await page.evaluate((fill) => {
@@ -50,7 +50,7 @@ export default async function drive({ page, step, api, expect }) {
         mimeType: "image/png",
         buffer: await scenePng(page, "#bfe3f2"),
       });
-      await dialog.getByRole("textbox", { name: "Picture description" }).fill(scene);
+      await expect(dialog.getByRole("textbox", { name: "Picture description" })).toHaveCount(0);
       await expect(dialog.getByRole("button", { name: "Clear the hint picture" })).toBeVisible();
     },
   );
@@ -66,13 +66,13 @@ export default async function drive({ page, step, api, expect }) {
     added = await api(`/api/cards/${cards[0].id}`);
     expect(added.image).toBeNull();
     expect(added.hint).toBeNull();
-    expect(added.hintImage).toMatchObject({ description: scene });
+    expect(added.hintImage).toMatchObject({ description: null });
     return { card: { id: added.id, image: added.image, hintImage: added.hintImage } };
   });
 
   await step("The card page shows the scene under Hint", async () => {
     await page.goto(`/library/${deck.id}?card=${added.id}`);
-    await expect(page.getByRole("img", { name: scene })).toBeVisible();
+    await expect(page.getByRole("img", scene)).toBeVisible();
     const history = await api(`/api/cards/${added.id}/history`);
     return { history };
   });
@@ -118,14 +118,14 @@ export default async function drive({ page, step, api, expect }) {
     await reach(term);
     const peek = page.getByRole("button", { name: "Peek at your hint" });
     await expect(peek).toBeVisible();
-    await expect(page.getByRole("img", { name: scene })).toHaveCount(0);
+    await expect(page.getByRole("img", scene)).toHaveCount(0);
     await peek.click();
-    await expect(page.getByRole("img", { name: scene })).toBeVisible();
+    await expect(page.getByRole("img", scene)).toBeVisible();
   });
 
   await step("Revealed with Space after the peek, the scene stays and Easy is locked", async () => {
     await page.keyboard.press("Space");
-    await expect(page.getByRole("img", { name: scene })).toBeVisible();
+    await expect(page.getByRole("img", scene)).toBeVisible();
     await expect(page.getByRole("button", { name: /^Easy.*locked/ })).toBeVisible();
   });
 

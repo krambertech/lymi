@@ -195,7 +195,7 @@ export function RecallAidShown({ steps, taken, animate }: ShownProps) {
 
 /** One aid: its icon, what it says, and its picture under the words. Who wrote it is the card page's to say, not review's. */
 function AidLine({ step }: { step: AidStep }) {
-  const { i18n } = useLingui();
+  const { i18n, t } = useLingui();
   const { name, icon: Icon } = STEPS[step.aid];
   const icon = <Icon className="mt-[3px] size-4 shrink-0 text-ink-muted" aria-hidden="true" />;
   return (
@@ -211,7 +211,12 @@ function AidLine({ step }: { step: AidStep }) {
           <span className="sr-only">{i18n._(name)}</span>
         )}
         {step.image && (
-          <CardPicture image={step.image} maxHeight="min(16dvh, 7.5rem)" fallback="placeholder" />
+          <CardPicture
+            image={step.image}
+            maxHeight="min(16dvh, 7.5rem)"
+            fallback="placeholder"
+            label={step.text ? undefined : t`Picture`}
+          />
         )}
       </div>
     </div>

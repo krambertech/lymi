@@ -1,5 +1,4 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { imageLimits } from "@lymi/core";
 import { cn } from "cn";
 import { Image, RefreshCw, X } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -16,19 +15,10 @@ interface Props {
   value: HintPictureDraft;
   onFile: (file: File) => void;
   onClear: () => void;
-  description: string;
-  onDescriptionChange: (value: string) => void;
   draggedOver: boolean;
 }
 
-export function HintPictureChin({
-  value,
-  onFile,
-  onClear,
-  description,
-  onDescriptionChange,
-  draggedOver,
-}: Props) {
+export function HintPictureChin({ value, onFile, onClear, draggedOver }: Props) {
   const { t } = useLingui();
   const desktop = useDesktop();
   const chosen = useObjectUrl(value.kind === "file" ? value.file : null);
@@ -81,7 +71,7 @@ export function HintPictureChin({
           {desktop ? <Trans>Add, drop or paste a picture</Trans> : <Trans>Add a picture</Trans>}
         </button>
       ) : (
-        <div className="enter-fade flex items-center gap-3 p-2">
+        <div className="enter-fade flex items-center justify-between gap-3 p-2">
           <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xs bg-plate">
             {preview ? (
               <img src={preview} alt="" className="size-full object-cover" />
@@ -92,19 +82,6 @@ export function HintPictureChin({
               )
             )}
           </div>
-          <textarea
-            aria-label={t`Picture description`}
-            placeholder={t`Describe the scene`}
-            maxLength={imageLimits.description ?? undefined}
-            rows={1}
-            dir="auto"
-            value={description}
-            onChange={(e) => onDescriptionChange(e.target.value.replace(/\s*\n\s*/g, " "))}
-            className={cn(
-              controlText,
-              "min-h-0 min-w-0 flex-1 resize-none bg-transparent leading-snug text-ink-secondary outline-none placeholder:text-ink-muted [field-sizing:content]",
-            )}
-          />
           <div className="flex shrink-0 items-center">
             <IconButton data-first size="sm" label={t`Replace the hint picture`} onClick={pick}>
               <RefreshCw />

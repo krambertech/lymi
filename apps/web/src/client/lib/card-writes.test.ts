@@ -27,7 +27,6 @@ const values = (p: Partial<CardFormValues> = {}): CardFormValues => ({
   picture: { kind: "none" },
   description: "",
   hintPicture: { kind: "none" },
-  hintDescription: "",
   sectionId: null,
   ...p,
 });
@@ -142,13 +141,31 @@ describe("hint pictures", () => {
     for (const fn of Object.values(api)) fn.mockReset();
   });
 
-  it("counts a chosen, removed or redescribed hint picture as a change", () => {
+  it("counts a chosen or removed hint picture as a change", () => {
     const withScene: Card = { ...card, hintImage: scene };
     const kept = { ...unchanged, hintPicture: { kind: "current", image: scene } as const };
     expect(hasChanges(withScene, kept)).toBe(false);
     expect(hasChanges(card, { ...unchanged, hintPicture: { kind: "file", file } })).toBe(true);
     expect(hasChanges(withScene, unchanged)).toBe(true);
-    expect(hasChanges(withScene, { ...kept, hintDescription: "A maharaja at a door" })).toBe(true);
+  });
+
+  it("keeps the description an app wrote until the picture is replaced, then drops it", async () => {
+    const described = { ...scene, description: "A maharaja at a door" };
+    const withScene: Card = { ...card, imageVersion: "v1", hintImage: described };
+    const kept = { ...unchanged, hintPicture: { kind: "current", image: described } as const };
+    expect(hasChanges(withScene, kept)).toBe(false);
+    expect(await savePicture(withScene, kept)).toBeNull();
+    expect(api.describeCardImage).not.toHaveBeenCalled();
+
+    api.uploadCardImage.mockResolvedValueOnce({ ...card, imageVersion: "v2" });
+    await savePicture(withScene, { ...unchanged, hintPicture: { kind: "file", file } });
+    expect(api.uploadCardImage).toHaveBeenCalledExactlyOnceWith(
+      "c1",
+      file,
+      "v1",
+      undefined,
+      "hint",
+    );
   });
 
   it("sends the hint picture after the card's own, from the version that write left", async () => {

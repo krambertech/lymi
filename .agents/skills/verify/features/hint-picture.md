@@ -8,11 +8,11 @@ A memory scene attached to a card's hint, separate from the card's own picture. 
 
 ## Drive
 
-[`hint-picture.mjs`](hint-picture.mjs), as `learner`: add a card to Lezione 12 whose hint is only a picture, chosen from a file and described; open its card page; set a hint picture on a due card of another deck with `PUT /api/cards/<id>/hint-image`; review Lezione 12 to the new card, peek, then reveal with Space; review the other deck to its card and reveal without a peek.
+[`hint-picture.mjs`](hint-picture.mjs), as `learner`: add a card to Lezione 12 whose hint is only a picture, chosen from a file; open its card page; set a hint picture on a due card of another deck with `PUT /api/cards/<id>/hint-image`; review Lezione 12 to the new card, peek, then reveal with Space; review the other deck to its card and reveal without a peek.
 
 ## End state
 
-`GET /api/cards/<id>` returns the scene as `hintImage` with its description, `image` and `hint` null. The card page shows the scene under Hint and History reads **Hint picture set**. In review the peek control reads **Peek at your hint**, the scene appears only after it, and Easy is locked after the reveal. The other card's scene is hidden before the reveal and shown after it, with no **Show hint**.
+`GET /api/cards/<id>` returns the scene as `hintImage` with no description, `image` and `hint` null. The card page shows the scene under Hint and History reads **Hint picture set**. In review the peek control reads **Peek at your hint**, the scene appears only after it, and Easy is locked after the reveal. The other card's scene is hidden before the reveal and shown after it, with no **Show hint**.
 
 ## Gotchas
 

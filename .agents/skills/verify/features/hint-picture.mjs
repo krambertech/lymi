@@ -43,8 +43,6 @@ export default async function drive({ page, step, api, expect }) {
       await dialog.getByRole("button", { name: "Hint", exact: true }).click();
       const chooser = page.waitForEvent("filechooser");
       await dialog.getByRole("button", { name: /^Add.* a picture$/ }).click();
-      if (page.viewportSize().width < 768)
-        await dialog.getByRole("button", { name: "Choose file", exact: true }).click();
       await (
         await chooser
       ).setFiles({

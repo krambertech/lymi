@@ -1,12 +1,12 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { imageLimits } from "@lymi/core";
 import { cn } from "cn";
-import { Camera, ImagePlus, RefreshCw, Upload, X } from "lucide-react";
-import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import { Image, RefreshCw, X } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { useObjectUrl } from "../lib/avatar";
+import { useCardPicture } from "../lib/card-images";
 import { useDesktop } from "../lib/device";
-import { Button, IconButton } from "./button";
-import { CardPicture } from "./card-picture";
+import { IconButton } from "./button";
 import type { PictureDraft } from "./card-picture-field";
 import { controlText } from "./ui/input";
 
@@ -21,8 +21,6 @@ interface Props {
   draggedOver: boolean;
 }
 
-const alignedWithField = "[--btn-px:8px]!";
-
 export function HintPictureChin({
   value,
   onFile,
@@ -33,27 +31,22 @@ export function HintPictureChin({
 }: Props) {
   const { t } = useLingui();
   const desktop = useDesktop();
-  const [open, setOpen] = useState(false);
-  const preview = useObjectUrl(value.kind === "file" ? value.file : null);
+  const chosen = useObjectUrl(value.kind === "file" ? value.file : null);
+  const saved = useCardPicture(value.kind === "current" ? value.image : null);
+  const preview = value.kind === "current" ? saved.src : chosen;
   const root = useRef<HTMLDivElement>(null);
   const files = useRef<HTMLInputElement>(null);
-  const camera = useRef<HTMLInputElement>(null);
-  const step = value.kind !== "none" ? "picture" : open && !desktop ? "choose" : "rest";
-  const last = useRef(step);
+  const empty = value.kind === "none";
+  const wasEmpty = useRef(empty);
   useEffect(() => {
-    if (last.current === step) return;
-    last.current = step;
+    if (wasEmpty.current === empty) return;
+    wasEmpty.current = empty;
     const lost = document.activeElement;
     if (!lost || lost === document.body || lost.getAttribute("role") === "dialog")
       root.current?.querySelector<HTMLElement>("[data-first]")?.focus();
-  }, [step]);
+  }, [empty]);
 
   const pick = () => files.current?.click();
-  const picked = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (file) onFile(file);
-  };
 
   return (
     <div
@@ -63,56 +56,40 @@ export function HintPictureChin({
         draggedOver && "bg-plate-hover",
       )}
     >
-      <input ref={files} type="file" accept="image/*" className="hidden" onChange={picked} />
       <input
-        ref={camera}
+        ref={files}
         type="file"
         accept="image/*"
-        capture="environment"
         className="hidden"
-        onChange={picked}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) onFile(file);
+        }}
       />
-      {step === "rest" && (
+      {empty ? (
         <button
           type="button"
           data-first
-          onClick={desktop ? pick : () => setOpen(true)}
-          className="flex h-11 w-full items-center gap-2.5 px-3.5 text-base text-ink-muted transition-colors duration-150 focus-visible:-outline-offset-2 hoverable:hover:bg-plate-hover hoverable:hover:text-ink-secondary md:h-10"
+          onClick={pick}
+          className={cn(
+            controlText,
+            "flex h-11 w-full items-center gap-2.5 px-3.5 text-ink-muted transition-colors duration-150 focus-visible:-outline-offset-2 hoverable:hover:bg-plate-hover hoverable:hover:text-ink-secondary md:h-10",
+          )}
         >
-          <ImagePlus className="size-4 shrink-0" aria-hidden="true" />
+          <Image className="-mt-0.5 size-4 shrink-0" aria-hidden="true" />
           {desktop ? <Trans>Add, drop or paste a picture</Trans> : <Trans>Add a picture</Trans>}
         </button>
-      )}
-      {step === "choose" && (
-        <div className="enter-fade flex min-h-11 flex-wrap items-center gap-x-1 px-2 py-1">
-          <Button
-            data-first
-            size="sm"
-            variant="ghost"
-            className={alignedWithField}
-            onClick={() => camera.current?.click()}
-          >
-            <Camera data-icon="inline-start" aria-hidden="true" />
-            <Trans>Take photo</Trans>
-          </Button>
-          <Button size="sm" variant="ghost" className={alignedWithField} onClick={pick}>
-            <Upload data-icon="inline-start" aria-hidden="true" />
-            <Trans>Choose file</Trans>
-          </Button>
-        </div>
-      )}
-      {step === "picture" && (
+      ) : (
         <div className="enter-fade flex items-center gap-3 p-2">
           <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xs bg-plate">
-            {value.kind === "current" ? (
-              <CardPicture
-                image={value.image}
-                maxHeight="3.5rem"
-                fallback="placeholder"
-                className="rounded-[inherit]"
-              />
+            {preview ? (
+              <img src={preview} alt="" className="size-full object-cover" />
             ) : (
-              preview && <img src={preview} alt="" className="size-full object-cover" />
+              value.kind === "current" &&
+              saved.status === "failed" && (
+                <Image className="size-4 text-ink-muted" aria-hidden="true" />
+              )
             )}
           </div>
           <textarea
@@ -137,10 +114,7 @@ export function HintPictureChin({
               label={
                 value.kind === "current" ? t`Archive the hint picture` : t`Clear the hint picture`
               }
-              onClick={() => {
-                setOpen(false);
-                onClear();
-              }}
+              onClick={onClear}
             >
               <X />
             </IconButton>

@@ -4,7 +4,7 @@ A memory scene attached to a card's hint, separate from the card's own picture. 
 
 ## Reach
 
-`/library/<deck id>`, **Add** › **New card**, the **Hint** chip, then **Add, drop or paste a picture** at the foot of the hint's box, or on a phone **Add a picture** and **Choose file**. In review, `/review?deck=<deck id>`.
+`/library/<deck id>`, **Add** › **New card**, the **Hint** chip, then **Add, drop or paste a picture** at the foot of the hint's box, or **Add a picture** on a phone. In review, `/review?deck=<deck id>`.
 
 ## Drive
 

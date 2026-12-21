@@ -682,7 +682,7 @@ export function CardForm(props: CardFormProps) {
               rows={options.lines === "one" ? 1 : 2}
               className={cn(
                 options.lines === "one" ? ONE_LINE : "min-h-[68px]",
-                "rounded-none bg-transparent shadow-none! outline-none",
+                "block rounded-none bg-transparent shadow-none! outline-none",
               )}
               onChange={(e) => change(e.target.value)}
               onKeyDown={options.enterAdds ? submitOnEnter : undefined}

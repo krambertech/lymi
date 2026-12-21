@@ -22,7 +22,7 @@ export interface CardImageView {
   updatedAt: Date;
 }
 
-/** A card as the API, MCP and app see it: its own review modes as objects, and its active picture. */
+/** A card as the API, MCP and app see it: its own review modes as objects, and its active pictures. */
 export type CardView = Omit<
   Card,
   | "reviewModeKeys"
@@ -35,6 +35,7 @@ export type CardView = Omit<
 > & {
   reviewModes: ReviewMode[] | null;
   image: CardImageView | null;
+  hintImage: CardImageView | null;
   /** The viewer's own mark, never the owner's. */
   important: boolean;
   exampleTranslationStale: boolean;
@@ -66,12 +67,20 @@ export function seesCaptured(card: Pick<Card, "userId">, viewerId: string) {
   return card.userId === viewerId;
 }
 
+export interface CardPictures {
+  picture?: CardImage | undefined;
+  hint?: CardImage | undefined;
+}
+
 function view(
   card: Card,
-  image: CardImage | undefined,
+  pictures: CardPictures | undefined,
+  hintShown: boolean,
   important: boolean,
   viewerId: string,
 ): CardView {
+  const visible = (image: CardImage | undefined) =>
+    image && (!image.captured || seesCaptured(card, viewerId)) ? imageView(image) : null;
   // The draft is the owner's editor's, never shown on the card, so a member never reads it.
   const {
     reviewModeKeys,
@@ -98,7 +107,8 @@ function view(
       card.exampleRecordingKey !== null &&
       (!card.exampleRecordingCaptured || seesCaptured(card, viewerId)),
     reviewModes: cardModes({ directions: card.directions, reviewModeKeys }),
-    image: image && (!image.captured || seesCaptured(card, viewerId)) ? imageView(image) : null,
+    image: visible(pictures?.picture),
+    hintImage: hintShown ? visible(pictures?.hint) : null,
     important,
   };
 }
@@ -195,7 +205,7 @@ export async function presentCards(
   viewerId: string,
 ): Promise<CardView[]> {
   const ids = [...new Set(cards.map((card) => card.id))];
-  const images = new Map<string, CardImage>();
+  const images = new Map<string, CardPictures>();
   for (let i = 0; i < ids.length; i += 90) {
     const rows = await db
       .select()
@@ -206,7 +216,7 @@ export async function presentCards(
           eq(schema.cardImages.status, "active"),
         ),
       );
-    for (const row of rows) images.set(row.cardId, row);
+    for (const row of rows) images.set(row.cardId, { ...images.get(row.cardId), [row.role]: row });
   }
   const sectionIds = [
     ...new Set(cards.flatMap((card) => (card.sectionId ? [card.sectionId] : []))),
@@ -244,7 +254,7 @@ export async function presentCards(
         exampleTranslationStatus: null,
       });
     }
-    return view(seen, images.get(card.id), important.has(card.id), viewerId);
+    return view(seen, images.get(card.id), !text, important.has(card.id), viewerId);
   });
 }
 

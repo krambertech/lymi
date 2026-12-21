@@ -54,6 +54,7 @@ async function picture(
   suffix: string,
   description: string | null = null,
   captured = false,
+  role: "picture" | "hint" = "picture",
 ) {
   const id = newId();
   const objectKey = `test/public-media/${id}`;
@@ -70,6 +71,7 @@ async function picture(
     description: description ?? `A picture of ${suffix}`,
     sourceKind: "upload",
     captured,
+    role,
     createdBy: "user",
   });
   return { id, objectKey };
@@ -148,6 +150,27 @@ describe("public deck media", () => {
     if (projected.status !== "published") throw new Error("Expected published deck");
     expect(projected.deck.sections[0]?.cards[0]?.image).toBeUndefined();
     await expect(publicMediaFile(db, cardId, "image", storage())).rejects.toEqual(missing);
+  });
+
+  it("keeps a hint's picture off the page and serves the card's own picture beside it", async () => {
+    const { cardId, slug } = await publishedCard("picture-hint");
+    await picture(cardId, "scene", "A sprinter waving hello", false, "hint");
+    const hintOnly = await loadPublicDeck(db, slug);
+    if (hintOnly.status !== "published") throw new Error("Expected published deck");
+    expect(hintOnly.deck.sections[0]?.cards[0]?.image).toBeUndefined();
+    await expect(publicMediaFile(db, cardId, "image", storage())).rejects.toEqual(missing);
+
+    await picture(cardId, "wave");
+    const both = await loadPublicDeck(db, slug);
+    if (both.status !== "published") throw new Error("Expected published deck");
+    expect(both.deck.sections[0]?.cards).toHaveLength(1);
+    expect(both.deck.sections[0]?.cards[0]?.image).toMatchObject({
+      description: "A picture of wave",
+    });
+    const object = await publicMediaFile(db, cardId, "image", storage());
+    expect(new Uint8Array(await new Response(object.body).arrayBuffer())).toEqual(
+      new Uint8Array([1, 2, 3, 4]),
+    );
   });
 
   it("refuses media on a deck that was never published", async () => {

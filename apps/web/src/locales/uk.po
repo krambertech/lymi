@@ -2964,6 +2964,21 @@ msgstr "Нова підказка: «{value}»"
 msgid "Hint from lesson"
 msgstr "Підказка з уроку"
 
+msgid "Hint picture archived"
+msgstr "Зображення підказки архівовано"
+
+msgid "Hint picture described"
+msgstr "Опис зображення підказки змінено"
+
+msgid "Hint picture description removed"
+msgstr "Опис зображення підказки видалено"
+
+msgid "Hint picture restored"
+msgstr "Зображення підказки відновлено"
+
+msgid "Hint picture set"
+msgstr "Зображення підказки додано"
+
 msgid "Hint saved"
 msgstr "Підказку збережено"
 
@@ -6111,6 +6126,9 @@ msgstr "Тема колод: {0}"
 
 msgid "What the picture shows, without the answer. Picture review needs it."
 msgstr "Що на зображенні, без відповіді. Без опису повторення за зображенням не почнеться."
+
+msgid "What the scene shows, read aloud in its place."
+msgstr "Що на зображенні. Його прочитають вголос замість зображення."
 
 msgid "What this is about"
 msgstr "Про що це"

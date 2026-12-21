@@ -97,11 +97,15 @@ test("a discarded draft holding only a hint counts as work to bring back", () =>
     reviewModes: null,
     picture: { kind: "none" },
     description: "",
+    hintPicture: { kind: "none" },
+    hintDescription: "",
     sectionId: null,
     languageChosen: false,
   };
   expect(draftHasWork(empty)).toBe(false);
   expect(draftHasWork({ ...empty, hint: "Mellow apple" })).toBe(true);
+  const scene = new File(["x"], "scene.png", { type: "image/png" });
+  expect(draftHasWork({ ...empty, hintPicture: { kind: "file", file: scene } })).toBe(true);
 });
 
 test("the Enter that confirms an input method's word takes no picture link", async () => {

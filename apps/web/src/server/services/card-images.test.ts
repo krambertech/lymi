@@ -1,8 +1,9 @@
 import { crc32, deflateSync } from "node:zlib";
 import type { ReviewMode } from "@lymi/core";
 import { and, eq } from "@lymi/core/db";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { type Db, schema } from "../db";
+import type { AnalyticsWriter } from "./analytics";
 import {
   archiveCardImage,
   cardImageFile,
@@ -435,5 +436,103 @@ describe("card pictures", () => {
       .where(eq(schema.auditLog.entityId, card.id));
     expect(JSON.stringify(audit)).not.toContain("secret");
     expect(JSON.stringify(await db.select().from(schema.cardImages))).not.toContain("secret");
+  });
+});
+
+describe("hint pictures", () => {
+  function recorded() {
+    const capture = vi.fn();
+    const analytics: AnalyticsWriter = { capture, writeDataPoint: vi.fn() };
+    return { analytics, events: () => capture.mock.calls.map((call) => call[0]) };
+  }
+
+  it("gives the hint its own picture beside the card's, replaced and archived on its own", async () => {
+    const { card } = await signCard("give-way");
+    const { analytics, events } = recorded();
+    const mcp: ServiceContext = { ...owner, actor: "mcp", analytics };
+    const deps = { bucket: bucket(), images: processor() };
+    const own = await uploadCardImage(
+      owner,
+      card.id,
+      jpeg,
+      { description: "A white triangle with a red border" },
+      deps,
+    );
+
+    const scene = await uploadCardImage(
+      mcp,
+      card.id,
+      jpeg,
+      { description: "A knight bowing to let give-way meaning pass first" },
+      deps,
+      "hint",
+    );
+    expect(scene.image?.id).toBe(own.image?.id);
+    expect(scene.hintImage).toMatchObject({
+      description: "A knight bowing to let give-way meaning pass first",
+      width: 1600,
+      height: 800,
+    });
+    expect(scene.hintImage?.id).not.toBe(own.image?.id);
+    expect(events()).toEqual([{ name: "hint_picture_set", source: "upload", channel: "mcp" }]);
+
+    const replaced = await uploadCardImage(owner, card.id, jpeg, {}, deps, "hint");
+    expect(replaced.image?.id).toBe(own.image?.id);
+    expect(replaced.hintImage?.id).not.toBe(scene.hintImage?.id);
+    await expect(
+      cardImageFile(owner, card.id, scene.hintImage?.id ?? "", deps.bucket),
+    ).rejects.toMatchObject({ code: "not_found" });
+    const file = await cardImageFile(owner, card.id, replaced.hintImage?.id ?? "", deps.bucket);
+    expect(file.image.id).toBe(replaced.hintImage?.id);
+
+    const archived = await archiveCardImage(owner, card.id, {}, "hint");
+    expect(archived.hintImage).toBeNull();
+    expect(archived.image?.id).toBe(own.image?.id);
+    await expect(
+      uploadCardImage(owner, card.id, jpeg, { version: scene.imageVersion }, deps, "hint"),
+    ).rejects.toMatchObject({ code: "conflict" });
+    const restored = await restoreCardImage(owner, card.id, {}, "hint");
+    expect(restored.hintImage?.id).toBe(replaced.hintImage?.id);
+
+    const actions = await db
+      .select({ action: schema.auditLog.action })
+      .from(schema.auditLog)
+      .where(eq(schema.auditLog.entityId, card.id));
+    expect(actions.map((row) => row.action).filter((a) => a.endsWith("_image"))).toEqual([
+      "set_image",
+      "set_hint_image",
+      "set_hint_image",
+      "archive_hint_image",
+      "restore_hint_image",
+    ]);
+  });
+
+  it("keeps picture review paused while only the hint has a picture", async () => {
+    const { deck, card } = await signCard("hint-only", [{ cue: "image", target: "meaning" }]);
+    const deps = { bucket: bucket(), images: processor() };
+    const asked = async () =>
+      (await reviewQueue(owner, { deckId: deck.id })).items.map((item) => item.mode);
+    await uploadCardImage(owner, card.id, jpeg, { description: "A blue square" }, deps);
+    await archiveCardImage(owner, card.id, {});
+
+    await uploadCardImage(owner, card.id, jpeg, { description: "A scene" }, deps, "hint");
+
+    expect(await asked()).toEqual([{ cue: "term", target: "meaning" }]);
+  });
+
+  it("says when a peek showed the hint's picture", async () => {
+    const { card } = await signCard("hairpin", [{ cue: "term", target: "meaning" }]);
+    const deps = { bucket: bucket(), images: processor() };
+    await uploadCardImage(owner, card.id, jpeg, {}, deps, "hint");
+    const { analytics, events } = recorded();
+
+    await gradeCard(
+      { ...owner, analytics },
+      { cardId: card.id, mode: { cue: "term", target: "meaning" }, rating: 3, aid: "hint" },
+    );
+
+    expect(events()).toContainEqual(
+      expect.objectContaining({ name: "review_graded", aid: "hint", hint_picture: true }),
+    );
   });
 });

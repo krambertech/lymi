@@ -5,7 +5,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type ComponentProps, useReducer, useRef, useState } from "react";
 import type { Card, DeckSummary } from "../lib/api";
 import { errorMessage } from "../lib/api";
-import { cardPatch, hasChanges, refreshAfterCardWrite, savePicture } from "../lib/card-writes";
+import {
+  cardPatch,
+  hasChanges,
+  landedBefore,
+  refreshAfterCardWrite,
+  savePicture,
+} from "../lib/card-writes";
 import { useOverlayShape } from "../lib/device";
 import { sheetPhase } from "../lib/sheet-phase";
 import { shortQuote } from "../lib/short-quote";
@@ -55,6 +61,7 @@ export function EditCardSheet({
   const [shown, setShown] = useState(card);
   if (card && card !== shown) setShown(card);
   const draft = useRef<CardFormDraft | null>(null);
+  const landed = useRef<{ from: Card; card: Card } | null>(null);
   const [restored, setRestored] = useState<{ draft: CardFormDraft; key: number } | null>(null);
   // The save the open sheet is waiting on; closing during its picture step lets it go.
   const attempt = useRef(0);
@@ -88,21 +95,25 @@ export function EditCardSheet({
 
   const submit = async (values: CardFormValues): Promise<CardFormOutcome | undefined> => {
     if (!card) return;
+    const base = landed.current?.from === card ? landed.current.card : card;
     const id = ++attempt.current;
     dispatch({ type: "save" });
-    let saved: Card = card;
+    let saved: Card = base;
     try {
-      const patch = cardPatch(card, values);
+      const patch = cardPatch(base, values);
       const { card: written, queued } = Object.keys(patch).length
-        ? await writes.updateCard(card, patch)
-        : { card, queued: false };
+        ? await writes.updateCard(base, patch)
+        : { card: base, queued: false };
       dispatch({ type: "written" });
       saved = written;
       const latest = queued ? written : ((await savePicture(written, values)) ?? written);
+      landed.current = null;
       await refreshAfterCardWrite(qc, card.id);
       if (queued) {
         // A picture goes to the card on the server, so one chosen offline waits for the learner.
-        const picked = values.picture.kind === "file" || values.picture.kind === "link";
+        const picked = [values.picture, values.hintPicture].some(
+          (d) => d.kind === "file" || d.kind === "link",
+        );
         toast.add({
           title: picked
             ? t`Saved on this device. Pictures need a connection, so add it once you’re back online.`
@@ -116,6 +127,11 @@ export function EditCardSheet({
     } catch (e) {
       // Released first: the refresh waits on refetches a stalled connection may never answer.
       const message = errorMessage(e);
+      const partial = landedBefore(e);
+      if (partial) {
+        landed.current = { from: card, card: partial };
+        saved = partial;
+      }
       if (id === attempt.current) {
         dispatch({ type: "settle" });
       } else {

@@ -1,7 +1,8 @@
 import { type CardPatch, modeKey, modeOf } from "@lymi/core";
 import type { QueryClient } from "@tanstack/react-query";
 import type { CardFormValues } from "../components/card-form";
-import { api, type Card } from "./api";
+import type { PictureDraft } from "../components/card-picture-field";
+import { api, type Card, type CardImage, type PictureRole } from "./api";
 
 /** A new card as the add route takes it; shared with the phone so a new field reaches both. */
 export { addInput } from "@lymi/client/card-input";
@@ -56,41 +57,81 @@ export function cardPatch(card: Card, values: CardFormValues): CardPatch {
   return patch;
 }
 
+const pictureChanged = (draft: PictureDraft, description: string, current: CardImage | null) => {
+  if (draft.kind === "file" || draft.kind === "link") return true;
+  if (draft.kind === "none") return !!current;
+  return description !== (current?.description ?? "");
+};
+
 /** Whether the form holds anything a save would write, so closing it would lose work. */
 export function hasChanges(card: Card, values: CardFormValues): boolean {
   if (Object.keys(cardPatch(card, values)).length) return true;
-  if (values.picture.kind === "file" || values.picture.kind === "link") return true;
-  if (values.picture.kind === "none") return !!card.image;
-  return values.description !== (card.image?.description ?? "");
+  return (
+    pictureChanged(values.picture, values.description, card.image) ||
+    pictureChanged(values.hintPicture, values.hintDescription, card.hintImage ?? null)
+  );
 }
 
-/**
- * Sends the picture change after the card itself is written, because a new card has no id until
- * then. Resolves with the card as it stands afterwards, or null when the picture did not change.
- */
-export async function savePicture(card: Card, values: CardFormValues): Promise<Card | null> {
-  const { picture } = values;
-  const description = values.description || undefined;
-  if (picture.kind === "file") {
-    return api.uploadCardImage(card.id, picture.file, card.imageVersion, description);
+async function writePicture(
+  card: Card,
+  draft: PictureDraft,
+  text: string,
+  current: CardImage | null,
+  role: PictureRole,
+): Promise<Card | null> {
+  const description = text || undefined;
+  if (draft.kind === "file") {
+    return api.uploadCardImage(card.id, draft.file, card.imageVersion, description, role);
   }
-  if (picture.kind === "link") {
-    return api.importCardImage(card.id, {
-      url: picture.url,
-      description,
-      version: card.imageVersion,
-    });
+  if (draft.kind === "link") {
+    return api.importCardImage(
+      card.id,
+      { url: draft.url, description, version: card.imageVersion },
+      role,
+    );
   }
-  if (picture.kind === "none") {
-    return card.image ? api.archiveCardImage(card.id, card.imageVersion) : null;
+  if (draft.kind === "none") {
+    return current ? api.archiveCardImage(card.id, card.imageVersion, role) : null;
   }
-  if (values.description !== (card.image?.description ?? "")) {
-    return api.describeCardImage(card.id, {
-      description: values.description || null,
-      version: card.imageVersion,
-    });
+  if (text !== (current?.description ?? "")) {
+    return api.describeCardImage(
+      card.id,
+      { description: text || null, version: card.imageVersion },
+      role,
+    );
   }
   return null;
+}
+
+const landed = new WeakMap<object, Card>();
+
+export const landedBefore = (error: unknown) =>
+  (typeof error === "object" && error && landed.get(error)) || null;
+
+/**
+ * Sends the card's picture, then the hint's, after the card is written, since a new card has no id
+ * until then. Resolves with the card as it stands afterwards, or null when neither changed.
+ */
+export async function savePicture(card: Card, values: CardFormValues): Promise<Card | null> {
+  const picture = await writePicture(
+    card,
+    values.picture,
+    values.description,
+    card.image,
+    "picture",
+  );
+  const after = picture ?? card;
+  const hint = await writePicture(
+    after,
+    values.hintPicture,
+    values.hintDescription,
+    card.hintImage ?? null,
+    "hint",
+  ).catch((error: unknown) => {
+    if (picture && typeof error === "object" && error) landed.set(error, picture);
+    throw error;
+  });
+  return hint ?? picture;
 }
 
 /** Everything a card write can change on screen: the deck lists, reviews and the card's history. */

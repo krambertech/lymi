@@ -1,0 +1,21 @@
+# Hint picture
+
+A memory scene attached to a card's hint, separate from the card's own picture. It hides with the hint until a peek and shows with the answer after a reveal without one. `apps/web/src/client/components/recall-aid.tsx` shows it in review, `card-form.tsx` adds it, and `/api/cards/<id>/hint-image` stores it.
+
+## Reach
+
+`/library/<deck id>`, **Add** › **New card**, the **Hint** chip, then **Add a picture** under the hint field. In review, `/review?deck=<deck id>`.
+
+## Drive
+
+[`hint-picture.mjs`](hint-picture.mjs), as `learner`: add a card to Lezione 12 whose hint is only a picture, chosen with **Choose file** and described; open its card page; set a hint picture on a due card of another deck with `PUT /api/cards/<id>/hint-image`; review Lezione 12 to the new card, peek, then reveal with Space; review the other deck to its card and reveal without a peek.
+
+## End state
+
+`GET /api/cards/<id>` returns the scene as `hintImage` with its description, `image` and `hint` null. The card page shows the scene under Hint and History reads **Hint picture set**. In review the peek control reads **Peek at your hint**, the scene appears only after it, and Easy is locked after the reveal. The other card's scene is hidden before the reveal and shown after it, with no **Show hint**.
+
+## Gotchas
+
+- The recipe draws its pictures on a canvas, so it needs no fixture files.
+- A tap on the card straight after the peek is ignored as the peek's own tap doubled; the recipe reveals with Space.
+- After the persona reset some decks have nothing due; the recipe picks any other deck that has.

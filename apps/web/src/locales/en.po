@@ -2964,6 +2964,21 @@ msgstr "Hint changed to “{value}”"
 msgid "Hint from lesson"
 msgstr "Hint from lesson"
 
+msgid "Hint picture archived"
+msgstr "Hint picture archived"
+
+msgid "Hint picture described"
+msgstr "Hint picture described"
+
+msgid "Hint picture description removed"
+msgstr "Hint picture description removed"
+
+msgid "Hint picture restored"
+msgstr "Hint picture restored"
+
+msgid "Hint picture set"
+msgstr "Hint picture set"
+
 msgid "Hint saved"
 msgstr "Hint saved"
 
@@ -6111,6 +6126,9 @@ msgstr "What the decks are about: {0}"
 
 msgid "What the picture shows, without the answer. Picture review needs it."
 msgstr "What the picture shows, without the answer. Picture review needs it."
+
+msgid "What the scene shows, read aloud in its place."
+msgstr "What the scene shows, read aloud in its place."
 
 msgid "What this is about"
 msgstr "What this is about"

@@ -7,9 +7,10 @@ import { clsx } from "clsx";
 import type { LucideIcon } from "lucide-react";
 import { motion } from "motion/react";
 import { type MouseEvent, useState } from "react";
-import type { Card } from "../lib/api";
+import type { Card, CardImage } from "../lib/api";
 import { useReduceMotion } from "../lib/use-reduce-motion";
 import { Button } from "./button";
+import { CardPicture } from "./card-picture";
 import { HintIcon } from "./hint-icon";
 import { FieldText } from "./notation";
 
@@ -19,7 +20,8 @@ import { FieldText } from "./notation";
  */
 export interface AidStep {
   aid: ReviewAid;
-  text: string;
+  text: string | null;
+  image: CardImage | null;
 }
 
 /**
@@ -41,8 +43,18 @@ const STEPS: Record<
 /** The key that takes the next step, matched by its place so every keyboard layout reaches it. */
 export const AID_KEY = { code: "KeyH", label: "H" } as const;
 
-export function aidSteps(card: Pick<Card, "hint">): AidStep[] {
-  return card.hint ? [{ aid: "hint", text: card.hint }] : [];
+export function aidSteps(card: Pick<Card, "hint" | "hintImage">): AidStep[] {
+  const image = card.hintImage ?? null;
+  return card.hint || image ? [{ aid: "hint", text: card.hint || null, image }] : [];
+}
+
+export const aidSpoken = (step: AidStep | undefined): string | undefined =>
+  step ? (step.text ?? step.image?.description ?? undefined) : undefined;
+
+function useLabel(step: AidStep, verb: "take" | "show") {
+  const { i18n } = useLingui();
+  const words = STEPS[step.aid];
+  return { label: i18n._(words[verb]), Icon: words.icon };
 }
 
 /** The aid a grade records: the furthest step taken. */
@@ -62,11 +74,22 @@ interface NextProps {
  * keeps its room and glides rather than jumps.
  */
 export function RecallAidNext({ steps, taken, onTake }: NextProps) {
-  const { i18n } = useLingui();
   const spent = taken >= steps.length;
   const step = steps[Math.min(taken, steps.length - 1)];
   if (!step) return null;
-  const { take, icon: Icon } = STEPS[step.aid];
+  return <NextPill step={step} spent={spent} onTake={onTake} />;
+}
+
+function NextPill({
+  step,
+  spent,
+  onTake,
+}: {
+  step: AidStep;
+  spent: boolean;
+  onTake: NextProps["onTake"];
+}) {
+  const { label, Icon } = useLabel(step, "take");
   return (
     <div
       className={clsx("flex justify-center pt-3", spent && "invisible")}
@@ -83,7 +106,7 @@ export function RecallAidNext({ steps, taken, onTake }: NextProps) {
         onClick={onTake}
       >
         <Icon data-icon="inline-start" aria-hidden="true" />
-        {i18n._(take)}
+        {label}
       </Button>
     </div>
   );
@@ -102,12 +125,15 @@ interface ShowProps {
  * pressed until it has arrived, so the tap that revealed the card, doubled, never lands on it.
  */
 export function RecallAidShow({ steps, animate, onShow }: ShowProps) {
-  const { i18n } = useLingui();
-  const reduce = useReduceMotion();
-  const [ready, setReady] = useState(!animate);
   const step = steps[0];
   if (!step) return null;
-  const { show, icon: Icon } = STEPS[step.aid];
+  return <ShowPill step={step} animate={animate} onShow={onShow} />;
+}
+
+function ShowPill({ step, animate, onShow }: { step: AidStep } & Omit<ShowProps, "steps">) {
+  const reduce = useReduceMotion();
+  const [ready, setReady] = useState(!animate);
+  const { label, Icon } = useLabel(step, "show");
   return (
     <motion.div
       className={clsx("flex", !ready && "pointer-events-none")}
@@ -127,7 +153,7 @@ export function RecallAidShow({ steps, animate, onShow }: ShowProps) {
         onClick={onShow}
       >
         <Icon data-icon="inline-start" aria-hidden="true" />
-        {i18n._(show)}
+        {label}
       </Button>
     </motion.div>
   );
@@ -169,17 +195,27 @@ export function RecallAidShown({ steps, taken, animate }: ShownProps) {
   );
 }
 
-/** One aid as text: its icon and what it says. Who wrote it is the card page's to say, not review's. */
+/** One aid: its icon, what it says, and its picture under the words. Who wrote it is the card page's to say, not review's. */
 function AidLine({ step }: { step: AidStep }) {
   const { i18n } = useLingui();
   const { name, icon: Icon } = STEPS[step.aid];
+  const icon = <Icon className="mt-[3px] size-4 shrink-0 text-ink-muted" aria-hidden="true" />;
   return (
-    <p className="flex items-start gap-2 text-md leading-snug text-ink-secondary">
-      <Icon className="mt-[3px] size-4 shrink-0 text-ink-muted" aria-hidden="true" />
-      <span className="min-w-0 [overflow-wrap:anywhere]">
-        <span className="sr-only">{i18n._(name)} </span>
-        <FieldText text={step.text} />
-      </span>
-    </p>
+    <div className="flex items-start gap-2 text-md leading-snug text-ink-secondary">
+      {icon}
+      <div className="grid min-w-0 flex-1 justify-items-start gap-2">
+        {step.text ? (
+          <p className="[overflow-wrap:anywhere]">
+            <span className="sr-only">{i18n._(name)} </span>
+            <FieldText text={step.text} />
+          </p>
+        ) : (
+          <span className="sr-only">{i18n._(name)}</span>
+        )}
+        {step.image && (
+          <CardPicture image={step.image} maxHeight="min(16dvh, 7.5rem)" fallback="placeholder" />
+        )}
+      </div>
+    </div>
   );
 }

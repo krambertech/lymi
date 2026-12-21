@@ -53,6 +53,7 @@ import {
   archiveDeck,
   archiveDeckTag,
   archiveSection,
+  type CardImageView,
   type CardReviewStats,
   type CardView,
   createDeck,
@@ -127,6 +128,13 @@ export interface McpPrincipal {
   assistant?: AssistantClient | undefined;
 }
 
+const PictureRoleInput = z
+  .enum(["picture", "hint"])
+  .default("picture")
+  .describe(
+    "picture, the default: the card's own picture, which picture review asks. hint: the hint's picture, a memory scene shown only when the learner peeks at the hint.",
+  );
+
 /** How many of a deck's newest cards `get_deck` names; `search_cards` pages through the rest. */
 export const DECK_PREVIEW_LIMIT = 15;
 
@@ -141,6 +149,8 @@ A term already in the learner's decks is skipped, never rejected, and the result
 To change, archive or restore many cards, send them in one update_cards, archive_cards or restore_cards call, up to 200 at a time, rather than one call per card. Each card succeeds or fails on its own and the result says which, with an error code. A card whose save failed comes back as unavailable with nothing on it changed; send only those again. Set response to "terse" on add_cards or update_cards when you only need each card's id and status back.
 
 A card may have one picture, set with set_card_image from a public link or base64 bytes. Give it a description of what the picture shows that never names the term or meaning: it is what a screen reader says and what review shows if the picture cannot load. Picture review modes (cue "image") are set on each card with update_card or add_cards, never on a deck, and ask only while the card has a described picture. A road sign would be reviewModes [{ "cue": "image", "target": "meaning" }]; until it has a described picture, a card of picture modes only is asked in the text mode with the same target instead.
+
+A card's hint may have a picture too: a memory scene that ties the term's sound to its meaning, set with set_card_image and role "hint". It shows only when the learner peeks at the hint, so make the scene vivid and specific to that hint; its description may name the meaning. It never replaces the card's own picture and never asks picture review.
 
 A series is an optional, ordered group of the learner's own decks that they review together. Put a deck in one with update_deck and seriesId, or set a series' whole deck list with update_series. Decks the learner joined from someone else never belong to their series.
 
@@ -849,9 +859,10 @@ export function buildMcpServer(principal: McpPrincipal): McpServer {
     {
       title: "Set a card's picture",
       description:
-        "Give a card its one picture, replacing any it has. Send a public http or https url, or base64 data. Lymi stores a private, normalized copy and never shows the link. JPEG, PNG, WebP and still GIF up to 10 MB; SVG and animation are refused. Pass the card's imageVersion as version so a newer change is not overwritten. A description that contains the term or meaning is refused with description_reveals_answer and the text it matched. Needs write.",
+        "Give a card its one picture, replacing any it has, or with role hint give its hint a picture, a memory scene shown when the learner peeks at the hint. Send a public http or https url, or base64 data. Lymi stores a private, normalized copy and never shows the link. JPEG, PNG, WebP and still GIF up to 10 MB; SVG and animation are refused. Pass the card's imageVersion as version so a newer change is not overwritten. A card picture's description that contains the term or meaning is refused with description_reveals_answer and the text it matched; a hint picture's may name the meaning. Needs write.",
       inputSchema: z.object({
         cardId: Id,
+        role: PictureRoleInput,
         url: CardImageImportInput.shape.url.optional(),
         data: z
           .base64()
@@ -859,14 +870,14 @@ export function buildMcpServer(principal: McpPrincipal): McpServer {
           .optional()
           .describe("The picture's bytes, base64. Send this or url, not both."),
         description: ImageDescription.optional().describe(
-          "What the picture shows, never naming the term or meaning",
+          "What the picture shows. For the card's picture, never naming the term or meaning",
         ),
         version: CardImagePatch.shape.version,
       }),
       outputSchema: CardOut,
       ...writeTool({ idempotent: false, overwrites: true, openWorld: true }),
     },
-    ({ cardId, url, data, description, version }) =>
+    ({ cardId, role, url, data, description, version }) =>
       run("set_card_image", async () => {
         requireWrite(principal);
         const images = imagesOf(principal);
@@ -874,13 +885,14 @@ export function buildMcpServer(principal: McpPrincipal): McpServer {
           throw new ServiceError("invalid", "Send either url or data.");
         }
         const card = url
-          ? await importCardImage(ctx, cardId, { url, description, version }, images)
+          ? await importCardImage(ctx, cardId, { url, description, version }, images, role)
           : await uploadCardImage(
               ctx,
               cardId,
               Uint8Array.from(atob(data as string), (c) => c.charCodeAt(0)),
               { description, version },
               images,
+              role,
             );
         return result(cardOut(card));
       }),
@@ -891,15 +903,15 @@ export function buildMcpServer(principal: McpPrincipal): McpServer {
     {
       title: "Describe a card's picture",
       description:
-        "Change what the card's picture description says. Null removes it, which pauses picture review for the card. A description that contains the term or meaning is refused with description_reveals_answer. Needs write.",
-      inputSchema: z.object({ cardId: Id }).extend(CardImagePatch.shape),
+        "Change what the card's picture description says, or with role hint its hint picture's. Null removes it, which pauses picture review for the card's picture. A card picture's description that contains the term or meaning is refused with description_reveals_answer. Needs write.",
+      inputSchema: z.object({ cardId: Id, role: PictureRoleInput }).extend(CardImagePatch.shape),
       outputSchema: CardOut,
       ...writeTool({ idempotent: false, overwrites: true }),
     },
-    ({ cardId, ...patch }) =>
+    ({ cardId, role, ...patch }) =>
       run("describe_card_image", async () => {
         requireWrite(principal);
-        return result(cardOut(await describeCardImage(ctx, cardId, patch)));
+        return result(cardOut(await describeCardImage(ctx, cardId, patch, role)));
       }),
   );
 
@@ -908,15 +920,19 @@ export function buildMcpServer(principal: McpPrincipal): McpServer {
     {
       title: "Archive a card's picture",
       description:
-        "Hide the card's picture. Picture review pauses with its schedule intact; restore_card_image brings both back. Needs write.",
-      inputSchema: z.object({ cardId: Id, version: CardImagePatch.shape.version }),
+        "Hide the card's picture, or with role hint its hint picture. Hiding the card's picture pauses picture review with its schedule intact; restore_card_image brings both back. Needs write.",
+      inputSchema: z.object({
+        cardId: Id,
+        role: PictureRoleInput,
+        version: CardImagePatch.shape.version,
+      }),
       outputSchema: CardOut,
       ...writeTool({ idempotent: false }),
     },
-    ({ cardId, version }) =>
+    ({ cardId, role, version }) =>
       run("archive_card_image", async () => {
         requireWrite(principal);
-        return result(cardOut(await archiveCardImage(ctx, cardId, { version })));
+        return result(cardOut(await archiveCardImage(ctx, cardId, { version }, role)));
       }),
   );
 
@@ -924,15 +940,20 @@ export function buildMcpServer(principal: McpPrincipal): McpServer {
     "restore_card_image",
     {
       title: "Restore a card's picture",
-      description: "Bring back the picture archived last, and picture review with it. Needs write.",
-      inputSchema: z.object({ cardId: Id, version: CardImagePatch.shape.version }),
+      description:
+        "Bring back the picture archived last, and picture review with it, or with role hint the hint picture archived last. Needs write.",
+      inputSchema: z.object({
+        cardId: Id,
+        role: PictureRoleInput,
+        version: CardImagePatch.shape.version,
+      }),
       outputSchema: CardOut,
       ...writeTool({ idempotent: false }),
     },
-    ({ cardId, version }) =>
+    ({ cardId, role, version }) =>
       run("restore_card_image", async () => {
         requireWrite(principal);
-        return result(cardOut(await restoreCardImage(ctx, cardId, { version })));
+        return result(cardOut(await restoreCardImage(ctx, cardId, { version }, role)));
       }),
   );
 
@@ -1173,6 +1194,15 @@ function failure(message: string): CallToolResult {
 
 const Timestamp = z.iso.datetime();
 
+const PictureOut = z.object({
+  id: z.string(),
+  url: z.string(),
+  width: z.number().int(),
+  height: z.number().int(),
+  description: z.string().nullable(),
+  source: z.enum(["upload", "url"]),
+});
+
 const CardOut = z.object({
   id: z.string(),
   deckId: z.string(),
@@ -1203,17 +1233,14 @@ const CardOut = z.object({
     .array(ReviewMode)
     .nullable()
     .describe("Overrides the deck's review modes when set"),
-  image: z
-    .object({
-      id: z.string(),
-      url: z.string(),
-      width: z.number().int(),
-      height: z.number().int(),
-      description: z.string().nullable(),
-      source: z.enum(["upload", "url"]),
-    })
-    .nullable(),
-  imageVersion: z.string().nullable(),
+  image: PictureOut.nullable(),
+  hintImage: PictureOut.nullable().describe(
+    "The hint's picture, a memory scene review shows with the hint when the learner peeks",
+  ),
+  imageVersion: z
+    .string()
+    .nullable()
+    .describe("Changes with every picture write, the hint's included"),
   meaningSource: FieldSource.nullable(),
   exampleSource: FieldSource.nullable(),
   exampleTranslationSource: FieldSource.nullable(),
@@ -1240,6 +1267,17 @@ function statsOut(stats: CardReviewStats): CardReviewStatsOut {
   return { ...record(stats), modes: stats.modes.map((m) => ({ mode: m.mode, ...record(m) })) };
 }
 
+function pictureOut(image: CardImageView): z.infer<typeof PictureOut> {
+  return {
+    id: image.id,
+    url: image.url,
+    width: image.width,
+    height: image.height,
+    description: image.description,
+    source: image.source,
+  };
+}
+
 function cardOut(card: CardView): CardOut {
   return {
     id: card.id,
@@ -1258,14 +1296,8 @@ function cardOut(card: CardView): CardOut {
     sectionId: card.sectionId,
     directions: card.directions,
     reviewModes: card.reviewModes,
-    image: card.image && {
-      id: card.image.id,
-      url: card.image.url,
-      width: card.image.width,
-      height: card.image.height,
-      description: card.image.description,
-      source: card.image.source,
-    },
+    image: card.image && pictureOut(card.image),
+    hintImage: card.hintImage && pictureOut(card.hintImage),
     imageVersion: card.imageVersion,
     meaningSource: card.meaningSource,
     exampleSource: card.exampleSource,

@@ -9,8 +9,8 @@ import { page } from "vitest/browser";
 import { messages } from "../../locales/en.po";
 import { HintOffer, type HintOfferProps } from "../components/hint-offer";
 import { aidSteps } from "../components/recall-aid";
-import { queueItem, queueItemPicture } from "../design/mock";
-import type { QueueItem } from "../lib/api";
+import { queueItem, queueItemHintPicture, queueItemPicture } from "../design/mock";
+import type { CardImage, QueueItem } from "../lib/api";
 import { GradeBar, ReviewCard } from "./review-view";
 
 i18n.load("en", messages);
@@ -593,34 +593,38 @@ function PeekHarness({
   const [shown, setShown] = useState(false);
   const steps = aidSteps(card.card);
   return (
-    <I18nProvider i18n={i18n}>
-      {/* A stage of fixed height, as review gives the card, so the reveal is not a new size to fit. */}
-      <div className="flex h-[640px] flex-col">
-        <ReviewCard
-          item={card}
-          revealed={revealed}
-          animateReveal={false}
-          onReveal={onReveal}
-          aid={
-            steps.length
-              ? {
-                  steps,
-                  taken,
-                  shown,
-                  animate: false,
-                  onTake: () => setTaken((n) => Math.min(n + 1, steps.length)),
-                  onShow: () => {
-                    onShow();
-                    setShown(true);
-                  },
-                }
-              : undefined
-          }
-        />
-      </div>
-    </I18nProvider>
+    <QueryClientProvider client={queryClient}>
+      <I18nProvider i18n={i18n}>
+        {/* A stage of fixed height, as review gives the card, so the reveal is not a new size to fit. */}
+        <div className="flex h-[640px] flex-col">
+          <ReviewCard
+            item={card}
+            revealed={revealed}
+            animateReveal={false}
+            onReveal={onReveal}
+            aid={
+              steps.length
+                ? {
+                    steps,
+                    taken,
+                    shown,
+                    animate: false,
+                    onTake: () => setTaken((n) => Math.min(n + 1, steps.length)),
+                    onShow: () => {
+                      onShow();
+                      setShown(true);
+                    },
+                  }
+                : undefined
+            }
+          />
+        </div>
+      </I18nProvider>
+    </QueryClientProvider>
   );
 }
+
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 const visible = (text: string) => () =>
   page
@@ -695,6 +699,40 @@ test("revealed without a peek, the hint waits for Show hint, which puts it under
   expect(card.getByRole("button", { name: /Show hint/ }).elements()).toHaveLength(0);
   // The hint is the AI's, but review never says who wrote it.
   expect(card.element().textContent).not.toContain("AI");
+});
+
+const scene = {
+  ...(queueItemHintPicture.card.hintImage as CardImage),
+  description: "A maharaja at a door",
+};
+const sceneOnly = item({ hint: null, hintImage: scene });
+const sceneShown = () =>
+  page
+    .getByRole("img", { name: "A maharaja at a door" })
+    .elements()
+    .filter((el) => el.checkVisibility({ visibilityProperty: true }));
+
+test("a hint picture hides behind the same peek and says its description aloud", async () => {
+  await render(<PeekHarness card={sceneOnly} onReveal={noop} />);
+  const card = page.getByRole("region", { name: /Recognition card/ });
+  const peek = card.getByRole("button", { name: /Peek at your hint/ });
+  await expect.element(peek).toHaveAccessibleName(/^Peek at your hint/);
+  expect(sceneShown()).toHaveLength(0);
+
+  await peek.click();
+  await expect.poll(() => sceneShown().length).toBe(1);
+  await expect.element(card.getByRole("status")).toHaveTextContent("Hint: A maharaja at a door");
+});
+
+test("revealed without a peek, a hint picture arrives with the answer, without Show hint", async () => {
+  const withWords = item({ hint: "A maharaja waves from his house", hintImage: scene });
+  await render(<PeekHarness card={withWords} onReveal={noop} revealed />);
+  await expect.poll(() => sceneShown().length).toBe(1);
+  await expect.poll(() => visible("A maharaja waves from his house")().length).toBe(1);
+  expect(page.getByRole("button", { name: /Show hint/ }).elements()).toHaveLength(0);
+  await expect
+    .element(page.getByRole("status"))
+    .toHaveTextContent("Answer: to hurry up, to get a move on");
 });
 
 test("a quick second tap on the peek does not turn the card", async () => {

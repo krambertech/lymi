@@ -106,9 +106,9 @@ export function useCardPicture(image: Pick<CardImage, "url"> | null | undefined)
 } {
   const me = useQuery(meQuery);
   // Waiting for the learner keeps a cold start from loading uncached and then again cached.
-  const ready = !me.isPending;
-  const userId = me.data?.id;
   const url = image?.url;
+  const ready = !me.isPending || !!url?.startsWith("data:");
+  const userId = me.data?.id;
   const [state, setState] = useState<{ url: string; src: string | null; status: PictureStatus }>();
 
   useEffect(() => {
@@ -135,13 +135,13 @@ export function useCardPicture(image: Pick<CardImage, "url"> | null | undefined)
   return { src: state.src, status: state.status };
 }
 
-/** Warm the bucket for the card on screen and the next few, so a picture is there offline. */
+/** Warm the bucket for the card on screen and the next few, so its pictures are there offline, the hint's included. */
 export function usePrefetchPictures(items: readonly QueueItem[], index: number) {
   const me = useQuery(meQuery);
   const userId = me.data?.id;
   const urls = items
     .slice(index, index + 1 + LOOKAHEAD)
-    .flatMap((item) => (item.card.image ? [item.card.image.url] : []))
+    .flatMap((item) => [item.card.image?.url, item.card.hintImage?.url].filter((url) => !!url))
     .join(" ");
   useEffect(() => {
     if (!userId || !urls) return;

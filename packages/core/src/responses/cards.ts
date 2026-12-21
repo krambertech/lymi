@@ -80,9 +80,13 @@ export const CardOut = z
       .nullable()
       .meta({ description: "Overrides the deck's review modes when set" }),
     image: CardImageOut.nullable().meta({ description: "The active picture, if any" }),
+    hintImage: CardImageOut.nullable().meta({
+      description:
+        "The hint's picture, a memory scene review shows with the hint when the learner peeks. Null for a reader of another edition, like `hint`.",
+    }),
     imageVersion: z.string().nullable().meta({
       description:
-        "Changes with every picture write. Send it back as `version` so a stale write gets 409.",
+        "Changes with every picture write, the hint's included. Send it back as `version` so a stale write gets 409.",
     }),
     meaningSource: FieldSource.nullable().meta(OPEN),
     exampleSource: FieldSource.nullable().meta(OPEN),

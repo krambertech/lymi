@@ -396,7 +396,8 @@ function Review() {
     if (revealed) setRevealed(false);
   }
   const hint = current?.card.hint ?? null;
-  const steps = useMemo(() => aidSteps({ hint }), [hint]);
+  const hintImage = current?.card.hintImage ?? null;
+  const steps = useMemo(() => aidSteps({ hint, hintImage }), [hint, hintImage]);
   const taken = aidState.key === showing ? aidState.taken : 0;
   const shownAfter = aidState.key === showing && aidState.shown;
   // Only a step taken before the reveal is help with recall; seeing the hint after it is not.

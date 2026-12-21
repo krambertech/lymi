@@ -74,6 +74,7 @@ import { PitchChart } from "../components/pitch-chart";
 import { Progress } from "../components/progress";
 import {
   type AidStep,
+  aidSpoken,
   RecallAidNext,
   RecallAidShow,
   RecallAidShown,
@@ -649,7 +650,7 @@ export function ReviewCard({
 
   const step = fit.step;
   const overlong = fit.overlong && "overlong-text";
-  const shownAfter = !!aid && revealed && aid.shown;
+  const shownAfter = !!aid && revealed && (aid.shown || aid.steps.some((s) => !!s.image));
   // Taken before the reveal or shown after it, the aid has one place: under the cue, where it stays.
   const aidsOnShow = aid
     ? shownAfter
@@ -657,7 +658,7 @@ export function ReviewCard({
       : Math.min(aid.taken, aid.steps.length)
     : 0;
   const aidAnimate = aid?.animate ?? true;
-  const spokenAid = aidsOnShow > 0 ? aid?.steps[aidsOnShow - 1]?.text : undefined;
+  const spokenAid = aidsOnShow > 0 ? aidSpoken(aid?.steps[aidsOnShow - 1]) : undefined;
   // The last movement in the cue's block: the aid leaving or arriving, or else the reveal.
   const cueGlide = aidGone
     ? aidGone.animate
@@ -1197,7 +1198,7 @@ export function ReviewCard({
         </div>
       )}
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-        {spokenAid && (!revealed || shownAfter)
+        {spokenAid && (!revealed || aid?.shown)
           ? t`Hint: ${spokenAid}`
           : revealed
             ? offer && offerSeen

@@ -688,6 +688,7 @@ async function pictureSlotOpen(ctx: ServiceContext, cardId: string) {
     .where(
       and(
         eq(schema.cardImages.cardId, cardId),
+        eq(schema.cardImages.role, "picture"),
         eq(schema.cardImages.userId, ctx.userId),
         inArray(schema.cardImages.status, ["active", "archived"]),
         eq(schema.cardImages.captured, false),

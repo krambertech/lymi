@@ -27,6 +27,7 @@ import {
   AudioLines,
   Check,
   Image as ImageIcon,
+  ImagePlus,
   Languages,
   Library,
   type LucideIcon,
@@ -78,6 +79,8 @@ export interface CardFormValues {
   reviewModes: ReviewModeKey[] | null;
   picture: PictureDraft;
   description: string;
+  hintPicture: PictureDraft;
+  hintDescription: string;
   /** A section of the chosen deck, or none. */
   sectionId: string | null;
 }
@@ -103,7 +106,8 @@ export const draftHasWork = (d: CardFormDraft) =>
     d.notes ||
     d.pronunciation ||
     d.hint ||
-    d.picture.kind !== "none"
+    d.picture.kind !== "none" ||
+    d.hintPicture.kind !== "none"
   );
 
 interface CardFormBase {
@@ -175,6 +179,7 @@ const FIELD_OF: Record<string, Extra> = {
   pronunciation: "pronunciation",
   notes: "notes",
   hint: "hint",
+  hintDescription: "hint",
   source: "source",
 };
 
@@ -274,12 +279,21 @@ export function CardForm(props: CardFormProps) {
     draft?.description ?? card?.image?.description ?? "",
   );
   const [fileError, setFileError] = useState<string>();
+  const [hintPicture, setHintPicture] = useState<PictureDraft>(
+    draft?.hintPicture ??
+      (card?.hintImage ? { kind: "current", image: card.hintImage } : { kind: "none" }),
+  );
+  const [hintDescription, setHintDescription] = useState(
+    draft?.hintDescription ?? card?.hintImage?.description ?? "",
+  );
+  const [hintFileError, setHintFileError] = useState<string>();
+  const [hintPictureOpen, setHintPictureOpen] = useState(false);
   const text: Record<Extra, string> = {
     notes,
     example,
     pronunciation,
     source,
-    hint,
+    hint: hint || (hintPicture.kind === "none" ? "" : "picture"),
     picture: picture.kind === "none" ? "" : "picture",
   };
   // A field once shown stays until the next card, even emptied to be rewritten, so it never
@@ -393,6 +407,8 @@ export function CardForm(props: CardFormProps) {
     reviewModes: modes,
     picture,
     description: description.trim(),
+    hintPicture,
+    hintDescription: hintDescription.trim(),
     sectionId: section,
   };
   const draftRef = useRef(onDraftChange);
@@ -468,6 +484,13 @@ export function CardForm(props: CardFormProps) {
         errors.description = t`Describe what the picture shows without naming the term or the meaning.`;
       }
     }
+    if (
+      hintPicture.kind !== "none" &&
+      values.hintDescription &&
+      !ImageDescription.safeParse(values.hintDescription).success
+    ) {
+      errors.hintDescription = t`Keep the description under 300 characters.`;
+    }
     if (Object.keys(errors).length) {
       setInvalid(errors);
       setNotice(null);
@@ -515,6 +538,10 @@ export function CardForm(props: CardFormProps) {
     setPicture({ kind: "none" });
     setDescription("");
     setFileError(undefined);
+    setHintPicture({ kind: "none" });
+    setHintDescription("");
+    setHintFileError(undefined);
+    setHintPictureOpen(false);
     setShown(source.trim() ? ["source"] : []);
     termRef.current?.focus();
   };
@@ -837,6 +864,36 @@ export function CardForm(props: CardFormProps) {
         lines: "one",
         enterAdds: true,
         placeholder: t`A sound-alike, or something to picture`,
+        below:
+          hintPicture.kind === "none" && !hintPictureOpen ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="-ms-2.5 self-start"
+              onClick={() => setHintPictureOpen(true)}
+            >
+              <ImagePlus data-icon="inline-start" aria-hidden="true" />
+              <Trans>Add a picture</Trans>
+            </Button>
+          ) : (
+            <CardPictureField
+              compact
+              kind="hint"
+              value={hintPicture}
+              onChange={(next) => {
+                setHintPicture(next);
+                clear("hintDescription");
+              }}
+              description={hintDescription}
+              onDescriptionChange={(value) => {
+                setHintDescription(value);
+                clear("hintDescription");
+              }}
+              descriptionError={invalid.hintDescription}
+              fileError={hintFileError}
+              onFileError={setHintFileError}
+            />
+          ),
       }),
     picture: () => (
       <div key="picture" data-extra="picture" className="grid gap-1.5">

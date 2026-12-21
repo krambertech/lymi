@@ -311,6 +311,10 @@
     {
       "name": "0077_true_moira_mactaggert.sql",
       "sha256": "530cf529a98cbe6850825e69bb2e4045109df59894bc539a99efdaeec3036a3f"
+    },
+    {
+      "name": "0078_previous_raza.sql",
+      "sha256": "4987d2480a45b1c9cc322b4e449958d00f85e30cba3f0e59dc3f2d5d56769e20"
     }
   ]
 }

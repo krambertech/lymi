@@ -7,6 +7,7 @@ import { clsx } from "clsx";
 import type { LucideIcon } from "lucide-react";
 import { motion } from "motion/react";
 import { type MouseEvent, useState } from "react";
+import { AID_KEY } from "../lib/aid-key";
 import type { Card, CardImage } from "../lib/api";
 import { useReduceMotion } from "../lib/use-reduce-motion";
 import { Button } from "./button";
@@ -39,9 +40,6 @@ const STEPS: Record<
     icon: HintIcon,
   },
 };
-
-/** The key that takes the next step, matched by its place so every keyboard layout reaches it. */
-export const AID_KEY = { code: "KeyH", label: "H" } as const;
 
 export function aidSteps(card: Pick<Card, "hint" | "hintImage">): AidStep[] {
   const image = card.hintImage ?? null;

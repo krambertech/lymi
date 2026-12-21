@@ -838,7 +838,7 @@
   "apps/web/src/client/components/radio-card.tsx": 8,
   "apps/web/src/client/components/rail-nav.tsx": 12,
   "apps/web/src/client/components/readwise-mark.tsx": 5,
-  "apps/web/src/client/components/recall-aid.tsx": 32,
+  "apps/web/src/client/components/recall-aid.tsx": 31,
   "apps/web/src/client/components/recall-tally.tsx": 17,
   "apps/web/src/client/components/replay-choice.tsx": 1,
   "apps/web/src/client/components/report-dialog.tsx": 6,

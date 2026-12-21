@@ -42,10 +42,11 @@ import {
 import { ComesBack, CueTip, GradesTip, useComesBack } from "../components/first-review";
 import { GRADES } from "../components/grade";
 import { HintEditor } from "../components/hint-editor";
-import { AID_KEY, aidSteps, aidTaken } from "../components/recall-aid";
+import { aidSteps, aidTaken } from "../components/recall-aid";
 import { ReportDialog } from "../components/report-dialog";
 import { toast } from "../components/ui/toast";
 import { useAddCard } from "../lib/add-card";
+import { AID_KEY } from "../lib/aid-key";
 import { api, type Card, errorMessage, scopeKey } from "../lib/api";
 import { usePrefetchPictures } from "../lib/card-images";
 import { refreshAfterCardWrite } from "../lib/card-writes";

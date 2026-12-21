@@ -104,6 +104,34 @@ export async function importCardImage(
   return showCard(ctx, card.id);
 }
 
+export interface CardImageFile {
+  downloadUrl: string;
+  description?: string | undefined;
+  version?: string | null | undefined;
+}
+
+export async function importCardImageFile(
+  ctx: ServiceContext,
+  cardId: string,
+  file: CardImageFile,
+  deps: CardImageStorage,
+  role: PictureRole = "picture",
+) {
+  const card = await writableCard(ctx, cardId, file.version);
+  if (file.description !== undefined) checkDescription(card, file.description, role);
+  const { bytes } = await fetchRemoteImage(file.downloadUrl, deps.fetcher, "file");
+  await storeImage(
+    ctx,
+    card,
+    bytes,
+    { kind: "upload", host: null, fromConversation: true },
+    file.description,
+    deps,
+    role,
+  );
+  return showCard(ctx, card.id);
+}
+
 /** Change the active picture's description; null pauses the picture modes. */
 export async function describeCardImage(
   ctx: ServiceContext,
@@ -221,7 +249,12 @@ async function storeImage(
   ctx: ServiceContext,
   card: Card,
   input: Uint8Array,
-  source: { kind: CardImage["sourceKind"]; host: string | null; captured?: boolean },
+  source: {
+    kind: CardImage["sourceKind"];
+    host: string | null;
+    captured?: boolean;
+    fromConversation?: boolean;
+  },
   description: string | undefined,
   deps: CardImageStorage,
   role: PictureRole = "picture",
@@ -301,7 +334,11 @@ async function storeImage(
   if (!won) throw stale();
   const channel = CHANNEL[ctx.actor as keyof typeof CHANNEL];
   if (role === "hint" && channel) {
-    track(ctx.analytics, { name: "hint_picture_set", source: source.kind, channel });
+    track(ctx.analytics, {
+      name: "hint_picture_set",
+      source: source.fromConversation ? "file" : source.kind,
+      channel,
+    });
   }
 }
 

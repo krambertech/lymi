@@ -32,6 +32,19 @@ export const HOST_EXTENSION_CAPABILITIES = {
   },
 };
 
+export const ConversationFile = z
+  .object({
+    download_url: z.string().max(8192).describe("Temporary link the assistant's host supplies"),
+    file_id: z.string().max(500),
+    mime_type: z.string().max(200).optional(),
+    file_name: z.string().max(1000).optional(),
+  })
+  .describe(
+    "A picture from this conversation, attached by the learner or made here. ChatGPT fills this in; never write a download_url yourself, and without one use url or data.",
+  );
+
+export const FILE_INPUT_META = { "openai/fileParams": ["file"] };
+
 /** How many of each kind a mention offers. */
 const MENTIONS_PER_KIND = 6;
 

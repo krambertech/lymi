@@ -329,7 +329,7 @@ export const analyticsEvents = {
   rest_day_used: z.object({ streak_days: count }),
   hint_added: z.object({ source: z.enum(["lesson", "ai", "manual"]) }),
   hint_picture_set: z.object({
-    source: z.enum(["upload", "url"]),
+    source: z.enum(["upload", "url", "file"]),
     channel: z.enum(["app", "api", "mcp"]),
   }),
   cards_archived: z.object({

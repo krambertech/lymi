@@ -78,4 +78,24 @@ describe("fetchRemoteImage", () => {
       ).not.toContain("private-token");
     }
   });
+
+  it("tells an assistant to send an expired file again, without its link", async () => {
+    const expired = async () => new Response("expired", { status: 403 });
+    const error = await fetchRemoteImage(
+      "https://files.example.org/file_123?sig=secret",
+      expired,
+      "file",
+    ).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ServiceError);
+    expect((error as Error).message).toContain("send the file again");
+    expect((error as Error).message).not.toContain("secret");
+  });
+
+  it("holds a file's link to the same public hosts", async () => {
+    const fetcher = vi.fn();
+    await expect(fetchRemoteImage("http://10.0.0.5/a.png", fetcher, "file")).rejects.toThrow(
+      "no public download link",
+    );
+    expect(fetcher).not.toHaveBeenCalled();
+  });
 });

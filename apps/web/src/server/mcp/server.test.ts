@@ -41,6 +41,8 @@ vi.mock("../services", async () => {
     isPublisher: vi.fn(),
     describeCardImage: vi.fn(),
     importCardImage: vi.fn(),
+    importCardImageFile: vi.fn(),
+    uploadCardImage: vi.fn(),
     updateCard: vi.fn(),
     updateCards: vi.fn(),
     archiveCard: vi.fn(),
@@ -772,6 +774,76 @@ describe("Lymi MCP server", () => {
       image: null,
       hintImage: { id: "image-2", description: "A sprinter late for a train", source: "url" },
     });
+  });
+
+  it("declares set_card_image's file the way ChatGPT requires of a file input", async () => {
+    const client = await connect("write");
+    const tool = (await client.listTools()).tools.find(({ name }) => name === "set_card_image");
+    const properties = tool?.inputSchema.properties as Record<
+      string,
+      { properties?: Record<string, { type?: string }>; required?: string[] }
+    >;
+
+    expect(tool?._meta?.["openai/fileParams"]).toEqual(["file"]);
+    expect(tool?.inputSchema.required).not.toContain("file");
+    expect(properties.file?.required?.toSorted()).toEqual(["download_url", "file_id"]);
+    expect(properties.file?.properties).toMatchObject({
+      download_url: { type: "string" },
+      file_id: { type: "string" },
+      mime_type: { type: "string" },
+      file_name: { type: "string" },
+    });
+  });
+
+  it("downloads a picture handed over from the conversation as the hint's", async () => {
+    services.importCardImageFile.mockResolvedValue(card);
+    const images = {} as NonNullable<McpPrincipal["images"]>;
+    const client = await connect("write", undefined, images);
+
+    const res = await client.callTool({
+      name: "set_card_image",
+      arguments: {
+        cardId: "card-1",
+        role: "hint",
+        file: { download_url: "https://files.example/scene?sig=1", file_id: "file_1" },
+        description: "A sprinter late for a train",
+      },
+    });
+
+    expect(res.isError).toBeFalsy();
+    expect(services.importCardImageFile).toHaveBeenCalledWith(
+      expect.anything(),
+      "card-1",
+      {
+        downloadUrl: "https://files.example/scene?sig=1",
+        description: "A sprinter late for a train",
+        version: undefined,
+      },
+      images,
+      "hint",
+    );
+  });
+
+  it("refuses set_card_image without exactly one of file, url and data", async () => {
+    const images = {} as NonNullable<McpPrincipal["images"]>;
+    const client = await connect("write", undefined, images);
+    const file = { download_url: "https://files.example/scene", file_id: "file_1" };
+    const url = "https://images.example/scene.png";
+    const data = "/9j/";
+
+    for (const sent of [{}, { file, url }, { file, data }, { url, data }, { file, url, data }]) {
+      const res = await client.callTool({
+        name: "set_card_image",
+        arguments: { cardId: "card-1", ...sent },
+      });
+      expect(res.isError).toBe(true);
+      expect(res.content).toEqual([
+        { type: "text", text: "Send exactly one of file, url or data." },
+      ]);
+    }
+    expect(services.importCardImageFile).not.toHaveBeenCalled();
+    expect(services.importCardImage).not.toHaveBeenCalled();
+    expect(services.uploadCardImage).not.toHaveBeenCalled();
   });
 
   it("edits many cards in one call and reports each card's outcome in order", async () => {

@@ -121,3 +121,38 @@ test("the Enter that confirms an input method's word takes no picture link", asy
   await userEvent.keyboard("{Enter}");
   await expect.element(link).not.toBeInTheDocument();
 });
+
+const paste = (into: Element, name: string) => {
+  const data = new DataTransfer();
+  data.items.add(new File(["scene"], name, { type: "image/png" }));
+  into.dispatchEvent(
+    new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+  );
+};
+
+test("a picture pasted into the hint is the hint's, and one pasted elsewhere is the card's", async () => {
+  const onSubmit = await renderAdd();
+  const term = page.getByRole("textbox", { name: "Term" });
+  await userEvent.type(term, "maja");
+  await hintChip().click();
+  paste(page.getByRole("textbox", { name: "Hint" }).element(), "scene.png");
+  await userEvent.type(page.getByRole("textbox", { name: "Picture description" }), "A maharaja");
+  paste(term.element(), "house.png");
+  await page.getByRole("button", { name: /^Add to/ }).click();
+
+  expect(onSubmit).toHaveBeenCalledWith(
+    expect.objectContaining({
+      hintPicture: { kind: "file", file: expect.objectContaining({ name: "scene.png" }) },
+      hintDescription: "A maharaja",
+      picture: { kind: "file", file: expect.objectContaining({ name: "house.png" }) },
+    }),
+  );
+});
+
+test("clearing a hint picture leaves the keyboard on adding another", async () => {
+  await renderAdd();
+  await hintChip().click();
+  paste(page.getByRole("textbox", { name: "Hint" }).element(), "scene.png");
+  await page.getByRole("button", { name: "Clear the hint picture" }).click();
+  await expect.element(page.getByRole("button", { name: /^Add.* a picture$/ })).toHaveFocus();
+});

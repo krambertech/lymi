@@ -789,7 +789,7 @@ export function WordView({
             <div className="grid justify-items-start gap-2">
               {card.hint && (
                 <p className="hyphenate whitespace-pre-line text-md leading-relaxed text-ink [overflow-wrap:anywhere]">
-                  {card.hint}
+                  <FieldText text={card.hint} />
                 </p>
               )}
               {card.hintImage && (

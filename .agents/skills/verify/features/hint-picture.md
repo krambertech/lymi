@@ -1,14 +1,14 @@
 # Hint picture
 
-A memory scene attached to a card's hint, separate from the card's own picture. It hides with the hint until a peek and shows with the answer after a reveal without one. `apps/web/src/client/components/recall-aid.tsx` shows it in review, `card-form.tsx` adds it, and `/api/cards/<id>/hint-image` stores it.
+A memory scene attached to a card's hint, separate from the card's own picture. It hides with the hint until a peek and shows with the answer after a reveal without one. `apps/web/src/client/components/recall-aid.tsx` shows it in review, `hint-picture-chin.tsx` adds it in the card form, and `/api/cards/<id>/hint-image` stores it.
 
 ## Reach
 
-`/library/<deck id>`, **Add** › **New card**, the **Hint** chip, then **Add a picture** under the hint field. In review, `/review?deck=<deck id>`.
+`/library/<deck id>`, **Add** › **New card**, the **Hint** chip, then **Add, drop or paste a picture** at the foot of the hint's box, or on a phone **Add a picture** and **Choose file**. In review, `/review?deck=<deck id>`.
 
 ## Drive
 
-[`hint-picture.mjs`](hint-picture.mjs), as `learner`: add a card to Lezione 12 whose hint is only a picture, chosen with **Choose file** and described; open its card page; set a hint picture on a due card of another deck with `PUT /api/cards/<id>/hint-image`; review Lezione 12 to the new card, peek, then reveal with Space; review the other deck to its card and reveal without a peek.
+[`hint-picture.mjs`](hint-picture.mjs), as `learner`: add a card to Lezione 12 whose hint is only a picture, chosen from a file and described; open its card page; set a hint picture on a due card of another deck with `PUT /api/cards/<id>/hint-image`; review Lezione 12 to the new card, peek, then reveal with Space; review the other deck to its card and reveal without a peek.
 
 ## End state
 

@@ -1008,6 +1008,9 @@ msgstr "A PDF of the lesson"
 msgid "A PDF, or drop it here"
 msgstr "A PDF, or drop it here"
 
+msgid "a picture with no description"
+msgstr "a picture with no description"
+
 msgid "A pop-up dictionary for Chrome, Edge and Firefox. Hold Shift over a word on any page and press + to add it as a card, with its reading, its meaning and the sentence you read it in."
 msgstr "A pop-up dictionary for Chrome, Edge and Firefox. Hold Shift over a word on any page and press + to add it as a card, with its reading, its meaning and the sentence you read it in."
 
@@ -1172,6 +1175,9 @@ msgstr "Add your first cards"
 
 msgid "Add your notes"
 msgstr "Add your notes"
+
+msgid "Add, drop or paste a picture"
+msgstr "Add, drop or paste a picture"
 
 msgid "Add, edit and archive cards"
 msgstr "Add, edit and archive cards"
@@ -1443,6 +1449,9 @@ msgstr "Archive import"
 
 msgid "Archive section"
 msgstr "Archive section"
+
+msgid "Archive the hint picture"
+msgstr "Archive the hint picture"
 
 msgid "Archive the picture"
 msgstr "Archive the picture"
@@ -1880,6 +1889,9 @@ msgstr "Clear filters"
 
 msgid "Clear search"
 msgstr "Clear search"
+
+msgid "Clear the hint picture"
+msgstr "Clear the hint picture"
 
 msgid "Clear the picture"
 msgstr "Clear the picture"
@@ -2423,6 +2435,9 @@ msgstr "Deny"
 
 msgid "der Hund\tthe dog"
 msgstr "der Hund\tthe dog"
+
+msgid "Describe the scene"
+msgstr "Describe the scene"
 
 msgid "Describe what the picture shows without naming the term or the meaning."
 msgstr "Describe what the picture shows without naming the term or the meaning."
@@ -4419,6 +4434,9 @@ msgstr "Picture card"
 msgid "Picture described"
 msgstr "Picture described"
 
+msgid "Picture description"
+msgstr "Picture description"
+
 msgid "Picture description removed"
 msgstr "Picture description removed"
 
@@ -4716,6 +4734,9 @@ msgstr "Rename…"
 
 msgid "Renamed “{from}” to “{spelled}”"
 msgstr "Renamed “{from}” to “{spelled}”"
+
+msgid "Replace the hint picture"
+msgstr "Replace the hint picture"
 
 msgid "Replace the key"
 msgstr "Replace the key"
@@ -6126,9 +6147,6 @@ msgstr "What the decks are about: {0}"
 
 msgid "What the picture shows, without the answer. Picture review needs it."
 msgstr "What the picture shows, without the answer. Picture review needs it."
-
-msgid "What the scene shows, read aloud in its place."
-msgstr "What the scene shows, read aloud in its place."
 
 msgid "What this is about"
 msgstr "What this is about"

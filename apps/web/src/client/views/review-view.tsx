@@ -658,7 +658,10 @@ export function ReviewCard({
       : Math.min(aid.taken, aid.steps.length)
     : 0;
   const aidAnimate = aid?.animate ?? true;
-  const spokenAid = aidsOnShow > 0 ? aidSpoken(aid?.steps[aidsOnShow - 1]) : undefined;
+  const spokenAid =
+    aidsOnShow > 0
+      ? (aidSpoken(aid?.steps[aidsOnShow - 1]) ?? t`a picture with no description`)
+      : undefined;
   // The last movement in the cue's block: the aid leaving or arriving, or else the reveal.
   const cueGlide = aidGone
     ? aidGone.animate

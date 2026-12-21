@@ -1008,6 +1008,9 @@ msgstr "PDF урока"
 msgid "A PDF, or drop it here"
 msgstr "PDF, или перетащи его сюда"
 
+msgid "a picture with no description"
+msgstr "изображение без описания"
+
 msgid "A pop-up dictionary for Chrome, Edge and Firefox. Hold Shift over a word on any page and press + to add it as a card, with its reading, its meaning and the sentence you read it in."
 msgstr "Всплывающий словарь для Chrome, Edge и Firefox. Наведи курсор на слово на любой странице, удерживая Shift, и нажми +, чтобы добавить его как карточку вместе с чтением, значением и предложением, в котором оно встретилось."
 
@@ -1172,6 +1175,9 @@ msgstr "Добавь первые карточки"
 
 msgid "Add your notes"
 msgstr "Добавить заметки"
+
+msgid "Add, drop or paste a picture"
+msgstr "Добавь, перетащи или вставь изображение"
 
 msgid "Add, edit and archive cards"
 msgstr "Добавлять, редактировать и архивировать карточки"
@@ -1443,6 +1449,9 @@ msgstr "Архивировать импорт"
 
 msgid "Archive section"
 msgstr "Архивировать раздел"
+
+msgid "Archive the hint picture"
+msgstr "Архивировать изображение подсказки"
 
 msgid "Archive the picture"
 msgstr "Архивировать изображение"
@@ -1880,6 +1889,9 @@ msgstr "Сбросить фильтры"
 
 msgid "Clear search"
 msgstr "Очистить поиск"
+
+msgid "Clear the hint picture"
+msgstr "Убрать изображение подсказки"
 
 msgid "Clear the picture"
 msgstr "Убрать изображение"
@@ -2423,6 +2435,9 @@ msgstr "Отклонить"
 
 msgid "der Hund\tthe dog"
 msgstr "der Hund\tthe dog"
+
+msgid "Describe the scene"
+msgstr "Опиши сцену"
 
 msgid "Describe what the picture shows without naming the term or the meaning."
 msgstr "Опиши, что на изображении, не называя термин или значение."
@@ -4419,6 +4434,9 @@ msgstr "Карточка с изображением"
 msgid "Picture described"
 msgstr "Описание изображения изменено"
 
+msgid "Picture description"
+msgstr "Описание изображения"
+
 msgid "Picture description removed"
 msgstr "Описание изображения удалено"
 
@@ -4716,6 +4734,9 @@ msgstr "Переименовать…"
 
 msgid "Renamed “{from}” to “{spelled}”"
 msgstr "«{from}» переименован в «{spelled}»"
+
+msgid "Replace the hint picture"
+msgstr "Заменить изображение подсказки"
 
 msgid "Replace the key"
 msgstr "Заменить ключ"
@@ -6126,9 +6147,6 @@ msgstr "Тема колод: {0}"
 
 msgid "What the picture shows, without the answer. Picture review needs it."
 msgstr "Что на изображении, без ответа. Без описания повторение по изображению не начнётся."
-
-msgid "What the scene shows, read aloud in its place."
-msgstr "Что на изображении. Его прочитают вслух вместо изображения."
 
 msgid "What this is about"
 msgstr "О чём это"

@@ -724,6 +724,16 @@ test("a hint picture hides behind the same peek and says its description aloud",
   await expect.element(card.getByRole("status")).toHaveTextContent("Hint: A maharaja at a door");
 });
 
+test("peeking at a picture with no description still says something aloud", async () => {
+  const silent = item({ hint: null, hintImage: { ...scene, description: null } });
+  await render(<PeekHarness card={silent} onReveal={noop} />);
+  const card = page.getByRole("region", { name: /Recognition card/ });
+  await card.getByRole("button", { name: /Peek at your hint/ }).click();
+  await expect
+    .element(card.getByRole("status"))
+    .toHaveTextContent("Hint: a picture with no description");
+});
+
 test("revealed without a peek, a hint picture arrives with the answer, without Show hint", async () => {
   const withWords = item({ hint: "A maharaja waves from his house", hintImage: scene });
   await render(<PeekHarness card={withWords} onReveal={noop} revealed />);

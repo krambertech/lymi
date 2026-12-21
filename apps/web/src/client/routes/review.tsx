@@ -561,7 +561,7 @@ function Review() {
     const stuck = !!current?.slipping || gradedToday.filter((e) => e.rating === 1).length >= 2;
     setCardOffer({
       key: showing,
-      offer: stuck && !current?.card.hint && currentDeck?.role === "owner",
+      offer: stuck && !steps.length && currentDeck?.role === "owner",
       parked: false,
     });
   }
@@ -654,7 +654,7 @@ function Review() {
         )
       }
       visible={mouse}
-      hasHint={!!current.card.hint}
+      hasHint={steps.length > 0}
       important={importantOf(current.card)}
       onImportantChange={(important) => void markImportant(current.card, important)}
       canEdit={owned}

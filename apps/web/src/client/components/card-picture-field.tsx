@@ -37,7 +37,6 @@ interface Props {
   onFileError: (message: string | undefined) => void;
   /** One line while empty, for a form that shows every field at once. */
   compact?: boolean | undefined;
-  kind?: "picture" | "hint" | undefined;
 }
 
 function formatSize(bytes: number, locale: string): string {
@@ -65,7 +64,6 @@ export function CardPictureField({
   fileError,
   onFileError,
   compact,
-  kind = "picture",
 }: Props) {
   const { t, i18n } = useLingui();
   const desktop = useDesktop();
@@ -286,11 +284,7 @@ export function CardPictureField({
       <Field>
         <FieldLabel aside={t`Optional`}>{t`Description`}</FieldLabel>
         <FieldDescription>
-          {kind === "hint" ? (
-            <Trans>What the scene shows, read aloud in its place.</Trans>
-          ) : (
-            <Trans>What the picture shows, without the answer. Picture review needs it.</Trans>
-          )}
+          <Trans>What the picture shows, without the answer. Picture review needs it.</Trans>
         </FieldDescription>
         <Input
           value={description}

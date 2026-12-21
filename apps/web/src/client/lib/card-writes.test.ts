@@ -165,13 +165,14 @@ describe("hint pictures", () => {
   });
 
   it("refused on the hint picture, hands back the card the picture moved on, for the next save", async () => {
-    const refused = new Error("That link isn't a picture");
-    api.uploadCardImage.mockResolvedValueOnce({ ...card, imageVersion: "v2" });
-    api.importCardImage.mockRejectedValueOnce(refused);
+    const refused = new Error("Not a picture");
+    api.uploadCardImage
+      .mockResolvedValueOnce({ ...card, imageVersion: "v2" })
+      .mockRejectedValueOnce(refused);
     const both = {
       ...unchanged,
       picture: { kind: "file", file } as const,
-      hintPicture: { kind: "link", url: "https://example.com/scene", host: "example.com" } as const,
+      hintPicture: { kind: "file", file } as const,
     };
     const error = await savePicture({ ...card, imageVersion: "v1" }, both).catch((e: unknown) => e);
     expect(error).toBe(refused);

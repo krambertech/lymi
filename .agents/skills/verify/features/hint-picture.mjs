@@ -32,26 +32,30 @@ export default async function drive({ page, step, api, expect }) {
   const dialog = page.getByRole("dialog", { name: "Add a card" });
   let added;
 
-  await step("Add a card whose hint is only a picture, from Add a picture under Hint", async () => {
-    await page.goto(`/library/${deck.id}`);
-    await page.getByRole("main").getByRole("button", { name: "Add", exact: true }).click();
-    await page.getByRole("menuitem", { name: /^New card/ }).click();
-    await dialog.getByRole("textbox", { name: "Term", exact: true }).fill(term);
-    await dialog.getByRole("textbox", { name: "Meaning", exact: true }).fill("the lighthouse");
-    await dialog.getByRole("button", { name: "Hint", exact: true }).click();
-    await dialog.getByRole("button", { name: "Add a picture", exact: true }).click();
-    const chooser = page.waitForEvent("filechooser");
-    await dialog.getByRole("button", { name: "Choose file", exact: true }).click();
-    await (
-      await chooser
-    ).setFiles({
-      name: "faro.png",
-      mimeType: "image/png",
-      buffer: await scenePng(page, "#bfe3f2"),
-    });
-    await dialog.getByRole("textbox", { name: "Description" }).fill(scene);
-    await expect(dialog.getByText("uploads when you save")).toBeVisible();
-  });
+  await step(
+    "Add a card whose hint is only a picture, from Add a picture in the hint's box",
+    async () => {
+      await page.goto(`/library/${deck.id}`);
+      await page.getByRole("main").getByRole("button", { name: "Add", exact: true }).click();
+      await page.getByRole("menuitem", { name: /^New card/ }).click();
+      await dialog.getByRole("textbox", { name: "Term", exact: true }).fill(term);
+      await dialog.getByRole("textbox", { name: "Meaning", exact: true }).fill("the lighthouse");
+      await dialog.getByRole("button", { name: "Hint", exact: true }).click();
+      const chooser = page.waitForEvent("filechooser");
+      await dialog.getByRole("button", { name: /^Add.* a picture$/ }).click();
+      if (page.viewportSize().width < 768)
+        await dialog.getByRole("button", { name: "Choose file", exact: true }).click();
+      await (
+        await chooser
+      ).setFiles({
+        name: "faro.png",
+        mimeType: "image/png",
+        buffer: await scenePng(page, "#bfe3f2"),
+      });
+      await dialog.getByRole("textbox", { name: "Picture description" }).fill(scene);
+      await expect(dialog.getByRole("button", { name: "Clear the hint picture" })).toBeVisible();
+    },
+  );
 
   await step("Add it: the card keeps the scene as its hint picture, not its picture", async () => {
     await dialog.getByRole("button", { name: "Add to Lezione 12", exact: true }).click();

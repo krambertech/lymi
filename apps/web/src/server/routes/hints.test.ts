@@ -1,7 +1,8 @@
 // The HTTP contract of a card's hint and of a grade the hint helped; the rules are service tests.
 import { AddCardOutcomeOut, CardHistoryOut, CardOut, DeckOut, GradeOut, UndoOut } from "@lymi/core";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { PICTURES } from "../dev/pictures";
+import * as posthog from "../posthog";
 import { json, type Session, type TestApp, testApp } from "../test-app";
 
 let app: TestApp;
@@ -11,6 +12,7 @@ beforeAll(async () => {
   app = await testApp();
   learner = await app.signUp("hint-route");
 }, 60_000);
+afterEach(() => vi.restoreAllMocks());
 
 async function hintedCard(term: string) {
   const deck = await app.fetch("/api/decks", {
@@ -121,28 +123,32 @@ describe("the hint's old name", () => {
   });
 });
 
+async function setScene(cardId: string) {
+  const picture = PICTURES["la finestra"];
+  if (!picture) throw new Error("picture fixture missing");
+  const form = new FormData();
+  form.append(
+    "file",
+    new File([Uint8Array.from(atob(picture.png), (c) => c.charCodeAt(0))], "scene.png"),
+  );
+  form.append("description", "A snowball rolling down a lit street");
+  const encoded = new Response(form);
+  const bytes = await encoded.arrayBuffer();
+  return app.fetch(`/api/cards/${cardId}/hint-image`, {
+    method: "PUT",
+    body: bytes,
+    headers: {
+      "content-type": encoded.headers.get("content-type") ?? "",
+      "content-length": String(bytes.byteLength),
+    },
+    as: learner,
+  });
+}
+
 describe("hint pictures", () => {
   it("gives the hint a picture of its own, served to the learner and archived apart from the card's", async () => {
     const card = await hintedCard("lumepall");
-    const picture = PICTURES["la finestra"];
-    if (!picture) throw new Error("picture fixture missing");
-    const form = new FormData();
-    form.append(
-      "file",
-      new File([Uint8Array.from(atob(picture.png), (c) => c.charCodeAt(0))], "scene.png"),
-    );
-    form.append("description", "A snowball rolling down a lit street");
-    const encoded = new Response(form);
-    const bytes = await encoded.arrayBuffer();
-    const set = await app.fetch(`/api/cards/${card.id}/hint-image`, {
-      method: "PUT",
-      body: bytes,
-      headers: {
-        "content-type": encoded.headers.get("content-type") ?? "",
-        "content-length": String(bytes.byteLength),
-      },
-      as: learner,
-    });
+    const set = await setScene(card.id);
     expect(set.status).toBe(200);
     const withScene = CardOut.parse(await set.json());
     expect(withScene.image).toBeNull();
@@ -165,5 +171,36 @@ describe("hint pictures", () => {
       as: learner,
     });
     expect(noPicture.status).toBe(404);
+  });
+
+  it.each([
+    ["ios", "1.0.1", undefined],
+    ["ios", "1.0.2", true],
+    ["android", "1.0.1", undefined],
+    ["android", "1.0.2", true],
+  ])("counts the picture in a peek on %s %s: %s", async (platform, version, counted) => {
+    const card = await hintedCard(`lumi ${platform} ${version}`);
+    expect((await setScene(card.id)).status).toBe(200);
+    const capture = vi.fn();
+    vi.spyOn(posthog, "productAnalytics").mockReturnValue({
+      writeDataPoint: () => {},
+      capture,
+      flush: async () => {},
+      run: (work) => work(),
+    });
+
+    const graded = await app.fetch("/api/review/grade", {
+      ...json(
+        { cardId: card.id, mode: { cue: "term", target: "meaning" }, rating: 3, aid: "hint" },
+        { headers: { "x-lymi-client": `platform=${platform}; version=${version}; build=7` } },
+      ),
+      as: learner,
+    });
+
+    expect(graded.status).toBe(200);
+    const events = capture.mock.calls.map(([event]) => event);
+    const review = events.find((event) => event.name === "review_graded");
+    expect(review).toMatchObject({ aid: "hint" });
+    expect(review.hint_picture).toBe(counted);
   });
 });

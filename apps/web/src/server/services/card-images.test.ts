@@ -563,21 +563,4 @@ describe("hint pictures", () => {
       expect.objectContaining({ name: "review_graded", aid: "hint", hint_picture: true }),
     );
   });
-
-  it("leaves the hint's picture out of a grade from a phone release that shows only its words", async () => {
-    const { card } = await signCard("older-phone", [{ cue: "term", target: "meaning" }]);
-    const deps = { bucket: bucket(), images: processor() };
-    await uploadCardImage(owner, card.id, jpeg, {}, deps, "hint");
-    const { analytics, events } = recorded();
-
-    await gradeCard(
-      { ...owner, analytics },
-      { cardId: card.id, mode: { cue: "term", target: "meaning" }, rating: 3, aid: "hint" },
-      { over: true, inPlace: { ru: true, uk: true }, byWord: true, hintPicture: false },
-    );
-
-    const graded = events().find((event) => event.name === "review_graded");
-    expect(graded).toMatchObject({ aid: "hint" });
-    expect(graded).not.toHaveProperty("hint_picture");
-  });
 });

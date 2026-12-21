@@ -8,7 +8,7 @@ import { usePictureSource } from "./kept-pictures";
 
 export function pictureBox(image: CardImage, tall: number): ViewStyle {
   const shape = image.width / Math.max(1, image.height);
-  return { width: tall * shape, maxWidth: "100%", aspectRatio: shape };
+  return { width: "100%", maxWidth: tall * shape, maxHeight: tall, aspectRatio: shape };
 }
 
 interface HintPictureProps {

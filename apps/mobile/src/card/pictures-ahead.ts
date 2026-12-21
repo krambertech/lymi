@@ -11,3 +11,14 @@ export function picturesAhead(
     [card.image, card.hintImage].filter((image) => !!image),
   );
 }
+
+export function picturesPast<F extends { name: string; lastModified: number | null }>(
+  most: number,
+  files: readonly F[],
+  wanted: ReadonlySet<string>,
+): F[] {
+  return [...files]
+    .sort((a, b) => (b.lastModified ?? 0) - (a.lastModified ?? 0))
+    .slice(most)
+    .filter((file) => !wanted.has(file.name.replace(/\.\w+$/, "")));
+}

@@ -3,6 +3,7 @@ import { Directory, File, Paths } from "expo-file-system";
 import { useEffect, useMemo, useRef } from "react";
 import type { ImageURISource } from "react-native";
 import { sessionHeaders, useSessionHeaders } from "../auth/client";
+import { picturesPast } from "./pictures-ahead";
 
 const MOST_KEPT = 60;
 
@@ -11,6 +12,7 @@ const keptFile = (id: string) => new File(folder(), `${id}.webp`);
 const partialFile = (id: string) => new File(folder(), `${id}.part`);
 
 let learnerEra = 0;
+let wanted: ReadonlySet<string> = new Set();
 const arriving = new Map<string, Promise<void>>();
 
 async function download({ id, url }: CardImage) {
@@ -33,9 +35,8 @@ async function download({ id, url }: CardImage) {
 function trim() {
   const files = folder()
     .list()
-    .filter((entry) => entry instanceof File)
-    .sort((a, b) => (b.lastModified ?? 0) - (a.lastModified ?? 0));
-  for (const file of files.slice(MOST_KEPT)) file.delete();
+    .filter((entry) => entry instanceof File);
+  for (const file of picturesPast(MOST_KEPT, files, wanted)) file.delete();
 }
 
 function keepPicture(image: CardImage) {
@@ -51,7 +52,8 @@ export function useKeepPictures(images: readonly CardImage[]) {
   latest.current = images;
   const ids = images.map((image) => image.id).join(" ");
   useEffect(() => {
-    if (ids) for (const image of latest.current) keepPicture(image);
+    wanted = new Set(latest.current.map((image) => image.id));
+    for (const image of latest.current) keepPicture(image);
   }, [ids]);
 }
 
@@ -69,5 +71,7 @@ export function usePictureSource(image: CardImage | null | undefined): ImageURIS
 
 export function forgetPictures() {
   learnerEra += 1;
-  if (folder().exists) folder().delete();
+  try {
+    if (folder().exists) folder().delete();
+  } catch {}
 }

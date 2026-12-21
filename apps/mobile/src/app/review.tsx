@@ -561,6 +561,8 @@ function Run({
     onPeek: () => {
       haptics.tick();
       setAidState({ key: showing, peeked: true, shown: false });
+      const spoken = hint?.text ?? hint?.image?.description;
+      if (spoken) AccessibilityInfo.announceForAccessibility(t`Hint: ${{ text: spoken }}`);
     },
     onShowHint: () => setAidState({ key: showing, peeked: false, shown: true }),
     offer: offer && revealed,

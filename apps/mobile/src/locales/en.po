@@ -1897,6 +1897,9 @@ msgstr "Couldn’t load tags"
 msgid "Couldn’t load the join link"
 msgstr "Couldn’t load the join link"
 
+msgid "Couldn’t load the picture"
+msgstr "Couldn’t load the picture"
+
 msgid "Couldn’t load this card"
 msgstr "Couldn’t load this card"
 

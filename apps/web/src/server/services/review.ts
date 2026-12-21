@@ -275,14 +275,15 @@ function readingShown(key: ReviewModeKey, state: number): "cue" | "answer" {
 }
 
 /**
- * What a grader draws on a term, by engine, and for stress by the record whose marks it draws in
- * place; a test may leave Jyutping out, which counts as drawn.
+ * What a grader draws on a term, by engine, for stress by the record whose marks it draws in place,
+ * and of a hint; a test may leave out Jyutping or the hint's picture, which counts as drawn.
  */
 type Draws = {
   over: boolean;
   inPlace: Partial<Record<RecordTag, boolean>>;
   byWord: boolean;
   jyutping?: boolean;
+  hintPicture?: boolean;
 };
 
 /** Whether the grader drew the card's reading on its term, by the way its engine draws one. */
@@ -333,12 +334,18 @@ export async function gradeCard(
   ctx: ServiceContext,
   input: GradeInput,
   /**
-   * What the grader draws on the term, so `review_graded` can say where: a reading over it, which a
+   * What the grader draws, so `review_graded` can say where: a reading over it, which a
    * phone before 0.0.2 lacks, stress marks in place, which a phone before 0.0.4 lacks for Russian
    * and before 0.0.8 for Ukrainian, a Tamil reading over each word, which a phone before 0.0.6
-   * lacks, and Jyutping over the term, which a phone before 0.0.7 lacks.
+   * lacks, Jyutping over the term, before 0.0.7, and a hint's picture, before 1.0.2.
    */
-  draws: Draws = { over: true, inPlace: { ru: true, uk: true }, byWord: true, jyutping: true },
+  draws: Draws = {
+    over: true,
+    inPlace: { ru: true, uk: true },
+    byWord: true,
+    jyutping: true,
+    hintPicture: true,
+  },
   overtaken = 0,
 ) {
   const { db, userId } = ctx;
@@ -524,7 +531,9 @@ export async function gradeCard(
     scheduler: profile.weights ? "tuned" : "default",
     ...(band === null ? {} : { retrievability: band }),
     ...(input.aid ? { aid: gradeAid(input.aid) } : {}),
-    ...(gradeAid(input.aid) === "hint" && row.hintPicture ? { hint_picture: true as const } : {}),
+    ...(gradeAid(input.aid) === "hint" && row.hintPicture && draws.hintPicture !== false
+      ? { hint_picture: true as const }
+      : {}),
     ...readingsDrawn(
       row,
       termDrawn(row, draws) ? readingShown(key, state.state) : null,

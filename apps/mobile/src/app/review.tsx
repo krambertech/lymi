@@ -1,6 +1,6 @@
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { apiUrl, type Card, type QueueItem, type ReviewScope } from "@lymi/client/api";
+import { type Card, type QueueItem, type ReviewScope } from "@lymi/client/api";
 import { readingsFadedField, useKnownReadings } from "@lymi/client/known-readings";
 import { useRecallClock } from "@lymi/client/recall-clock";
 import type { LocalGrade } from "@lymi/client/review-draw";
@@ -11,7 +11,6 @@ import {
   CHOSEN_LIMIT,
   cueShowsPronunciation,
   drawsTermReading,
-  type FieldSource,
   gradeAllowed,
   interval,
   isolate,
@@ -72,11 +71,12 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { playHaptics, stopHaptics } from "../../modules/lymi-haptics";
-import { useSessionHeaders } from "../auth/client";
 import { EndEmbers, LightPool, TurnSpark } from "../brand/ending";
 import { Flame } from "../brand/flame";
 import { Lantern } from "../brand/lantern";
 import { holdCard, onCardEdited } from "../card/edited";
+import { useKeepPictures, usePictureSource } from "../card/kept-pictures";
+import { picturesAhead } from "../card/pictures-ahead";
 import { useDay, useSections } from "../data/queries";
 import { spokenInterval } from "../i18n/interval";
 import { afterRefusal, arrival, FRESH } from "../review/arrival";
@@ -90,6 +90,7 @@ import {
   ExamplePress,
   useExampleAudio,
 } from "../review/example-audio";
+import { type Hint, hintOf, hintShows, type WrittenHint } from "../review/hint";
 import {
   HintLine,
   HintOffer,
@@ -151,8 +152,6 @@ type CardDeck =
       pronunciationDisplay?: PronunciationDisplay | undefined;
     }
   | undefined;
-/** A card's hint as review shows it: its words and who wrote them. */
-type Hint = { text: string; source: FieldSource | null };
 /** A tap this soon after the reveal is the reveal's own tap doubled, not one for the menu. */
 const REVEAL_TAP_GUARD_MS = 400;
 /** The last grade and the card as it was shown, so a swipe from the start edge can bring both back. */
@@ -248,7 +247,7 @@ function Run({
   // What the menu chose, run once its sheet has gone, so nothing moves under it.
   const chosen = useRef<(() => void) | null>(null);
   // Hints and marks set in this review, shown at once rather than when the draw is fetched again.
-  const [hints, setHints] = useState<ReadonlyMap<string, Hint>>(() => new Map());
+  const [hints, setHints] = useState<ReadonlyMap<string, WrittenHint>>(() => new Map());
   const [marks, setMarks] = useState<ReadonlyMap<string, boolean>>(() => new Map());
   const revealedAt = useRef(0);
   const started = useRef(false);
@@ -282,6 +281,7 @@ function Run({
   const pronounce = usePronunciation(current?.card ?? null, (outcome, { preloaded, waitMs }) =>
     captureEvent("pronunciation_played", { outcome, revealed, preloaded, wait_ms: waitMs }),
   );
+  useKeepPictures(picturesAhead(current, flow.upcoming));
   // The example shows only after the reveal, so it can only be heard then.
   const exampleSound = useExampleAudio(revealed ? (current?.card ?? null) : null, "review");
 
@@ -445,10 +445,13 @@ function Run({
   };
   const forgotten = round === "forgotten" || leg.kind === "forgotten" || lastToday?.rating === 1;
   const showing = `${keyOf(current)}:${done}`;
-  const hint: Hint | null =
-    hints.get(card.id) ?? (card.hint ? { text: card.hint, source: card.hintSource ?? null } : null);
+  const hint = hintOf(card, hints.get(card.id));
   const peeked = aidState.key === showing && aidState.peeked;
-  const hintShown = !!hint && aidState.key === showing && (aidState.peeked || aidState.shown);
+  const hintShown = hintShows(hint, {
+    revealed,
+    peeked,
+    shown: aidState.key === showing && aidState.shown,
+  });
   const owned = deckRow?.role === "owner";
   const important = marks.get(card.id) ?? card.important;
   // A card often forgotten, or forgotten twice today, with no hint offers one in a deck the learner
@@ -773,7 +776,7 @@ interface Step {
   deck: CardDeck;
   forgotten: boolean;
   hint: Hint | null;
-  /** The hint shows under the cue: peeked at before the reveal, or shown after it. */
+  /** The hint shows under the cue: peeked at before the reveal, or shown after it, by itself when it has a picture. */
   hintShown: boolean;
   /** The learner's Known pairs, whose readings fade in the example. */
   known: KnownReadings;
@@ -915,14 +918,14 @@ const rise = (i: number) =>
     .delay(80 + i * 50)
     .reduceMotion(ALWAYS);
 
-/** The card's picture, fetched with the learner's session like every other request. */
+/** The card's picture, from the phone when it is kept there, else fetched with the learner's session. */
 function Picture({ card, maxHeight = 280 }: { card: QueueItem["card"]; maxHeight?: number }) {
-  const headers = useSessionHeaders();
   const image = card.image;
-  if (!image || !headers) return null;
+  const source = usePictureSource(image);
+  if (!image || !source) return null;
   return (
     <Image
-      source={{ uri: apiUrl(image.url), headers }}
+      source={source}
       accessibilityLabel={image.description ?? undefined}
       resizeMode="contain"
       className="w-full rounded-lg"
@@ -1215,7 +1218,7 @@ function CardPlate({
                   {/* The hint has one place, under the cue; it takes room only as it shows, and the card glides open for it. */}
                   {hint && hintShown ? (
                     <View className="pt-3">
-                      <HintLine text={hint.text} still={still} />
+                      <HintLine hint={hint} still={still} />
                     </View>
                   ) : hint && revealed && onShowHint ? (
                     <View className="pt-2">
@@ -1359,7 +1362,7 @@ function CardPlate({
                     </CardLine>
                     {hint && (
                       <View className="pt-3" style={{ minHeight: HINT_ROOM }}>
-                        <HintLine text={hint.text} still />
+                        <HintLine hint={hint} still room />
                       </View>
                     )}
                     <View className="gap-5 pt-5">

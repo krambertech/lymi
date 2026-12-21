@@ -1897,6 +1897,9 @@ msgstr "Не удалось загрузить теги"
 msgid "Couldn’t load the join link"
 msgstr "Не удалось загрузить ссылку для присоединения"
 
+msgid "Couldn’t load the picture"
+msgstr "Не удалось загрузить изображение"
+
 msgid "Couldn’t load this card"
 msgstr "Не удалось загрузить эту карточку"
 

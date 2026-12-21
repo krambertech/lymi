@@ -8,7 +8,13 @@ import { EASE_OUT } from "@lymi/design";
 import { useQuery } from "@tanstack/react-query";
 import { GlassView } from "expo-glass-effect";
 import { useEffect, useRef, useState } from "react";
-import { type LayoutChangeEvent, Pressable, TextInput, View } from "react-native";
+import {
+  type LayoutChangeEvent,
+  Pressable,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import Animated, {
   FadeOut,
   Keyframe,
@@ -17,6 +23,7 @@ import Animated, {
   withDelay,
   withTiming,
 } from "react-native-reanimated";
+import { HintPicture, pictureBox } from "../card/hint-picture";
 import { captureEvent } from "../telemetry/posthog";
 import { useGlass } from "../theme/glass";
 import { ALWAYS, CROSSFADE, curve, useReduceMotion } from "../theme/motion";
@@ -27,6 +34,7 @@ import { FieldText } from "../ui/notation";
 import { Button, Icon, Text } from "../ui/primitives";
 import { Sheet } from "../ui/sheet";
 import { useSheetFocus } from "../ui/sheet-focus";
+import type { Hint } from "./hint";
 
 const EASE = curve(EASE_OUT);
 /** The offer waits for the answer to settle, so it never arrives with it. */
@@ -40,6 +48,9 @@ const arrive = (ms: number, y: number, delay = 0) =>
     .duration(ms)
     .delay(delay)
     .reduceMotion(ALWAYS);
+
+const PICTURE_TALLEST = 120;
+const PICTURE_SHARE = 0.16;
 
 /** What Peek at your hint takes at the card's foot: its 32 pt button over a 20 pt margin. */
 export const PEEK_ROOM = 52;
@@ -81,22 +92,42 @@ export function ShowHintButton({ still, onShow }: { still: boolean; onShow: () =
   );
 }
 
-/** The hint under the cue: its life buoy and its words. Who wrote it is the card page's to say, not review's. */
-export function HintLine({ text, still }: { text: string; still: boolean }) {
+/** The hint under the cue: its life buoy, its words and its picture. Who wrote it is the card page's to say, not review's. */
+export function HintLine({
+  hint: { text, image },
+  still,
+  room = false,
+}: {
+  hint: Hint;
+  still: boolean;
+  room?: boolean;
+}) {
   const { t } = useLingui();
   const p = usePalette();
   const reduce = useReduceMotion();
+  const { height } = useWindowDimensions();
+  const tall = Math.min(PICTURE_TALLEST, height * PICTURE_SHARE);
   return (
     <Animated.View
       entering={still ? undefined : reduce ? CROSSFADE : arrive(360, 4)}
-      accessible
-      accessibilityLabel={t`Hint: ${text}`}
       className="flex-row items-start gap-2"
     >
       <View className="pt-1">
         <Icon name="hint" size={16} colour={p["ink-muted"]} />
       </View>
-      <FieldText text={text} className="min-w-0 flex-1 text-md text-ink-secondary" />
+      <View className="min-w-0 flex-1 gap-2">
+        {text && (
+          <View accessible accessibilityLabel={t`Hint: ${text}`}>
+            <FieldText text={text} className="text-md text-ink-secondary" />
+          </View>
+        )}
+        {image &&
+          (room ? (
+            <View style={pictureBox(image, tall)} />
+          ) : (
+            <HintPicture image={image} tall={tall} alone={!text} />
+          ))}
+      </View>
     </Animated.View>
   );
 }
@@ -304,7 +335,7 @@ export function HintSheet({
       open={open}
       onOpenChange={(o) => !o && onClose()}
       // Named as it opened, so a saved first hint never retitles the sheet on its way out.
-      title={shown?.hint ? t`Edit hint` : t`Add hint`}
+      title={shown?.hint || shown?.hintImage ? t`Edit hint` : t`Add hint`}
       save={{ label: t`Save`, onPress: () => void save(), busy: pending }}
     >
       <View className="rounded-xl bg-glass-plate px-4 pb-3">

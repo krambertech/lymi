@@ -28,6 +28,7 @@ import type { FormField } from "../../../../capture/form";
 import { useArchiveCard } from "../../../../card/card-menu";
 import { canEnrich, useEnrichCard } from "../../../../card/enrich";
 import { type EnrichRun, enrichAnnouncement } from "../../../../card/enrich-announcement";
+import { HintPicture } from "../../../../card/hint-picture";
 import { languageName } from "../../../../data/languages";
 import { useDeckCards, useDecks, useSections } from "../../../../data/queries";
 import { useMoveToSection } from "../../../../deck/move-to-section";
@@ -388,15 +389,20 @@ export default function CardPage() {
         </Field>
       )
     ),
-    card.hint && (
+    (card.hint || card.hintImage) && (
       <Field
         key="hint"
         label={t`Hint`}
-        ai={card.hintSource === "ai"}
+        ai={!!card.hint && card.hintSource === "ai"}
         field="hint"
         onPress={edit("hint")}
       >
-        <FieldText text={card.hint} className="text-md text-ink" />
+        {card.hint && <FieldText text={card.hint} className="text-md text-ink" />}
+        {card.hintImage && (
+          <View className={card.hint ? "pt-1" : undefined}>
+            <HintPicture image={card.hintImage} tall={140} />
+          </View>
+        )}
       </Field>
     ),
   ].filter(Boolean);

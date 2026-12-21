@@ -924,6 +924,9 @@ msgstr "Новий ключ замінить цей, і цей перестан�
 msgid "A PDF, or a text file such as a transcript"
 msgstr "PDF або текстовий файл, як-от транскрипт"
 
+msgid "a picture with no description"
+msgstr "зображення без опису"
+
 msgid "A pop-up dictionary for Chrome, Edge and Firefox. Hold Shift over a word on any page and press + to add it as a card, with its reading, its meaning and the sentence you read it in."
 msgstr "Спливний словник для Chrome, Edge і Firefox. Наведи курсор на слово на будь-якій сторінці, тримаючи Shift, і натисни +, щоб додати його як картку разом із читанням, значенням і реченням, у якому воно трапилося."
 

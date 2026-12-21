@@ -47,9 +47,7 @@ export function HintPicture({ image, tall, alone = false }: HintPictureProps) {
           accessible
           accessibilityLabel={
             alone
-              ? description
-                ? t`Hint: ${{ text: description }}`
-                : t`Hint`
+              ? t`Hint: ${{ text: description ?? t`a picture with no description` }}`
               : (description ?? undefined)
           }
           resizeMode="contain"

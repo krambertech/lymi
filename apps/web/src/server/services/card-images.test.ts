@@ -9,6 +9,7 @@ import {
   cardImageFile,
   describeCardImage,
   importCardImage,
+  importCardImageFile,
   restoreCardImage,
   storeImportedImage,
   uploadCardImage,
@@ -445,6 +446,33 @@ describe("hint pictures", () => {
     const analytics: AnalyticsWriter = { capture, writeDataPoint: vi.fn() };
     return { analytics, events: () => capture.mock.calls.map((call) => call[0]) };
   }
+
+  it("keeps a file from the conversation as an upload, with no trace of its temporary link", async () => {
+    const { card } = await signCard("ferry crossing");
+    const { analytics, events } = recorded();
+    const mcp: ServiceContext = { ...owner, actor: "mcp", analytics };
+    const imported = await importCardImageFile(
+      mcp,
+      card.id,
+      {
+        downloadUrl: "https://files.example.org/file_123?sig=secret",
+        description: "Three foxes chasing each other round a tree",
+      },
+      { bucket: bucket(), images: processor(), fetcher: async () => new Response(jpeg) },
+      "hint",
+    );
+
+    expect(imported.image).toBeNull();
+    expect(imported.hintImage).toMatchObject({ source: "upload", sourceHost: null });
+    expect(events()).toEqual([{ name: "hint_picture_set", source: "file", channel: "mcp" }]);
+    const audit = await db
+      .select()
+      .from(schema.auditLog)
+      .where(eq(schema.auditLog.entityId, card.id));
+    const stored = JSON.stringify([audit, await db.select().from(schema.cardImages), events()]);
+    expect(stored).not.toContain("secret");
+    expect(stored).not.toContain("files.example.org");
+  });
 
   it("gives the hint its own picture beside the card's, replaced and archived on its own", async () => {
     const { card } = await signCard("give-way");

@@ -38,7 +38,7 @@ const DESCRIPTION_RULE =
   "A description that contains either gets 400 with `code: description_reveals_answer`, and `issues` names the field and its text.";
 const HINT_PICTURE =
   "A hint's picture is a memory scene that review shows with the hint when the learner peeks at it, apart from the card's own picture, which it never replaces and which picture review modes ask. " +
-  "Like the hint, members who read the deck's own edition see it, a reader of another edition gets `hintImage: null`, and a published deck's page never shows it.";
+  "Like the hint, members who read the deck's own edition see it, a reader who sees the card in another edition's text gets `hintImage: null`, and a published deck's page never shows it.";
 const HINT_DESCRIPTION_RULE =
   "`description` is optional and says what the scene shows, for a screen reader. It may name the meaning, since it shows only after a peek.";
 

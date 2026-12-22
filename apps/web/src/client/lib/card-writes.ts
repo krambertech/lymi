@@ -107,11 +107,15 @@ async function writePicture(
   return null;
 }
 
-export const saveHintPicture = (
-  card: Card,
-  draft: PictureDraft,
-  current: CardImage | null = card.hintImage ?? null,
-) => writePicture(card, draft, undefined, current, "hint");
+export const saveHintPicture = (card: Card, draft: PictureDraft) =>
+  writePicture(card, draft, undefined, card.hintImage ?? null, "hint");
+
+export const withPicturesOf = (written: Card, seen: Card): Card => ({
+  ...written,
+  image: seen.image,
+  hintImage: seen.hintImage,
+  imageVersion: seen.imageVersion,
+});
 
 const landed = new WeakMap<object, Card>();
 
@@ -130,13 +134,11 @@ export async function savePicture(card: Card, values: CardFormValues): Promise<C
     card.image,
     "picture",
   );
-  const after = picture ?? card;
-  const hint = await saveHintPicture(after, values.hintPicture, card.hintImage ?? null).catch(
-    (error: unknown) => {
-      if (picture && typeof error === "object" && error) landed.set(error, picture);
-      throw error;
-    },
-  );
+  const after = { ...(picture ?? card), hintImage: card.hintImage };
+  const hint = await saveHintPicture(after, values.hintPicture).catch((error: unknown) => {
+    if (picture && typeof error === "object" && error) landed.set(error, picture);
+    throw error;
+  });
   return hint ?? picture;
 }
 

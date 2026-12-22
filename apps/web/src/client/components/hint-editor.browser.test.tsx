@@ -7,7 +7,7 @@ import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import { messages } from "../../locales/en.po";
 import { queueItem, queueItemHintPicture } from "../design/mock";
-import { api, type Card } from "../lib/api";
+import { ApiError, api, type Card } from "../lib/api";
 import { HintEditor } from "./hint-editor";
 
 i18n.load("en", messages);
@@ -228,7 +228,41 @@ test("a refused picture keeps the editor open, and saving again sends only the p
   await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => saved.mock.calls.length).toBe(1);
   expect(update).toHaveBeenCalledOnce();
-  expect(upload.mock.calls.map((call) => call[2])).toEqual(["v2", "v2"]);
+  expect(upload.mock.calls.map((call) => call[2])).toEqual([
+    queueItem.card.imageVersion,
+    queueItem.card.imageVersion,
+  ]);
+});
+
+test("a picture added elsewhere stays when only the words are saved", async () => {
+  vi.spyOn(writes, "updateCard").mockImplementation(async (card, patch) => ({
+    card: { ...card, hint: patch.hint ?? card.hint, hintImage: scene, imageVersion: "v2" },
+    queued: false,
+  }));
+  const archive = vi.spyOn(api, "archiveCardImage");
+  const saved = vi.fn();
+  await render(<Editor onSaved={saved} />);
+  await userEvent.type(page.getByRole("textbox", { name: "Hint" }), "A brigade{Enter}");
+  await expect.poll(() => saved.mock.calls.length).toBe(1);
+  expect(archive).not.toHaveBeenCalled();
+});
+
+test("a picture refused as out of date says so, and saving again sends it with the new version", async () => {
+  const fresh = { ...queueItem.card, hint: null, hintImage: scene, imageVersion: "v2" };
+  vi.spyOn(api, "deckCards").mockResolvedValue([{ card: fresh, state: null }]);
+  const upload = vi
+    .spyOn(api, "uploadCardImage")
+    .mockRejectedValueOnce(new ApiError(409, "The picture changed"))
+    .mockResolvedValue(fresh);
+  const saved = vi.fn();
+  await render(<Editor onSaved={saved} />);
+  pasteScene();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect.element(page.getByText(/changed in the meantime/)).toBeVisible();
+  expect(saved).not.toHaveBeenCalled();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect.poll(() => saved.mock.calls.length).toBe(1);
+  expect(upload.mock.calls.map((call) => call[2])).toEqual([queueItem.card.imageVersion, "v2"]);
 });
 
 test("a hint that is only a picture can be removed", async () => {

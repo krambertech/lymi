@@ -5684,6 +5684,9 @@ msgstr "Цей файл більший за 5 МБ. Розділи набір т
 msgid "This file is too large to import at once"
 msgstr "Цей файл завеликий, щоб імпортувати його за раз"
 
+msgid "This hint’s picture changed in the meantime. Check it, then save again."
+msgstr "Тим часом зображення підказки змінилося. Перевір його та збережи ще раз."
+
 msgid "This import expired"
 msgstr "Термін цього імпорту минув"
 

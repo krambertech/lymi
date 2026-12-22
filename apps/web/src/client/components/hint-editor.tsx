@@ -5,8 +5,8 @@ import { CARD_LIMITS, hintable } from "@lymi/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Loader2, Sparkle, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { api, type Card, errorMessage } from "../lib/api";
-import { refreshAfterCardWrite, saveHintPicture } from "../lib/card-writes";
+import { ApiError, api, type Card, errorMessage } from "../lib/api";
+import { refreshAfterCardWrite, saveHintPicture, withPicturesOf } from "../lib/card-writes";
 import { composing } from "../lib/composing";
 import { settingsQuery } from "../lib/queries";
 import { captureAnalytics } from "../lib/telemetry";
@@ -25,6 +25,9 @@ interface Props {
   onSaved: () => void;
 }
 
+const pictureOf = (card: Card): HintPictureDraft =>
+  card.hintImage ? { kind: "current", image: card.hintImage } : { kind: "none" };
+
 /**
  * The card's hint, written in its own place under the cue, like a message composer: the
  * field on top and its actions along the foot. Enter saves and Escape lets go. Undo in the toast
@@ -37,9 +40,7 @@ export function HintEditor({ card, onCancel, onSaved }: Props) {
   const [text, setText] = useState(card.hint ?? "");
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [picture, setPicture] = useState<HintPictureDraft>(
-    card.hintImage ? { kind: "current", image: card.hintImage } : { kind: "none" },
-  );
+  const [picture, setPicture] = useState<HintPictureDraft>(() => pictureOf(card));
   const [over, setOver] = useState(false);
   const [opened] = useState(card);
   const base = useRef(card);
@@ -119,10 +120,10 @@ export function HintEditor({ card, onCancel, onSaved }: Props) {
     node.setSelectionRange(node.value.length, node.value.length);
   }, []);
 
-  const undo = async (written: Card) => {
+  const undo = async (written: Card, repictured: boolean) => {
     toast.close(`hint-${written.id}`);
     const { hint: before, hintSource: source, hintImage: had } = opened;
-    const has = written.hintImage;
+    const has = repictured ? written.hintImage : had;
     try {
       let latest = written;
       if (has && !had)
@@ -142,6 +143,12 @@ export function HintEditor({ card, onCancel, onSaved }: Props) {
       await refreshAfterCardWrite(qc, written.id);
     }
   };
+
+  const reread = () =>
+    api.deckCards(card.deckId).then(
+      (rows) => rows.find((row) => row.card.id === card.id)?.card ?? null,
+      () => null,
+    );
 
   const save = async () => {
     const hint = text.trim();
@@ -166,9 +173,9 @@ export function HintEditor({ card, onCancel, onSaved }: Props) {
             ...(hint ? { hintSource: "manual" as const } : {}),
           })
         : { card: from, queued: false };
-      base.current = worded;
-      const written = (!queued && (await saveHintPicture(worded, picture))) || worded;
-      const replaced = !queued && picture.kind === "file" && !!opened.hintImage;
+      base.current = withPicturesOf(worded, from);
+      const written = (!queued && (await saveHintPicture(base.current, picture))) || worded;
+      const replaced = !queued && picture.kind === "file" && !!from.hintImage;
       const had = !!(opened.hint || opened.hintImage);
       const has = !!(written.hint || written.hintImage);
       toast.add({
@@ -184,15 +191,28 @@ export function HintEditor({ card, onCancel, onSaved }: Props) {
               : t`Hint added`,
         ...(replaced
           ? {}
-          : { actionProps: { children: t`Undo`, onClick: () => void undo(written) } }),
+          : {
+              actionProps: {
+                children: t`Undo`,
+                onClick: () => void undo(written, repictured && !queued),
+              },
+            }),
       });
       if (alive.current) onSaved();
       // Not awaited, so the editor closes with the toast and the hint lands in its place.
       void refreshAfterCardWrite(qc, card.id);
     } catch (e) {
-      if (alive.current) setProblem(errorMessage(e));
-      else toast.add({ type: "error", title: errorMessage(e) });
-      if (base.current !== from) void refreshAfterCardWrite(qc, card.id);
+      const fresh = e instanceof ApiError && e.status === 409 ? await reread() : null;
+      const said = fresh
+        ? t`This hint’s picture changed in the meantime. Check it, then save again.`
+        : errorMessage(e);
+      if (fresh) {
+        base.current = fresh;
+        if (picture.kind !== "file") setPicture(pictureOf(fresh));
+      }
+      if (alive.current) setProblem(said);
+      else toast.add({ type: "error", title: said });
+      void refreshAfterCardWrite(qc, card.id);
     } finally {
       setPending(false);
     }

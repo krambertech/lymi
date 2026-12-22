@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CardFormValues } from "../components/card-form";
 import type { Card } from "./api";
-import { cardPatch, hasChanges, landedBefore, savePicture } from "./card-writes";
+import { cardPatch, hasChanges, landedBefore, savePicture, withPicturesOf } from "./card-writes";
 
 const api = vi.hoisted(() => ({
   uploadCardImage: vi.fn(),
@@ -204,6 +204,18 @@ describe("hint pictures", () => {
       { ...unchanged, picture: { kind: "file", file } },
     ).catch((e: unknown) => e);
     expect(landedBefore(error)).toBeNull();
+  });
+
+  it("leaves pictures added since the form opened, and sends a change with the version it saw", async () => {
+    const seen: Card = { ...card, imageVersion: "v1" };
+    const written: Card = { ...card, imageVersion: "v2", image: scene, hintImage: scene };
+    expect(await savePicture(withPicturesOf(written, seen), unchanged)).toBeNull();
+    expect(api.archiveCardImage).not.toHaveBeenCalled();
+
+    api.uploadCardImage.mockResolvedValueOnce(written);
+    const chosen = { ...unchanged, hintPicture: { kind: "file", file } as const };
+    await savePicture(withPicturesOf(written, seen), chosen);
+    expect(api.uploadCardImage).toHaveBeenCalledWith("c1", file, "v1", undefined, "hint");
   });
 
   it("archives a removed hint picture and leaves the card's own alone", async () => {

@@ -12,7 +12,6 @@ test("the summary makes browser coverage and failed gates explicit", () => {
     QUALITY_RESULT: "failure",
     BROWSER_RESULT: "success",
     PLAN_REASON: "This pull request changes production-affecting paths.",
-    TITLE_OUTCOME: "success",
     DEPENDENCIES_OUTCOME: "success",
     CHECK_OUTCOME: "success",
     MODELS_RESULT: "failure",

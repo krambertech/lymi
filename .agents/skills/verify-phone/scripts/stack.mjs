@@ -2,7 +2,7 @@
 
 // Start the phone stack for a verification run, or stop the one this script started and nothing else.
 
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -52,6 +52,15 @@ function migrate() {
     process.stdout.write("Migrations failed against the local D1; rebuilding it.\n");
     run(["local", "db:fresh"]);
   }
+}
+
+function workerEnv() {
+  const signedIn =
+    process.env.CLOUDFLARE_API_TOKEN ||
+    spawnSync("pnpm", ["exec", "wrangler", "whoami"], { cwd: web }).status === 0;
+  if (signedIn) return process.env;
+  process.stdout.write("Not signed in to Cloudflare, so the Worker runs without Workers AI.\n");
+  return { ...process.env, CLOUDFLARE_VITE_FORCE_LOCAL: "true" };
 }
 
 function launch(name, command, args, options) {
@@ -154,7 +163,7 @@ async function start() {
     "worker",
     "pnpm",
     ["--filter", "@lymi/web", "dev", "--port", workerPort, "--strictPort"],
-    { cwd: root },
+    { cwd: root, env: workerEnv() },
   );
   writeFileSync(record, `${JSON.stringify({ worker, workerPid }, null, 2)}\n`);
   await waitFor(

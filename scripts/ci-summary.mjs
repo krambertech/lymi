@@ -183,7 +183,6 @@ export function renderCiSummary(env, shardOutcomes = [], components = []) {
     "",
     "| Gate | Outcome |",
     "| --- | --- |",
-    `| Pull request title | ${outcome(env.TITLE_OUTCOME)} |`,
     `| Quality dependencies | ${outcome(env.DEPENDENCIES_OUTCOME)} |`,
     `| Formatting and lint | ${outcome(env.CHECK_OUTCOME)} |`,
     `| Interface strings | ${outcome(env.I18N_OUTCOME)} |`,

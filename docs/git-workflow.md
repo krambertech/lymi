@@ -66,7 +66,7 @@ An inline review comment raises one actionable defect, its consequence and the s
 
 ## Merge a pull request
 
-The [ruleset for `main`](../.github/main-required-checks.json) requires two checks from GitHub Actions. [CI aggregate](testing.md#ci-policy) covers planning, quality, flow models and the selected browser tests. `description` checks the pull request body again after each edit. The repository administrator applies this ruleset in GitHub. Editing the JSON alone leaves the live rules unchanged.
+The [ruleset for `main`](../.github/main-required-checks.json) requires two checks from GitHub Actions. [CI aggregate](testing.md#ci-policy) covers planning, quality, flow models and the selected browser tests. `description` checks the pull request title and body again after each edit. The repository administrator applies this ruleset in GitHub. Editing the JSON alone leaves the live rules unchanged.
 
 Merge with **Squash and merge** after CI passes and review threads are resolved. Check that the generated commit title matches the pull request title. GitHub uses the pull request description as the commit body and deletes the branch after merging.
 

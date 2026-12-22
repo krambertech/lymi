@@ -1605,7 +1605,7 @@
   "playwright.config.ts": 8,
   "scripts/api-compat.mjs": 28,
   "scripts/api-compat.test.mjs": 2,
-  "scripts/app-preview-infrastructure.mjs": 12,
+  "scripts/app-preview-infrastructure.mjs": 11,
   "scripts/app-preview-infrastructure.test.mjs": 1,
   "scripts/backfill-normalized-term.ts": 11,
   "scripts/backfill-tag-keys.ts": 11,

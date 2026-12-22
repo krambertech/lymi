@@ -27,7 +27,6 @@ jobs:
     permissions:
       contents: read
     outputs:
-      title_outcome: ${{ steps.title.outcome }}
       run_e2e: ${{ steps.coverage.outputs.run_e2e }}
       shards: ${{ steps.coverage.outputs.shards }}
       shard_matrix: ${{ steps.coverage.outputs.shard_matrix }}
@@ -46,13 +45,6 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-
-      - name: Validate pull request title
-        id: title
-        if: github.event_name == 'pull_request'
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: node scripts/check-pr-title.mjs "$PR_TITLE"
 
       - name: Select CI coverage
         id: coverage
@@ -136,6 +128,8 @@ jobs:
       # the instances the diff needs; a push to `main` runs all three. docs/testing.md.
       - name: Install component test browsers (${{ needs.plan.outputs.component_coverage }})
         id: component_browsers
+        # A stalled Ubuntu mirror fails here by name instead of using up the job's limit.
+        timeout-minutes: 5
         run: pnpm exec playwright install --with-deps --only-shell ${{ needs.plan.outputs.component_browsers }}
 
       - name: Run unit and component tests
@@ -355,7 +349,6 @@ jobs:
           QUALITY_RESULT: ${{ needs.quality.result }}
           MODELS_RESULT: ${{ needs.models.result }}
           BROWSER_RESULT: ${{ needs.browser_e2e.result }}
-          TITLE_OUTCOME: ${{ needs.plan.outputs.title_outcome }}
           DEPENDENCIES_OUTCOME: ${{ needs.quality.outputs.dependencies_outcome }}
           CHECK_OUTCOME: ${{ needs.quality.outputs.check_outcome }}
           I18N_OUTCOME: ${{ needs.quality.outputs.i18n_outcome }}
@@ -512,8 +505,8 @@ jobs:
           apps/web/dist/lymi/wrangler.preview.json
 
       # A new Worker's first deploy can fail with code 10007 before it enables preview URLs; a retry finds the Worker.
-      - name: Create app preview Worker
-        if: steps.infrastructure.outputs.worker_ready != 'true'
+      # Workflows run the deployed version, never an uploaded one, so every push deploys. docs/testing.md.
+      - name: Deploy app preview Worker
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_APP_PREVIEW_TOKEN }}
@@ -524,7 +517,7 @@ jobs:
               --config dist/lymi/wrangler.preview.json \
               --secrets-file dist/lymi/preview-secrets.json \
               --tag "$GITHUB_SHA" \
-              --message "Create app preview for PR #$PR_NUMBER at $GITHUB_SHA"; then
+              --message "App preview for PR #$PR_NUMBER at $GITHUB_SHA"; then
               exit 0
             fi
             [[ $attempt -lt 3 ]] && sleep 20

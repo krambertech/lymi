@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { verifiedImage } from "../.agents/skills/verify/scripts/proof.mjs";
+import { checkTitle } from "./check-pr-title.mjs";
 
 const SUMMARY_WORDS = 150;
 const BODY_WORDS = 600;
@@ -172,9 +173,16 @@ function main([bodyFile, ...titleWords], env) {
   const head = local
     ? execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim()
     : env.HEAD_SHA;
+  const title = (local ? titleWords.join(" ") : (env.PR_TITLE ?? "")).trim();
+  const titleErrors = checkTitle(title);
+  if (titleErrors.length > 0) {
+    console.error(`Invalid pull request title: ${JSON.stringify(title)}`);
+    for (const error of titleErrors) console.error(`- ${error}`);
+  }
+  const titleStatus = titleErrors.length > 0 ? 1 : 0;
   const errors = checkBody({
     hasProof: (url) => verifiedImage(url, base, head),
-    title: local ? titleWords.join(" ") : (env.PR_TITLE ?? ""),
+    title,
     body: local ? readFileSync(bodyFile, "utf8") : (env.PR_BODY ?? ""),
     files: (local
       ? execFileSync("git", ["diff", "--name-only", "-z", "origin/main...HEAD"], {
@@ -186,8 +194,8 @@ function main([bodyFile, ...titleWords], env) {
       .filter(Boolean),
   });
   if (errors.length === 0) {
-    console.log("Valid pull request description");
-    return 0;
+    console.log(`Valid pull request ${titleStatus ? "description" : "title and description"}`);
+    return titleStatus;
   }
   const warnsOnly = env.PR_AUTHOR_TYPE === "Bot";
   console.error(
@@ -196,7 +204,7 @@ function main([bodyFile, ...titleWords], env) {
       : "Invalid pull request description. Editing it on the pull request reruns this check:",
   );
   for (const { message } of errors) console.error(`- ${message}`);
-  return warnsOnly ? 0 : 1;
+  return warnsOnly ? titleStatus : 1;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

@@ -2,11 +2,12 @@
 // Lucide icons, and draws the controls' two from the lantern. Writes assets/symbols/lymi.<name>.symbolset;
 // plugins/with-symbols.cjs copies them into the app's asset catalog at prebuild.
 //
-//   node scripts/symbols.mjs           regenerate (needs `brew install swiftdraw`)
+//   node scripts/symbols.mjs [--all]   draw new and changed icons, or all (needs `brew install swiftdraw`)
 //   node scripts/symbols.mjs --check   fail when the symbols no longer match the icons, for CI
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -142,33 +143,40 @@ const expected = Object.fromEntries([
 ]);
 const manifest = join(out, "manifest.json");
 
+const had = existsSync(manifest) ? JSON.parse(readFileSync(manifest, "utf8")) : {};
+const sets = new Set(
+  existsSync(out) ? readdirSync(out).filter((f) => f.endsWith(".symbolset")) : [],
+);
+const wrong = Object.keys(expected).filter(
+  (name) => had[name] !== expected[name] || !sets.has(`${symbolName(name)}.symbolset`),
+);
+const stale = [...sets].filter((set) => !(set.replace(/^lymi\.|\.symbolset$/g, "") in expected));
+
 if (process.argv.includes("--check")) {
-  const had = existsSync(manifest) ? JSON.parse(readFileSync(manifest, "utf8")) : {};
-  const sets = new Set(
-    existsSync(out) ? readdirSync(out).filter((f) => f.endsWith(".symbolset")) : [],
-  );
-  const wrong = Object.keys(expected).filter(
-    (name) => had[name] !== expected[name] || !sets.has(`${symbolName(name)}.symbolset`),
-  );
-  const stale = [...sets].filter((set) => !(set.replace(/^lymi\.|\.symbolset$/g, "") in expected));
   if (wrong.length || stale.length) {
     console.error(
-      `Menu symbols are out of date (${[...wrong, ...stale].join(", ")}). Run pnpm --filter @lymi/mobile symbols.`,
+      `Menu symbols are out of date (${[...wrong, ...stale].join(", ")}). Run pnpm --filter @lymi/mobile symbols, which needs brew install swiftdraw.`,
     );
     process.exit(1);
   }
   process.exit(0);
 }
 
-rmSync(out, { recursive: true, force: true });
-mkdirSync(out, { recursive: true });
+const wanted = new Set(process.argv.includes("--all") ? Object.keys(expected) : wrong);
+if (wanted.size > 0 && spawnSync("swiftdraw", ["--version"]).error) {
+  console.error("SwiftDraw did not start, so no symbol changed. Run brew install swiftdraw.");
+  process.exit(1);
+}
+
 const work = mkdtempSync(join(tmpdir(), "lymi-symbols-"));
+const drawn = join(work, "drawn");
+mkdirSync(drawn);
 const skipped = [];
 
 function writeSymbol(name, svg, finish = (symbol) => symbol) {
   const input = join(work, `${name}.svg`);
   writeFileSync(input, svg);
-  const set = join(out, `${symbolName(name)}.symbolset`);
+  const set = join(drawn, `${symbolName(name)}.symbolset`);
   mkdirSync(set);
   const file = `${symbolName(name)}.svg`;
   // One inset for every icon keeps Lucide's sizes relative to each other; "auto" would scale each
@@ -190,15 +198,18 @@ function writeSymbol(name, svg, finish = (symbol) => symbol) {
 }
 
 for (const { name, component } of icons) {
-  const svg = await svgOf(component);
-  if (svg) writeSymbol(name, svg);
-  else skipped.push(name);
+  if (!(name in expected)) skipped.push(name);
+  else if (wanted.has(name)) writeSymbol(name, await svgOf(component));
 }
 for (const [name, action] of Object.entries(CONTROLS))
-  writeSymbol(name, controlSvg(action), layered);
+  if (wanted.has(name)) writeSymbol(name, controlSvg(action), layered);
+
+for (const set of [...stale, ...readdirSync(drawn)])
+  rmSync(join(out, set), { recursive: true, force: true });
+cpSync(drawn, out, { recursive: true });
 rmSync(work, { recursive: true, force: true });
 writeFileSync(manifest, `${JSON.stringify(expected, null, 2)}\n`);
-console.log(
-  `${icons.length - skipped.length + Object.keys(CONTROLS).length} symbols written to assets/symbols.`,
-);
+console.log(`${wanted.size} symbols drawn and ${stale.length} removed in assets/symbols.`);
+if (!process.argv.includes("--all"))
+  console.log("After changing the lantern or upgrading Lucide, redraw every symbol with --all.");
 if (skipped.length) console.log(`No Lucide file, so no symbol: ${skipped.join(", ")}`);

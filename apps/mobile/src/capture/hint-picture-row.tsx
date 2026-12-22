@@ -67,7 +67,7 @@ export function HintPictureRow({ own = null, chosen, onChange, disabled }: HintP
         accessibilityState={{ disabled: !!disabled }}
         className="min-h-11 flex-row items-center gap-2 self-start pe-4"
       >
-        <Icon name="picture" size={16} colour={p["ink-muted"]} />
+        <Icon name="addPicture" size={16} colour={p["ink-muted"]} />
         <Text className="text-base text-ink-muted">{t`Add a picture`}</Text>
       </Press>
     );

@@ -5359,8 +5359,8 @@ msgstr "Words and phrases in a language you’re learning."
 msgid "Work and study"
 msgstr "Work and study"
 
-msgid "Write a hint."
-msgstr "Write a hint."
+msgid "Write a hint or add a picture."
+msgstr "Write a hint or add a picture."
 
 msgid "Write to Lymi"
 msgstr "Write to Lymi"

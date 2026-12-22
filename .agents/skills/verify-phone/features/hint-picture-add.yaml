@@ -86,7 +86,7 @@ name: Add a hint picture
 - tapOn:
     point: "89%,36%"
 - extendedWaitUntil:
-    visible: "Write a hint."
+    visible: "Write a hint or add a picture."
     timeout: 10000
 - tapOn: "OK"
 - waitForAnimationToEnd

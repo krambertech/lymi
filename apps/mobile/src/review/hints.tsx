@@ -319,7 +319,7 @@ export function HintSheet({
     const hint = text.trim();
     const pictured = picture === undefined ? !!editing.hintImage : !!picture;
     if (!hint && !pictured) {
-      alert(t`Write a hint.`);
+      alert(t`Write a hint or add a picture.`);
       return;
     }
     const worded = hint !== (editing.hint ?? "");

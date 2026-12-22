@@ -5359,8 +5359,8 @@ msgstr "Слова и фразы языка, который учишь."
 msgid "Work and study"
 msgstr "Работа и учёба"
 
-msgid "Write a hint."
-msgstr "Напиши подсказку."
+msgid "Write a hint or add a picture."
+msgstr "Напиши подсказку или добавь изображение."
 
 msgid "Write to Lymi"
 msgstr "Написать в Lymi"

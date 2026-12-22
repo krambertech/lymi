@@ -91,7 +91,7 @@ export function emptyFields(card: Fillable): EnrichedField[] {
 }
 
 export function needsEnrichment(card: Fillable, fields: readonly DeckEnrichField[]): boolean {
-  return emptyFields(card).some((field) => allows(fields, field));
+  return emptyFields(card).some((field) => field !== "language" && allows(fields, field));
 }
 
 export function unsetFields(card: Fillable): EnrichedField[] {

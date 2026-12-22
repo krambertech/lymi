@@ -3549,12 +3549,20 @@
         {
           "id": "bio-01",
           "term": "mitochondrion",
-          "expect": { "meaning": { "includes": ["energy"] }, "example": "empty" }
+          "expect": {
+            "meaning": { "includes": ["energy"] },
+            "example": "empty",
+            "language": "empty"
+          }
         },
         {
           "id": "bio-02",
           "term": "osmosis",
-          "expect": { "meaning": { "includes": ["water"] }, "example": "empty" }
+          "expect": {
+            "meaning": { "includes": ["water"] },
+            "example": "empty",
+            "language": "empty"
+          }
         }
       ]
     },
@@ -3572,7 +3580,8 @@
           "expect": {
             "meaning": { "includes": ["amendments"] },
             "example": "empty",
-            "notes": "empty"
+            "notes": "empty",
+            "language": "empty"
           }
         },
         {
@@ -3581,7 +3590,8 @@
           "expect": {
             "meaning": { "includes": ["president"] },
             "example": "empty",
-            "notes": "empty"
+            "notes": "empty",
+            "language": "empty"
           }
         }
       ]
@@ -3614,6 +3624,46 @@
             "notes": "empty",
             "pronunciation": "empty"
           }
+        }
+      ]
+    },
+    {
+      "id": "other-en",
+      "name": "Words I collect",
+      "language": null,
+      "purpose": "other",
+      "meaningLanguage": "en",
+      "samples": [],
+      "cases": [
+        {
+          "id": "other-en-01",
+          "term": "madrugar",
+          "expect": { "meaning": "filled", "language": { "oneOf": ["es"] } }
+        },
+        {
+          "id": "other-en-02",
+          "term": "serendipity",
+          "expect": { "meaning": "filled", "language": "empty" }
+        }
+      ]
+    },
+    {
+      "id": "other-uk",
+      "name": "Нотатки",
+      "language": null,
+      "purpose": "other",
+      "meaningLanguage": "uk",
+      "samples": [],
+      "cases": [
+        {
+          "id": "other-uk-01",
+          "term": "die Wohnung",
+          "expect": { "meaning": "filled", "language": { "oneOf": ["de"] } }
+        },
+        {
+          "id": "other-uk-02",
+          "term": "подяка",
+          "expect": { "meaning": "filled", "language": "empty" }
         }
       ]
     },

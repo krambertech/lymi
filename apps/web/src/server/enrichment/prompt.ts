@@ -3,7 +3,7 @@ import { z } from "zod";
 import { languageGuide } from "./languages";
 
 /** Raise with any change to what the model reads, so analytics and evaluations can tell runs apart. */
-export const ENRICHMENT_PROMPT_VERSION = 20;
+export const ENRICHMENT_PROMPT_VERSION = 21;
 
 /** `LanguageTag`'s own ceiling, so an over-long tag is dropped before it reaches the parse. */
 export const LANGUAGE_MAX = 12;
@@ -25,7 +25,8 @@ A JSON object:
 
 ## What to fill
 - Fill only the fields in mayFill. Return null for every other field, even language when the card already shows one, except example on a card with addReadings.
-- Always fill language and meaning when they are in mayFill. Skip meaning only if you do not know the term.
+- Always fill meaning when it is in mayFill. Skip it only if you do not know the term.
+- Fill language when it is in mayFill and the term is in a language being learned: any term in a language deck, or a term not in meaningLanguage. A term in meaningLanguage in a subject or other deck has no language: return null, so Lymi does not read it aloud.
 - Fill example, notes and pronunciation only when they help with this card.
 - If the deck has samples, copy their habits: fill a field if most samples fill it, and leave it null if most leave it empty.
 
@@ -69,7 +70,7 @@ notes: extra help to remember or use the term. Markdown, in meaningLanguage.
 pronunciation: how to say or read the term. Plain text.
 - Use what the language guide says. Otherwise use IPA with the stress mark, without slashes or brackets.
 
-language: the language code of the term, like et, it, uk or pt-BR.
+language: the language code of the term, like et, it, uk or pt-BR, or null for a term in meaningLanguage in a subject or other deck.
 
 If a term lists several forms separated by " · ", it is one word. Fill the fields for the word, not for each form.
 
@@ -92,8 +93,12 @@ Why: a sentence gets a translation and no example. The notes give the forms of i
 Why: the word has two common meanings, split by "; ", and each has its own plural, on its own line.
 
 5. Deck "Cell biology", purpose subject, meaningLanguage en. Card "mitochondrion", mayFill: meaning, language.
-{"meaning": "the organelle that makes most of a cell's energy", "example": null, "notes": null, "pronunciation": null, "language": "en"}
-Why: a subject deck's meaning is a short explanation, not a translation.
+{"meaning": "the organelle that makes most of a cell's energy", "example": null, "notes": null, "pronunciation": null, "language": null}
+Why: a subject deck's meaning is a short explanation, not a translation, and an English term for an English speaker has no language.
+
+6. Deck "Words I collect", purpose other, meaningLanguage en. Card "madrugar", mayFill: meaning, language.
+{"meaning": "to get up early", "example": null, "notes": null, "pronunciation": null, "language": "es"}
+Why: the term is not in meaningLanguage, so it has a language even in a deck without one.
 
 ## Reply
 Return one entry for each card, with its id and all five fields. Use null for any field you don't fill.`;

@@ -1,7 +1,7 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { type Break, MAX_BREAK_DAYS, type StreakOut } from "@lymi/core";
 import { clsx } from "clsx";
-import { CalendarRange, Pencil, TreePalm } from "lucide-react";
+import { ChevronRight, Pencil, TreePalm } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button, IconButton } from "./button";
 import { InlineError } from "./inline-error";
@@ -55,11 +55,26 @@ export function BreakRow({
   );
   if (!b) {
     return (
-      <div className="grid justify-items-start gap-2">
-        <Button variant="secondary" onClick={onPlan}>
-          <CalendarRange aria-hidden="true" />
-          <Trans>Plan a break</Trans>
-        </Button>
+      <div className="grid gap-2">
+        <button
+          type="button"
+          onClick={onPlan}
+          className="flex w-full items-center gap-3 rounded-lg bg-plate-nested py-3 ps-4 pe-3 text-start transition-colors duration-150 hoverable:hover:bg-plate-hover active:bg-plate-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <span className="grid min-w-0 flex-1 grid-cols-[auto_1fr] items-center gap-x-2.5 gap-y-0.5">
+            <BreakIcon className="size-5" />
+            <span className="text-base font-medium text-ink">
+              <Trans>Plan a break</Trans>
+            </span>
+            <span className="col-start-2 text-sm text-ink-secondary">
+              <Trans>Keep your streak while you’re away.</Trans>
+            </span>
+          </span>
+          <ChevronRight
+            aria-hidden="true"
+            className="size-5 shrink-0 text-ink-muted rtl:-scale-x-100"
+          />
+        </button>
         {error}
       </div>
     );
@@ -141,20 +156,7 @@ export function PlanBreakView({
         title={titleInBar ? title : undefined}
         onClose={onClose}
       />
-      <div className="grid gap-1">
-        {!titleInBar && <div className="text-xl font-medium text-ink">{title}</div>}
-        <p className="text-sm text-ink-secondary" aria-live="polite">
-          {!start ? (
-            <Trans>Choose the first day you’ll be away.</Trans>
-          ) : !end ? (
-            <Trans>Now the last day, up to {MAX_BREAK_DAYS} days.</Trans>
-          ) : started ? (
-            <Trans>Choose a new last day.</Trans>
-          ) : (
-            <Trans>Choose a day to start over.</Trans>
-          )}
-        </p>
-      </div>
+      {!titleInBar && <div className="text-xl font-medium text-ink">{title}</div>}
       <StreakCalendar
         days={new Map()}
         today={today}
@@ -164,17 +166,29 @@ export function PlanBreakView({
         breaks={chosen ? [chosen] : start ? [{ start, end: start }] : []}
         picking={{ start, end, onPick: pick }}
       />
-      {chosen && (
-        <div className="enter-fade grid gap-1 rounded-lg bg-plate-nested px-4 py-3.5">
-          <p className="text-base font-medium text-ink">
-            {short(chosen.start)} – {short(chosen.end)} ·{" "}
-            <Plural value={length(chosen)} one="# day" other="# days" />
-          </p>
-          <p className="text-sm text-ink-secondary">
-            <Trans>Streak kept, reminders off.</Trans> <Trans>Reviews still count.</Trans>
-          </p>
-        </div>
-      )}
+      <div className="grid gap-1 rounded-lg bg-plate-nested px-4 py-3.5">
+        <p className="text-base font-medium text-ink" aria-live="polite">
+          {chosen ? (
+            <>
+              {short(chosen.start)} – {short(chosen.end)} ·{" "}
+              <Plural value={length(chosen)} one="# day" other="# days" />
+            </>
+          ) : start ? (
+            <Trans>Now the last day, up to {MAX_BREAK_DAYS} days.</Trans>
+          ) : (
+            <Trans>Choose the first day you’ll be away.</Trans>
+          )}
+        </p>
+        <p className="text-sm text-ink-secondary">
+          {started ? (
+            <Trans>Choose a new last day.</Trans>
+          ) : (
+            <>
+              <Trans>Streak kept, reminders off.</Trans> <Trans>Reviews still count.</Trans>
+            </>
+          )}
+        </p>
+      </div>
       <Button
         variant="primary"
         size="lg"

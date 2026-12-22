@@ -11,7 +11,7 @@ export default async function drive({ page, step, api, expect }) {
       .getByRole("button", { name: /^Streak: \d+ days in a row\. / })
       .first()
       .click();
-    await dialog.getByRole("button", { name: "Plan a break" }).click();
+    await dialog.getByRole("button", { name: /^Plan a break/ }).click();
     await expect(dialog.getByText("Choose the first day you’ll be away.")).toBeVisible();
     return { breaks: (await api("/api/stats/streak")).breaks };
   });
@@ -38,7 +38,7 @@ export default async function drive({ page, step, api, expect }) {
 
   await step("Cancel removes the planned break", async () => {
     await dialog.getByRole("button", { name: "Cancel" }).click();
-    await expect(dialog.getByRole("button", { name: "Plan a break" })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: /^Plan a break/ })).toBeVisible();
     await expect.poll(async () => (await api("/api/stats/streak")).breaks).toHaveLength(0);
     return { breaks: (await api("/api/stats/streak")).breaks };
   });

@@ -4,7 +4,7 @@ A learner plans up to a few weeks away from learning. Days inside the break keep
 
 ## Reach
 
-The streak dialog from Today's streak card or the streak count in the header: **Plan a break**, then the month as a date picker.
+The streak dialog from Today's streak card or the streak count in the header: the **Plan a break** row (its name goes on with “Keep your streak while you’re away.”), then the month as a date picker.
 
 ## Drive
 

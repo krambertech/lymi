@@ -1808,9 +1808,6 @@ msgstr "Выбери <0>Text File</0>, <1>UTF-8</1> и набор символо
 msgid "Choose 00, 15, 30 or 45 minutes."
 msgstr "Выбери 00, 15, 30 или 45 минут."
 
-msgid "Choose a day to start over."
-msgstr "Выбери день, чтобы начать заново."
-
 msgid "Choose a deck"
 msgstr "Выбери колоду"
 
@@ -3374,6 +3371,9 @@ msgstr "Перевод должен быть короче 250 символов."
 
 msgid "Keep your name under {NAME_MAX} characters."
 msgstr "Имя должно быть короче {NAME_MAX} символов."
+
+msgid "Keep your streak while you’re away."
+msgstr "Дни подряд сохранятся, пока тебя нет."
 
 #. placeholder {0}: shortDate(i18n, yomitan.createdAt)
 #. placeholder {1}: lastUsed(i18n, yomitan.lastRequest)

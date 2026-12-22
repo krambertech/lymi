@@ -139,8 +139,8 @@ export function StreakCalendar({
         <h3 className="text-base font-medium text-ink" aria-live="polite">
           {title}
         </h3>
-        {/* Pulled out like the place's close, so the chevron ends under the X, and out of the row's height. */}
-        <div className="-my-1.5 -me-3 flex items-center gap-0.5 [--hit-x:-1px]">
+        {/* Each chevron sits over a weekend column, so the header lines up with the days below, and out of the row's height. */}
+        <div className="-my-1.5 grid w-[calc(200%/7)] shrink-0 grid-cols-2 justify-items-center [--hit-x:-1px]">
           <IconButton
             label={t`Previous month`}
             size="sm"

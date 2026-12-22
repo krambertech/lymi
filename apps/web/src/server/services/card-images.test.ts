@@ -474,6 +474,57 @@ describe("hint pictures", () => {
     expect(stored).not.toContain("files.example.org");
   });
 
+  it("refuses a conversation file sent with a stale version, keeping the newer picture", async () => {
+    const { card } = await signCard("tram stop");
+    const deps = { bucket: bucket(), images: processor(), fetcher: async () => new Response(jpeg) };
+    const first = await uploadCardImage(owner, card.id, jpeg, {}, deps, "hint");
+    const newer = await uploadCardImage(owner, card.id, jpeg, {}, deps, "hint");
+
+    await expect(
+      importCardImageFile(
+        owner,
+        card.id,
+        { downloadUrl: "https://files.example.org/file_123", version: first.imageVersion },
+        deps,
+        "hint",
+      ),
+    ).rejects.toMatchObject({ code: "conflict" });
+    expect((await showCard(owner, card.id)).hintImage?.id).toBe(newer.hintImage?.id);
+  });
+
+  it("refuses a conversation file whose description names the term, without downloading it", async () => {
+    const { card } = await signCard("level crossing");
+    const fetcher = vi.fn(async () => new Response(jpeg));
+
+    await expect(
+      importCardImageFile(
+        owner,
+        card.id,
+        {
+          downloadUrl: "https://files.example.org/file_123",
+          description: "A sign for a level crossing",
+        },
+        { bucket: bucket(), images: processor(), fetcher },
+      ),
+    ).rejects.toMatchObject({ reason: "description_reveals_answer" });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("says a conversation file expired, not a link the assistant never sent", async () => {
+    const { card } = await signCard("cattle grid");
+    const fetcher = async () => new Response("expired", { status: 403 });
+
+    await expect(
+      importCardImageFile(
+        owner,
+        card.id,
+        { downloadUrl: "https://files.example.org/file_123" },
+        { bucket: bucket(), images: processor(), fetcher },
+        "hint",
+      ),
+    ).rejects.toThrow("That file did not download as a picture.");
+  });
+
   it("gives the hint its own picture beside the card's, replaced and archived on its own", async () => {
     const { card } = await signCard("give-way");
     const { analytics, events } = recorded();

@@ -98,9 +98,11 @@ export function BreakRow({
             <Pencil aria-hidden="true" />
           </IconButton>
         )}
-        <Button variant="ghost" size="sm" onClick={onEnd}>
-          {upcoming ? <Trans>Cancel</Trans> : <Trans>End break</Trans>}
-        </Button>
+        {(upcoming || b.end > today) && (
+          <Button variant="ghost" size="sm" onClick={onEnd}>
+            {upcoming ? <Trans>Cancel</Trans> : <Trans>End break</Trans>}
+          </Button>
+        )}
       </div>
       {error}
     </div>
@@ -164,7 +166,7 @@ export function PlanBreakView({
         onMonth={setMonth}
         firstMonth={today.slice(0, 7)}
         breaks={chosen ? [chosen] : start ? [{ start, end: start }] : []}
-        picking={{ start, end, onPick: pick }}
+        picking={{ start, end, startKept: started, onPick: pick }}
       />
       <div className="grid gap-1 rounded-lg bg-plate-nested px-4 py-3.5">
         <p className="text-base font-medium text-ink" aria-live="polite">

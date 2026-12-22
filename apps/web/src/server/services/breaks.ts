@@ -2,7 +2,7 @@ import { type Break, type BreakInput, MAX_BREAK_DAYS, newId } from "@lymi/core";
 import { and, asc, eq, gte, notExists } from "@lymi/core/db";
 import { schema } from "../db";
 import { track } from "./analytics";
-import { auditStatement, auditStatementWhen, insertWhen } from "./audit";
+import { auditStatementWhen, insertWhen } from "./audit";
 import { notFound, type ServiceContext, ServiceError } from "./context";
 import { dateFormatter, daysBetween } from "./days";
 import { reviewZone } from "./review-days";
@@ -139,25 +139,31 @@ export async function endBreak(ctx: ServiceContext): Promise<void> {
     eq(schema.breaks.id, existing.id),
     eq(schema.breaks.startsOn, existing.startsOn),
     eq(schema.breaks.endsOn, existing.endsOn),
-  );
+  )!;
   const details = { start: existing.startsOn, end: existing.endsOn };
 
+  if (running && existing.endsOn === today) return;
+  const audited = (action: "end" | "cancel") =>
+    auditStatementWhen(
+      ctx,
+      { entity: "break", action, id: existing.id, details },
+      schema.breaks,
+      unchanged,
+    );
   if (running) {
-    if (existing.endsOn !== today) {
-      const [moved] = await ctx.db.batch([
-        ctx.db
-          .update(schema.breaks)
-          .set({ endsOn: today, updatedAt: new Date() })
-          .where(unchanged)
-          .returning({ id: schema.breaks.id }),
-        auditStatement(ctx, { entity: "break", action: "end", id: existing.id, details }),
-      ]);
-      if (!moved.length) throw raced();
-    }
+    const [, moved] = await ctx.db.batch([
+      audited("end"),
+      ctx.db
+        .update(schema.breaks)
+        .set({ endsOn: today, updatedAt: new Date() })
+        .where(unchanged)
+        .returning({ id: schema.breaks.id }),
+    ]);
+    if (!moved.length) throw raced();
   } else {
-    const [gone] = await ctx.db.batch([
+    const [, gone] = await ctx.db.batch([
+      audited("cancel"),
       ctx.db.delete(schema.breaks).where(unchanged).returning({ id: schema.breaks.id }),
-      auditStatement(ctx, { entity: "break", action: "cancel", id: existing.id, details }),
     ]);
     if (!gone.length) throw raced();
   }

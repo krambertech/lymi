@@ -56,6 +56,7 @@ interface Props {
 export interface Picking {
   start: string | null;
   end: string | null;
+  startKept?: boolean | undefined;
   onPick: (date: string) => void;
 }
 
@@ -130,7 +131,9 @@ export function StreakCalendar({
     `${month}-31`,
   );
   const latest =
-    picking?.start && !picking.end ? addDays(picking.start, MAX_BREAK_DAYS - 1) : undefined;
+    picking?.start && (!picking.end || picking.startKept)
+      ? addDays(picking.start, MAX_BREAK_DAYS - 1)
+      : undefined;
   const runOrder = run ? [...run].sort() : [];
 
   return (

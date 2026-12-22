@@ -1557,7 +1557,7 @@
   "packages/core/src/analytics.ts": 53,
   "packages/core/src/api-resources.ts": 7,
   "packages/core/src/card-search.ts": 15,
-  "packages/core/src/catalog-server.ts": 87,
+  "packages/core/src/catalog-server.ts": 82,
   "packages/core/src/chosen.ts": 5,
   "packages/core/src/client-version.ts": 15,
   "packages/core/src/content-reports.ts": 9,

@@ -66,6 +66,7 @@ import {
   getSeries,
   getSettings,
   importCardImage,
+  importCardImageFile,
   insights,
   isPublisher,
   listDeckCards,
@@ -107,7 +108,12 @@ import type { EnrichmentQueue } from "../services/enrichment";
 import { reviewsUntilTuned } from "../services/scheduler";
 import { registerViews, viewUri } from "./app-resource";
 import { forDirectories } from "./directory-shape";
-import { HOST_EXTENSION_CAPABILITIES, registerHostExtensions } from "./host-extensions";
+import {
+  ConversationFile,
+  FILE_INPUT_META,
+  HOST_EXTENSION_CAPABILITIES,
+  registerHostExtensions,
+} from "./host-extensions";
 
 /** What one MCP request runs as. Built from the verified access token, never from the body. */
 export interface McpPrincipal {
@@ -148,7 +154,7 @@ A term already in the learner's decks is skipped, never rejected, and the result
 
 To change, archive or restore many cards, send them in one update_cards, archive_cards or restore_cards call, up to 200 at a time, rather than one call per card. Each card succeeds or fails on its own and the result says which, with an error code. A card whose save failed comes back as unavailable with nothing on it changed; send only those again. Set response to "terse" on add_cards or update_cards when you only need each card's id and status back.
 
-A card may have one picture, set with set_card_image from a public link or base64 bytes. Give it a description of what the picture shows that never names the term or meaning: it is what a screen reader says and what review shows if the picture cannot load. Picture review modes (cue "image") are set on each card with update_card or add_cards, never on a deck, and ask only while the card has a described picture. A road sign would be reviewModes [{ "cue": "image", "target": "meaning" }]; until it has a described picture, a card of picture modes only is asked in the text mode with the same target instead.
+A card may have one picture, set with set_card_image from a picture in this conversation (file), a public link (url) or base64 bytes (data). If this app can fill in file, as ChatGPT does, send a picture the learner attached or you made here that way; otherwise use url or data. Give it a description of what the picture shows that never names the term or meaning: it is what a screen reader says and what review shows if the picture cannot load. Picture review modes (cue "image") are set on each card with update_card or add_cards, never on a deck, and ask only while the card has a described picture. A road sign would be reviewModes [{ "cue": "image", "target": "meaning" }]; until it has a described picture, a card of picture modes only is asked in the text mode with the same target instead.
 
 A card's hint may have a picture too: a memory scene that ties the term's sound to its meaning, set with set_card_image and role "hint". It shows only when the learner peeks at the hint, so make the scene vivid and specific to that hint; its description may name the meaning. It never replaces the card's own picture and never asks picture review.
 
@@ -854,46 +860,59 @@ export function buildMcpServer(principal: McpPrincipal): McpServer {
       }),
   );
 
+  const setsPicture = writeTool({ idempotent: false, overwrites: true, openWorld: true });
   server.registerTool(
     "set_card_image",
     {
       title: "Set a card's picture",
       description:
-        "Give a card its one picture, replacing any it has, or with role hint give its hint a picture, a memory scene shown when the learner peeks at the hint. Send a public http or https url, or base64 data. Lymi stores a private, normalized copy and never shows the link. JPEG, PNG, WebP and still GIF up to 10 MB; SVG and animation are refused. Pass the card's imageVersion as version so a newer change is not overwritten. A card picture's description that contains the term or meaning is refused with description_reveals_answer and the text it matched; a hint picture's may name the meaning. Needs write.",
+        "Give a card its one picture, replacing any it has, or with role hint give its hint a picture, a memory scene shown when the learner peeks at the hint. Send exactly one of file, a picture from this conversation; url, a public http or https link; or data, base64 bytes. Lymi stores a private, normalized copy and never shows the link. JPEG, PNG, WebP and still GIF up to 10 MB; SVG and animation are refused. Pass the card's imageVersion as version so a newer change is not overwritten. A card picture's description that contains the term or meaning is refused with description_reveals_answer and the text it matched; a hint picture's may name the meaning. Needs write.",
       inputSchema: z.object({
         cardId: Id,
         role: PictureRoleInput,
+        file: ConversationFile.optional(),
         url: CardImageImportInput.shape.url.optional(),
         data: z
           .base64()
           .max(Math.ceil((IMAGE_LIMITS.maxBytes * 4) / 3) + 4)
           .optional()
-          .describe("The picture's bytes, base64. Send this or url, not both."),
+          .describe("The picture's bytes, base64"),
         description: ImageDescription.optional().describe(
           "What the picture shows. For the card's picture, never naming the term or meaning",
         ),
         version: CardImagePatch.shape.version,
       }),
       outputSchema: CardOut,
-      ...writeTool({ idempotent: false, overwrites: true, openWorld: true }),
+      ...setsPicture,
+      _meta: { ...setsPicture._meta, ...FILE_INPUT_META },
     },
-    ({ cardId, role, url, data, description, version }) =>
+    ({ cardId, role, file, url, data, description, version }) =>
       run("set_card_image", async () => {
         requireWrite(principal);
         const images = imagesOf(principal);
-        if ((url === undefined) === (data === undefined)) {
-          throw new ServiceError("invalid", "Send either url or data.");
+        const fields = { description, version };
+        const sent = [file, url, data].filter((source) => source !== undefined);
+        if (sent.length !== 1) {
+          throw new ServiceError("invalid", "Send exactly one of file, url or data.");
         }
-        const card = url
-          ? await importCardImage(ctx, cardId, { url, description, version }, images, role)
-          : await uploadCardImage(
+        const card = file
+          ? await importCardImageFile(
               ctx,
               cardId,
-              Uint8Array.from(atob(data as string), (c) => c.charCodeAt(0)),
-              { description, version },
+              { downloadUrl: file.download_url, ...fields },
               images,
               role,
-            );
+            )
+          : url
+            ? await importCardImage(ctx, cardId, { url, ...fields }, images, role)
+            : await uploadCardImage(
+                ctx,
+                cardId,
+                Uint8Array.from(atob(data as string), (c) => c.charCodeAt(0)),
+                fields,
+                images,
+                role,
+              );
         return result(cardOut(card));
       }),
   );

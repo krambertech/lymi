@@ -1,0 +1,36 @@
+# How much to review: a level chosen in the sheet and the Adapt switch reach the account.
+appId: app.lymi
+name: How much to review
+---
+- runFlow: _open.yaml
+- tapOn: "You"
+- scrollUntilVisible:
+    element: "How much to review, Balanced"
+- takeScreenshot: 01-rows
+- tapOn: "How much to review, Balanced"
+- extendedWaitUntil:
+    visible: "You’ll remember about 90% of cards\\..*"
+    timeout: 10000
+- runFlow:
+    when:
+      true: ${PER_DAY != ""}
+    commands:
+      - extendedWaitUntil:
+          visible: ".*${PER_DAY}.*"
+          timeout: 10000
+- takeScreenshot: 02-sheet
+- tapOn: "Remember more.*"
+- extendedWaitUntil:
+    visible: "You’ll remember about 95% of cards\\..*"
+    timeout: 10000
+- takeScreenshot: 03-remember-more
+- runFlow: { file: _dismiss.yaml, env: { MARK: "^Applies to each card at its next review\\.$" } }
+- assertVisible: "How much to review, Remember more"
+# The row's text and its switch share the label; only the switch is checked.
+- tapOn:
+    text: "Adapt to my memory"
+    checked: true
+- extendedWaitUntil:
+    visible: "Off. Cards use the standard timing."
+    timeout: 8000
+- takeScreenshot: 04-adapt-off

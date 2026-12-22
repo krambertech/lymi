@@ -50,9 +50,17 @@ async function writePicture(
   );
 }
 
-export async function currentCard(card: Card): Promise<Card> {
+const withPicturesOf = (card: Card, { image, hintImage, imageVersion }: Card): Card => ({
+  ...card,
+  image,
+  hintImage,
+  imageVersion,
+});
+
+export async function withStoredPictures(card: Card): Promise<Card> {
   const rows = await api.deckCards(card.deckId).catch(() => []);
-  return rows.find((row) => row.card.id === card.id)?.card ?? card;
+  const stored = rows.find((row) => row.card.id === card.id)?.card;
+  return stored ? withPicturesOf(card, stored) : card;
 }
 
 export async function savePictures(
@@ -64,8 +72,8 @@ export async function savePictures(
   for (const role of ROLES) {
     const saved = await writePicture(latest, changes[role], role);
     if (!saved) continue;
-    latest = saved;
-    onSaved(saved, role);
+    latest = withPicturesOf(latest, saved);
+    onSaved(latest, role);
   }
 }
 
@@ -79,7 +87,7 @@ export async function addPictures(
     try {
       latest = (await writePicture(latest, pictures[role], role)) ?? latest;
     } catch {
-      latest = await currentCard(latest);
+      latest = await withStoredPictures(latest);
       const landed = role === "hint" ? latest.hintImage : latest.image;
       if (!landed) missed[role] = pictures[role];
     }

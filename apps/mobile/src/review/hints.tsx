@@ -2,9 +2,8 @@ import { useLingui } from "@lingui/react/macro";
 import { aiChoice } from "@lymi/client/ai-consent";
 import { ApiError, api, type Card, errorMessage } from "@lymi/client/api";
 import { settingsQuery } from "@lymi/client/queries";
-import { patchCard } from "@lymi/client/write-projections";
 import { writes } from "@lymi/client/writes";
-import { CARD_LIMITS, type CardPatch, hintable } from "@lymi/core";
+import { CARD_LIMITS, hintable } from "@lymi/core";
 import { EASE_OUT } from "@lymi/design";
 import { useQuery } from "@tanstack/react-query";
 import { GlassView } from "expo-glass-effect";
@@ -27,7 +26,7 @@ import Animated, {
 import { pictureWrite } from "../capture/form";
 import { HintPictureRow } from "../capture/hint-picture-row";
 import type { Picture } from "../capture/model";
-import { currentCard, savePictures } from "../capture/picture-writes";
+import { savePictures, withStoredPictures } from "../capture/picture-writes";
 import { HintPicture, pictureBox } from "../card/hint-picture";
 import { captureEvent } from "../telemetry/posthog";
 import { useGlass } from "../theme/glass";
@@ -331,20 +330,17 @@ export function HintSheet({
     const asked = opening.current;
     setPending(true);
     let written = worded ? null : editing;
-    let unsent: CardPatch = {};
     try {
       if (!written) {
-        const patch: CardPatch = { hint, ...(hint ? { hintSource: "manual" } : {}) };
-        const outcome = await writes.updateCard(editing, patch);
-        written = outcome.card;
-        if (outcome.queued) unsent = patch;
+        const patch = { hint, ...(hint ? { hintSource: "manual" as const } : {}) };
+        written = (await writes.updateCard(editing, patch)).card;
         onSaved(written);
       }
-      await savePictures(written, { hint: picture }, (saved) => onSaved(patchCard(saved, unsent)));
+      await savePictures(written, { hint: picture }, onSaved);
       if (opening.current === asked) onClose();
     } catch (e) {
       if (written && e instanceof ApiError && e.status === 409)
-        onSaved(patchCard(await currentCard(written), unsent));
+        onSaved(await withStoredPictures(written));
       alert(
         written ? t`Couldn’t change the picture.` : t`Couldn’t save the hint.`,
         errorMessage(e),

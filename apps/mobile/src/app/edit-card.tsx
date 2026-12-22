@@ -1,16 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { apiUrl, type Card, errorMessage } from "@lymi/client/api";
 import { deckCardsQuery } from "@lymi/client/queries";
-import { patchCard } from "@lymi/client/write-projections";
 import { writes } from "@lymi/client/writes";
-import {
-  type CardPatch,
-  exampleShown,
-  fitsExample,
-  isolate,
-  modeKey,
-  type ReviewModeKey,
-} from "@lymi/core";
+import { exampleShown, fitsExample, isolate, modeKey, type ReviewModeKey } from "@lymi/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
@@ -156,7 +148,6 @@ export default function EditCard() {
     setSaving(true);
     let written: Card | null = null;
     let pictureLanded = false;
-    let unsent: CardPatch = {};
     const keep = (saved: Card) => {
       cardEdited(saved);
       if (heldCard(saved.id)) holdCard(saved);
@@ -171,13 +162,11 @@ export default function EditCard() {
     };
     try {
       if (Object.keys(changes).length > 0) {
-        const outcome = await writes.updateCard(card, changes);
-        written = outcome.card;
-        if (outcome.queued) unsent = changes;
+        written = (await writes.updateCard(card, changes)).card;
         keep(written);
       }
       await savePictures(written ?? card, { picture, hint: hintPicture }, (saved, role) => {
-        keep(patchCard(saved, unsent));
+        keep(saved);
         if (role === "picture") pictureLanded = true;
       });
       if (pictureChanged) refresh();

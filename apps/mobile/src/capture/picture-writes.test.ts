@@ -58,6 +58,13 @@ describe("saving a card's pictures", () => {
     ]);
   });
 
+  it("keeps words still waiting to be sent, which the server's answer lacks", async () => {
+    const cards: Card[] = [];
+    const worded = { ...card, hint: "a maharaja" } as Card;
+    await savePictures(worded, { hint: photo("scene") }, (saved) => cards.push(saved));
+    expect(cards).toEqual([{ ...worded, imageVersion: "v2" }]);
+  });
+
   it("reports the picture that landed before the hint's was refused", async () => {
     upload.mockImplementationOnce(async () => ({ ...card, imageVersion: "v2" }));
     upload.mockImplementationOnce(async () => {

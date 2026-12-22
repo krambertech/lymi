@@ -3,7 +3,7 @@ import { refusedForAiConsent } from "@lymi/client/ai-consent";
 import { writes } from "@lymi/client/writes";
 import { CARD_LIMITS, hintable } from "@lymi/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Image, Loader2, Sparkle, X } from "lucide-react";
+import { ImagePlus, Loader2, Sparkle, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api, type Card, errorMessage } from "../lib/api";
 import { refreshAfterCardWrite, saveHintPicture } from "../lib/card-writes";
@@ -312,7 +312,7 @@ export function HintEditor({ card, onCancel, onSaved }: Props) {
             className={draftable ? "@md:-order-1" : "-ms-2 @md:-order-1"}
             onClick={pick}
           >
-            <Image />
+            <ImagePlus />
           </IconButton>
         ) : (
           <span className="enter-fade flex items-center @md:-order-1">

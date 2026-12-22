@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { cn } from "cn";
-import { Image, RefreshCw, X } from "lucide-react";
+import { Image, ImagePlus, RefreshCw, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useObjectUrl } from "../lib/avatar";
 import { useCardPicture } from "../lib/card-images";
@@ -88,7 +88,7 @@ export function HintPictureChin({ value, onFile, onClear, draggedOver }: Props) 
             "flex h-11 w-full items-center gap-2.5 px-3.5 text-ink-muted transition-colors duration-150 focus-visible:-outline-offset-2 hoverable:hover:bg-plate-hover hoverable:hover:text-ink-secondary md:h-10",
           )}
         >
-          <Image className="-mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <ImagePlus className="-mt-0.5 size-4 shrink-0" aria-hidden="true" />
           {desktop ? <Trans>Add, drop or paste a picture</Trans> : <Trans>Add a picture</Trans>}
         </button>
       ) : (

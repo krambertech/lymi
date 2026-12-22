@@ -5250,6 +5250,9 @@ msgstr "Okay"
 msgid "Older"
 msgstr "Older"
 
+msgid "On a break until {until}."
+msgstr "On a break until {until}."
+
 msgid "On iPhone"
 msgstr "On iPhone"
 

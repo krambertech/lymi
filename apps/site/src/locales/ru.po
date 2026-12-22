@@ -5251,6 +5251,9 @@ msgstr "Ладно"
 msgid "Older"
 msgstr "Раньше"
 
+msgid "On a break until {until}."
+msgstr "Перерыв до {until}."
+
 msgid "On iPhone"
 msgstr "На iPhone"
 

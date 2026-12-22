@@ -1,7 +1,7 @@
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import type { DesktopBridge, MacPreferences, MacUpdate } from "@lymi/client/desktop";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, inject, test, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import { messages } from "../../locales/en.po";
@@ -9,6 +9,8 @@ import { ThisMacSection } from "./this-mac-section";
 
 i18n.load("en", messages);
 i18n.activate("en");
+
+const runsInTheMacAppsChromium = inject("machine") === "desktop";
 
 /** Settings' This Mac against a stand-in for the Mac app, which keeps these settings itself. */
 let prefs: MacPreferences;
@@ -73,30 +75,36 @@ test("saves each switch on the Mac, and hiding the lantern turns off its count",
     .toBeVisible();
 });
 
-test("records a new shortcut with the current one paused, and refuses ⌥ alone", async () => {
-  renderSection();
-  const button = page.getByRole("button", { name: "Quick add shortcut: ⌃⌥L. Change" });
-  await userEvent.click(button);
-  expect(app.setRecordingShortcut).toHaveBeenCalledWith(true);
+test.runIf(runsInTheMacAppsChromium)(
+  "records a new shortcut with the current one paused, and refuses ⌥ alone",
+  async () => {
+    renderSection();
+    const button = page.getByRole("button", { name: "Quick add shortcut: ⌃⌥L. Change" });
+    await userEvent.click(button);
+    expect(app.setRecordingShortcut).toHaveBeenCalledWith(true);
 
-  await userEvent.keyboard("{Alt>}e{/Alt}");
-  expect(app.setPreference).not.toHaveBeenCalled();
-  await userEvent.keyboard("{Control>}{Alt>}k{/Alt}{/Control}");
-  expect(app.setPreference).toHaveBeenCalledWith("shortcut", "Control+Alt+K");
-  expect(app.setRecordingShortcut).toHaveBeenLastCalledWith(false);
-  await expect
-    .element(page.getByRole("button", { name: "Quick add shortcut: ⌃⌥K. Change" }))
-    .toBeVisible();
-});
+    await userEvent.keyboard("{Alt>}e{/Alt}");
+    expect(app.setPreference).not.toHaveBeenCalled();
+    await userEvent.keyboard("{Control>}{Alt>}k{/Alt}{/Control}");
+    expect(app.setPreference).toHaveBeenCalledWith("shortcut", "Control+Alt+K");
+    expect(app.setRecordingShortcut).toHaveBeenLastCalledWith(false);
+    await expect
+      .element(page.getByRole("button", { name: "Quick add shortcut: ⌃⌥K. Change" }))
+      .toBeVisible();
+  },
+);
 
-test("says so when another app already holds the shortcut", async () => {
-  renderSection();
-  await userEvent.click(page.getByRole("button", { name: "Quick add shortcut: ⌃⌥L. Change" }));
-  await userEvent.keyboard("{Meta>} {/Meta}");
-  await expect
-    .element(page.getByText("Another app already uses that shortcut. Try a different one."))
-    .toBeVisible();
-});
+test.runIf(runsInTheMacAppsChromium)(
+  "says so when another app already holds the shortcut",
+  async () => {
+    renderSection();
+    await userEvent.click(page.getByRole("button", { name: "Quick add shortcut: ⌃⌥L. Change" }));
+    await userEvent.keyboard("{Meta>} {/Meta}");
+    await expect
+      .element(page.getByText("Another app already uses that shortcut. Try a different one."))
+      .toBeVisible();
+  },
+);
 
 test("offers System Settings until macOS allows reading the selection", async () => {
   renderSection();

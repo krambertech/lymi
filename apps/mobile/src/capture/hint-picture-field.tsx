@@ -188,7 +188,8 @@ export function HintPictureButton(props: HintPictureProps) {
         disabled={!!props.disabled}
         accessibilityRole="button"
         accessibilityLabel={removeLabel}
-        className="absolute -end-6 -top-7 size-11 items-start justify-end ps-1.5 pb-0.5"
+        className="absolute size-11 items-start justify-end"
+        style={{ top: -28, end: -24, paddingStart: 6, paddingBottom: 2 }}
       >
         <View className="size-[22px] items-center justify-center rounded-full border-2 border-plate bg-ink">
           <Icon name="close" size={12} colour={p.plate} />

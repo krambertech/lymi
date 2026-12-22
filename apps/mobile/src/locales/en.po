@@ -924,6 +924,9 @@ msgstr "A new key replaces this one, and this one stops working."
 msgid "A PDF, or a text file such as a transcript"
 msgstr "A PDF, or a text file such as a transcript"
 
+msgid "a picture with no description"
+msgstr "a picture with no description"
+
 msgid "A pop-up dictionary for Chrome, Edge and Firefox. Hold Shift over a word on any page and press + to add it as a card, with its reading, its meaning and the sentence you read it in."
 msgstr "A pop-up dictionary for Chrome, Edge and Firefox. Hold Shift over a word on any page and press + to add it as a card, with its reading, its meaning and the sentence you read it in."
 
@@ -1896,6 +1899,9 @@ msgstr "Couldn’t load tags"
 
 msgid "Couldn’t load the join link"
 msgstr "Couldn’t load the join link"
+
+msgid "Couldn’t load the picture"
+msgstr "Couldn’t load the picture"
 
 msgid "Couldn’t load this card"
 msgstr "Couldn’t load this card"

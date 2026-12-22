@@ -8,6 +8,7 @@ import type {
 } from "@tanstack/react-query-persist-client";
 import { AppState } from "react-native";
 import { API_URL } from "../auth/client";
+import { forgetPictures } from "../card/kept-pictures";
 import { cacheStore, captureStore, todayStore } from "./kept";
 import { queryStore } from "./query-store";
 
@@ -90,12 +91,13 @@ function forgetCache() {
 }
 
 /**
- * Drops what the phone keeps for whoever was signed in: the cache, Add a word's carried-over choices
- * and the closed rest-day banner. The outboxes stay until `claimWrites` finds a different learner.
+ * Drops what the phone keeps for whoever was signed in: the cache, the pictures kept for offline
+ * review, Add a word's carried-over choices and the closed rest-day banner. The outboxes stay until `claimWrites` finds a different learner.
  */
 export function forgetLearner(qc: QueryClient) {
   qc.clear();
   forgetCache();
+  forgetPictures();
   captureStore.clearAll();
   todayStore.clearAll();
   forgetOpenedReviewSessions();

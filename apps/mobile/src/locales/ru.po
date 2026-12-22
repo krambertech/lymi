@@ -924,6 +924,9 @@ msgstr "Новый ключ заменит этот, и этот переста�
 msgid "A PDF, or a text file such as a transcript"
 msgstr "PDF или текстовый файл, например транскрипт"
 
+msgid "a picture with no description"
+msgstr "изображение без описания"
+
 msgid "A pop-up dictionary for Chrome, Edge and Firefox. Hold Shift over a word on any page and press + to add it as a card, with its reading, its meaning and the sentence you read it in."
 msgstr "Всплывающий словарь для Chrome, Edge и Firefox. Наведи курсор на слово на любой странице, удерживая Shift, и нажми +, чтобы добавить его как карточку вместе с чтением, значением и предложением, в котором оно встретилось."
 
@@ -1896,6 +1899,9 @@ msgstr "Не удалось загрузить теги"
 
 msgid "Couldn’t load the join link"
 msgstr "Не удалось загрузить ссылку для присоединения"
+
+msgid "Couldn’t load the picture"
+msgstr "Не удалось загрузить изображение"
 
 msgid "Couldn’t load this card"
 msgstr "Не удалось загрузить эту карточку"

@@ -209,6 +209,7 @@ const JYUTPING_SINCE = { ios: "0.0.7" };
 const STRESS_SINCE = { ru: { ios: "0.0.4" }, uk: { ios: "0.0.8" } };
 /** The first phone release that draws a Tamil card's reading over each word. */
 const WORD_READING_SINCE = { ios: "0.0.6" };
+const HINT_PICTURE_SINCE = { ios: "1.0.2", android: "1.0.2" };
 
 review.post(
   "/grade",
@@ -232,6 +233,7 @@ review.post(
           uk: clientSupports(c, STRESS_SINCE.uk),
         },
         byWord: clientSupports(c, WORD_READING_SINCE),
+        hintPicture: clientSupports(c, HINT_PICTURE_SINCE),
       }),
     ),
 );

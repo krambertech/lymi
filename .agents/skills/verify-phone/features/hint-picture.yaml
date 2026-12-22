@@ -1,0 +1,78 @@
+# Hint picture: a scene alone hides behind Peek at your hint and locks Easy, and a scene with words arrives with the answer.
+appId: app.lymi
+name: Hint picture
+---
+- runFlow: _open.yaml
+- openLink: lymi://review?deck=${SCENE_DECK}
+- extendedWaitUntil:
+    visible: ".*Tap to reveal"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: 01-scene-only-cue
+# The unrevealed card is one element to VoiceOver, so Peek at your hint, at its foot, is tapped where it sits.
+- tapOn:
+    point: "50%,91%"
+- waitForAnimationToEnd
+- takeScreenshot: 02-scene-only-peeked
+- tapOn:
+    point: "50%,75%"
+- extendedWaitUntil:
+    visible: "^Good.*"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: 03-scene-only-revealed
+- longPressOn:
+    point: "50%,72%"
+- waitForAnimationToEnd
+- takeScreenshot: 04-menu-edit-hint
+- tapOn:
+    point: "50%,10%"
+- waitForAnimationToEnd
+- tapOn: "^Good.*"
+# The end asks about reminders once per install, so its buttons are stepped through whichever they are.
+- extendedWaitUntil:
+    visible: "^(Next|Done)$"
+    timeout: 20000
+- repeat:
+    times: 4
+    while:
+      visible: "^(Next|Not now|Done)$"
+    commands:
+      - tapOn: "^(Next|Not now|Done)$"
+      - waitForAnimationToEnd
+- openLink: lymi://review?deck=${BOTH_DECK}
+- extendedWaitUntil:
+    visible: ".*Tap to reveal"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: 05-both-cue
+- tapOn:
+    point: "50%,75%"
+- extendedWaitUntil:
+    visible: "^Good.*"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: 06-both-revealed-without-a-peek
+- tapOn: "^Good.*"
+- extendedWaitUntil:
+    visible: "^(Next|Done)$"
+    timeout: 20000
+- repeat:
+    times: 4
+    while:
+      visible: "^(Next|Not now|Done)$"
+    commands:
+      - tapOn: "^(Next|Not now|Done)$"
+      - waitForAnimationToEnd
+- openLink: lymi://library/card/${BOTH_CARD}?deck=${BOTH_DECK}
+- extendedWaitUntil:
+    visible: "Hint.*"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 07-card-page-both
+- openLink: lymi://library/card/${SCENE_CARD}?deck=${SCENE_DECK}
+- extendedWaitUntil:
+    visible: "Hint.*"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 08-card-page-scene-only

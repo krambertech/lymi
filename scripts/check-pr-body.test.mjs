@@ -149,7 +149,7 @@ test("reads the description from the environment, fails a person and only warns 
     spawnSync(process.execPath, [fileURLToPath(new URL("./check-pr-body.mjs", import.meta.url))], {
       input: `${SERVICE}\0`,
       encoding: "utf8",
-      env: { PR_TITLE: "fix(core): x", PR_BODY: "", PR_AUTHOR_TYPE: author },
+      env: { PR_TITLE: "fix(core): keep the draw order", PR_BODY: "", PR_AUTHOR_TYPE: author },
     });
   const person = run("User");
   assert.equal(person.status, 1);
@@ -157,6 +157,26 @@ test("reads the description from the environment, fails a person and only warns 
   const bot = run("Bot");
   assert.equal(bot.status, 0);
   assert.match(bot.stderr, /no “Review: …” line/);
+});
+
+test("fails a title that main would not take, for a person and for a bot", () => {
+  const run = (title, author) =>
+    spawnSync(process.execPath, [fileURLToPath(new URL("./check-pr-body.mjs", import.meta.url))], {
+      input: `${DOC}\0`,
+      encoding: "utf8",
+      env: { PR_TITLE: title, PR_BODY: body(), PR_AUTHOR_TYPE: author },
+    }).status;
+  for (const author of ["User", "Bot"]) {
+    assert.equal(run("docs(repo): explain local setup", author), 0);
+    for (const title of [
+      "",
+      "Explain local setup",
+      "docs(repo): explain local setup.",
+      "docs(repo): explain local setup (#12)",
+      `docs(repo): ${"a".repeat(61)}`,
+    ])
+      assert.equal(run(title, author), 1, title);
+  }
 });
 
 test("shared design styles are rendered UI", () => {

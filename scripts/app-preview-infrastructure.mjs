@@ -264,17 +264,6 @@ async function previewWorkflows(client, workerName) {
   return result.filter((workflow) => workflow.name.startsWith(`${workerName}-`));
 }
 
-// A first deploy that loses Cloudflare's 10007 race leaves the Worker with workers.dev and preview URLs off.
-async function workerReady(client, name) {
-  const subdomain = await cfRequest(
-    client,
-    `/workers/scripts/${encodeURIComponent(name)}/subdomain`,
-    {},
-    true,
-  );
-  return Boolean(subdomain?.enabled && subdomain?.previews_enabled);
-}
-
 async function ensure(find, create) {
   const existing = await find();
   if (existing) return existing;
@@ -296,8 +285,7 @@ export async function ensurePreviewInfrastructure({
   if (!accountId || !token) throw new Error("Cloudflare preview credentials are required");
   const names = previewNames(prNumber);
   const client = { accountId, token, fetchImpl };
-  const [ready, { subdomain }, database, namespace, bucket] = await Promise.all([
-    workerReady(client, names.workerName),
+  const [{ subdomain }, database, namespace, bucket] = await Promise.all([
     cfRequest(client, "/workers/subdomain"),
     ensure(
       () => exactD1(client, names.databaseName),
@@ -329,7 +317,6 @@ export async function ensurePreviewInfrastructure({
     previewUrl: `https://${names.alias}-${names.workerName}.${subdomain}.workers.dev`,
     databaseId: database.uuid,
     namespaceId: namespace.id,
-    workerReady: ready,
   };
 }
 
@@ -501,7 +488,6 @@ async function prepareFromCli([prNumber, inputPath, outputPath, secretsPath]) {
         `entry_url=${entryUrl}`,
         `preview_url=${infrastructure.previewUrl}`,
         `database_name=${infrastructure.names.databaseName}`,
-        `worker_ready=${infrastructure.workerReady}`,
       ].join("\n")}\n`,
     );
   }

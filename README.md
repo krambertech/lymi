@@ -96,7 +96,7 @@ Edit the source and re-run its generator, because the next run overwrites a hand
 | `packages/core/src/scheduler-snapshot/histories.json` | growing the corpus, never beside a scheduler change | `pnpm --filter @lymi/core schedules --histories` |
 | `packages/design/src/tokens.gen.ts`, `packages/design/uniwind.gen.css`, `apps/desktop/src/colours.gen.ts` | changing `packages/design/tokens.css` | `node scripts/check-design-docs.mjs --write` |
 | `packages/design/fonts/onest-cyrillic-wght-normal.woff2` | updating `@fontsource-variable/onest` | `python3 packages/design/scripts/onest-stress.py` (needs `pip install fonttools brotli`) |
-| `apps/mobile/assets/symbols/` | changing `apps/mobile/src/ui/icons.tsx` or the lantern in `packages/design/src/lantern.ts` | `pnpm --filter @lymi/mobile symbols` (needs `brew install swiftdraw`) |
+| `apps/mobile/assets/symbols/` | changing `apps/mobile/src/ui/icons.tsx` or the lantern in `packages/design/src/lantern.ts` | `pnpm --filter @lymi/mobile symbols` for new and changed icons, with `--all` after changing the lantern or upgrading Lucide (needs `brew install swiftdraw`) |
 | `apps/desktop/assets/trayTemplate.png`, `trayTemplate@2x.png` | changing `tray.svg` | `pnpm --filter @lymi/desktop tray-icon` (needs `rsvg-convert`) |
 | `apps/desktop/assets/icon.png`, `icon.icns` | changing `icon.svg` | `pnpm --filter @lymi/desktop app-icon` (needs `rsvg-convert`) |
 | `apps/desktop/assets/dmg-background.tiff` | changing the download window | `pnpm --filter @lymi/desktop dmg-background` |

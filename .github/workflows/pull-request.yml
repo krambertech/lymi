@@ -19,7 +19,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Validate pull request description
+      - name: Validate pull request title and description
         shell: bash
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}

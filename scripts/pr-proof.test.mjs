@@ -96,6 +96,12 @@ test("the PR gate checks the screenshot and the patch, including after a merge f
   const result = upload();
   assert.equal(result.status, 0, result.stderr);
   check(0);
+  const long = cli("check-pr-body.mjs", [
+    pr,
+    `${title} after the learner grades it with the keyboard`,
+  ]);
+  assert.equal(long.status, 1);
+  assert.match(long.stderr, /the title is 82 characters; the maximum is 72/);
   const published = readFileSync(pr, "utf8");
   writeFileSync(pr, published.replace("01-review.png", "nonexistent.png"));
   check(1);

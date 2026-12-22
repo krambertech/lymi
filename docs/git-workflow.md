@@ -49,7 +49,7 @@ Start from [the pull request template](../.github/pull_request_template.md). Ope
 
 **A reader should get the change from the first screen.** Open each section with its result in a sentence, and fold the evidence behind it, such as the checks table, review findings and extra screenshots, in a `<details>` block whose `<summary>` names what is inside. Keep the emoji in the template's section titles and add no others, except ✅ and ⚠️ in the checks table. Folding hides nothing from agents, which read the whole text. GitHub copies the description into the squash commit, so `git log` shows the fold tags as plain HTML.
 
-**`scripts/check-pr-body.mjs` fails a description that breaks the template.** The Pull request workflow runs it, and runs it again when the description is edited, without running CI again. Run it first with `pnpm pr:check <body file> "<title>"`.
+**`scripts/check-pr-body.mjs` fails a title `main` would not take or a description that breaks the template.** The Pull request workflow runs it, and runs it again when the title or description is edited, without running CI again. Run it first with `pnpm pr:check <body file> "<title>"`.
 
 | When | The description has |
 | --- | --- |
@@ -66,7 +66,7 @@ An inline review comment raises one actionable defect, its consequence and the s
 
 ## Merge a pull request
 
-The [ruleset for `main`](../.github/main-required-checks.json) requires two checks from GitHub Actions. [CI aggregate](testing.md#ci-policy) covers planning, quality, flow models and the selected browser tests. `description` checks the pull request body again after each edit. The repository administrator applies this ruleset in GitHub. Editing the JSON alone leaves the live rules unchanged.
+The [ruleset for `main`](../.github/main-required-checks.json) requires two checks from GitHub Actions. [CI aggregate](testing.md#ci-policy) covers planning, quality, flow models and the selected browser tests. `description` checks the pull request title and body again after each edit. The repository administrator applies this ruleset in GitHub. Editing the JSON alone leaves the live rules unchanged.
 
 Merge with **Squash and merge** after CI passes and review threads are resolved. Check that the generated commit title matches the pull request title. GitHub uses the pull request description as the commit body and deletes the branch after merging.
 

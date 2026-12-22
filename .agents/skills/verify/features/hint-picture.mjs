@@ -141,7 +141,7 @@ export default async function drive({ page, step, api, expect }) {
   await step(
     "Edit hint in review shows the scene, and replacing it lands on the card",
     async () => {
-      await page.getByRole("button", { name: "Card options" }).click();
+      await page.getByRole("button", { name: "Card options" }).press("Enter");
       await page.getByRole("menuitem", { name: "Edit hint" }).click();
       const editor = page
         .locator("form")

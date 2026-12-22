@@ -17,4 +17,4 @@ While drafting, the button is named **Drafting a hint…** and no second status 
 ## Gotchas
 
 - The recipe answers `POST /api/cards/<id>/hint-draft` itself, so it needs no AI key and holds the drafting state until it has checked it.
-- The menu appears only after the reveal.
+- The menu appears only after the reveal. On a phone a tap on the card opens it and its button is for a screen reader alone, so the recipe presses the button with Enter.

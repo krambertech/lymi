@@ -18,6 +18,7 @@ import { ExampleFigure } from "./ExampleFigure";
 import { FilterFieldsFigure } from "./FilterFieldsFigure";
 import { FuriganaFigure } from "./FuriganaFigure";
 import { HighlightCardFigure } from "./HighlightCardFigure";
+import { HintPictureFigure } from "./HintPictureFigure";
 import { HookFigure } from "./HookFigure";
 import { ImportantFigure } from "./ImportantFigure";
 import { ImportSourcesFigure } from "./ImportSourcesFigure";
@@ -75,6 +76,7 @@ const FIGURES: Record<ChangelogFigureName, ComponentType> = {
   iphone: IPhoneFigure,
   android: AndroidFigure,
   formulas: FormulasFigureWithKatexLoadedOnlyHere,
+  "hint-picture": HintPictureFigure,
 };
 
 interface Props {

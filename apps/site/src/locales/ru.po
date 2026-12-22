@@ -634,6 +634,9 @@ msgstr "Колода в Lymi"
 msgid "A machine that runs pods"
 msgstr "Машина, на которой работают поды"
 
+msgid "A maharaja waves from the door of his little house."
+msgstr "Махараджа машет из дверей своего домика."
+
 msgid "A major chord with a minor seventh, built on the fifth note of the key"
 msgstr "Мажорный аккорд с малой септимой, построенный на пятой ступени тональности"
 

@@ -633,6 +633,9 @@ msgstr "A Lymi deck"
 msgid "A machine that runs pods"
 msgstr "A machine that runs pods"
 
+msgid "A maharaja waves from the door of his little house."
+msgstr "A maharaja waves from the door of his little house."
+
 msgid "A major chord with a minor seventh, built on the fifth note of the key"
 msgstr "A major chord with a minor seventh, built on the fifth note of the key"
 

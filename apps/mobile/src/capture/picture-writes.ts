@@ -79,8 +79,9 @@ export async function afterFailure(
   seen: Card,
   changes: PictureChanges,
 ): Promise<{ card: Card; seen: Card; conflict: boolean } | null> {
-  const conflict = error instanceof ApiError && error.status === 409;
-  if (error instanceof ApiError && error.status < 500 && !conflict) return null;
+  const status = error instanceof ApiError ? error.status : 0;
+  const conflict = status === 409;
+  if (status >= 400 && status < 500 && !conflict) return null;
   const stored = await storedCard(card);
   if (!stored) return null;
   return {

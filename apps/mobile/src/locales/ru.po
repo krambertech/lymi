@@ -4831,6 +4831,9 @@ msgstr "Ссылка перестанет работать навсегда. Т�
 msgid "The pages and text you added aren’t kept."
 msgstr "Добавленные страницы и текст не сохранятся."
 
+msgid "The picture changed in the meantime, so its description wasn’t saved."
+msgstr "Изображение тем временем изменилось, поэтому его описание не сохранено."
+
 msgid "The picture changed in the meantime. Save again to keep your change."
 msgstr "Изображение тем временем изменилось. Сохрани ещё раз, чтобы оставить своё изменение."
 

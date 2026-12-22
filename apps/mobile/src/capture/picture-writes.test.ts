@@ -127,7 +127,9 @@ describe("a picture changed elsewhere while the form was open", () => {
 
   it("can take off a picture that landed though its answer was lost", async () => {
     stored.mockResolvedValue([{ card: theirs, state: null }]);
-    const after = await afterFailure(new Error("lost"), card, card, { hint: photo("mine") });
+    const after = await afterFailure(new ApiError(0, "No connection"), card, card, {
+      hint: photo("mine"),
+    });
     expect(after?.conflict).toBe(false);
     await savePictures(card, after!.seen, { hint: null }, () => {});
     expect(archive).toHaveBeenCalledWith("c1", "v1", "hint");
@@ -136,7 +138,7 @@ describe("a picture changed elsewhere while the form was open", () => {
   it("leaves a picture the learner never tried to add out of a retry", async () => {
     stored.mockResolvedValue([{ card: theirs, state: null }]);
     const changes = { picture: photo("own"), hint: null };
-    const after = await afterFailure(new Error("lost"), card, card, changes);
+    const after = await afterFailure(new ApiError(0, "No connection"), card, card, changes);
     expect(after?.seen.hintImage).toBeNull();
   });
 

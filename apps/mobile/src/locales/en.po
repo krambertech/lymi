@@ -4831,6 +4831,9 @@ msgstr "The link stops working for good. People who joined stay."
 msgid "The pages and text you added aren’t kept."
 msgstr "The pages and text you added aren’t kept."
 
+msgid "The picture changed in the meantime, so its description wasn’t saved."
+msgstr "The picture changed in the meantime, so its description wasn’t saved."
+
 msgid "The picture changed in the meantime. Save again to keep your change."
 msgstr "The picture changed in the meantime. Save again to keep your change."
 

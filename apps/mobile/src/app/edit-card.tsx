@@ -196,9 +196,11 @@ export default function EditCard() {
         written || Object.keys(changes).length === 0
           ? t`Couldn’t change the picture.`
           : t`Couldn’t save the card.`,
-        after?.conflict
-          ? t`The picture changed in the meantime. Save again to keep your change.`
-          : errorMessage(e),
+        gone
+          ? t`The picture changed in the meantime, so its description wasn’t saved.`
+          : after?.conflict
+            ? t`The picture changed in the meantime. Save again to keep your change.`
+            : errorMessage(e),
       );
     }
   };

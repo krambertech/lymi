@@ -10,6 +10,7 @@ import { SeriesDemo } from "../landing/SeriesDemo";
 import { Localized } from "../Localized";
 import { ActivityFigure } from "./ActivityFigure";
 import { AndroidFigure } from "./AndroidFigure";
+import { BreakFigure } from "./BreakFigure";
 import { CantoneseTamilFigure } from "./CantoneseTamilFigure";
 import { CommandMenuFigure } from "./CommandMenuFigure";
 import { DeckAiFigure } from "./DeckAiFigure";
@@ -77,6 +78,7 @@ const FIGURES: Record<ChangelogFigureName, ComponentType> = {
   android: AndroidFigure,
   formulas: FormulasFigureWithKatexLoadedOnlyHere,
   "hint-picture": HintPictureFigure,
+  "plan-a-break": BreakFigure,
 };
 
 interface Props {

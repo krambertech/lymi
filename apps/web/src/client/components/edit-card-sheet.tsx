@@ -11,6 +11,7 @@ import {
   landedBefore,
   refreshAfterCardWrite,
   savePicture,
+  seenAfterConflict,
   withPicturesOf,
 } from "../lib/card-writes";
 import { useOverlayShape } from "../lib/device";
@@ -61,6 +62,8 @@ export function EditCardSheet({
   // Held while the sheet closes, so its contents do not vanish mid-animation.
   const [shown, setShown] = useState(card);
   if (card && card !== shown) setShown(card);
+  const [seen, setSeen] = useState(card);
+  if (card?.id !== seen?.id) setSeen(card);
   const draft = useRef<CardFormDraft | null>(null);
   const landed = useRef<{ from: Card; card: Card } | null>(null);
   const [restored, setRestored] = useState<{ draft: CardFormDraft; key: number } | null>(null);
@@ -95,7 +98,7 @@ export function EditCardSheet({
   };
 
   const submit = async (values: CardFormValues): Promise<CardFormOutcome | undefined> => {
-    if (!card) return;
+    if (!card || !seen) return;
     const base = landed.current?.from === card ? landed.current.card : card;
     const id = ++attempt.current;
     dispatch({ type: "save" });
@@ -109,7 +112,7 @@ export function EditCardSheet({
       saved = written;
       const latest = queued
         ? written
-        : ((await savePicture(withPicturesOf(written, base), values)) ?? written);
+        : ((await savePicture(withPicturesOf(written, seen), values)) ?? written);
       landed.current = null;
       await refreshAfterCardWrite(qc, card.id);
       if (queued) {
@@ -129,8 +132,13 @@ export function EditCardSheet({
       return undefined;
     } catch (e) {
       // Released first: the refresh waits on refetches a stalled connection may never answer.
-      const message = errorMessage(e);
       const partial = landedBefore(e);
+      const known = partial ? withPicturesOf(seen, partial) : seen;
+      const conflict = await seenAfterConflict(e, { ...known, deckId: saved.deckId });
+      if (id === attempt.current) setSeen(conflict ?? known);
+      const message = conflict
+        ? t`The picture changed in the meantime. Save again to keep your change.`
+        : errorMessage(e);
       if (partial) {
         landed.current = { from: card, card: partial };
         saved = partial;

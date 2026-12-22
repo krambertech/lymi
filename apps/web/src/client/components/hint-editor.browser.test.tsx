@@ -248,7 +248,13 @@ test("a picture added elsewhere stays when only the words are saved", async () =
 });
 
 test("a picture refused as out of date says so, and saving again sends it with the new version", async () => {
-  const fresh = { ...queueItem.card, hint: null, hintImage: scene, imageVersion: "v2" };
+  const fresh = {
+    ...queueItem.card,
+    hint: "Written by an assistant",
+    hintImage: scene,
+    imageVersion: "v2",
+  };
+  const update = vi.spyOn(writes, "updateCard");
   vi.spyOn(api, "deckCards").mockResolvedValue([{ card: fresh, state: null }]);
   const upload = vi
     .spyOn(api, "uploadCardImage")
@@ -263,6 +269,7 @@ test("a picture refused as out of date says so, and saving again sends it with t
   await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => saved.mock.calls.length).toBe(1);
   expect(upload.mock.calls.map((call) => call[2])).toEqual([queueItem.card.imageVersion, "v2"]);
+  expect(update).not.toHaveBeenCalled();
 });
 
 test("a hint that is only a picture can be removed", async () => {

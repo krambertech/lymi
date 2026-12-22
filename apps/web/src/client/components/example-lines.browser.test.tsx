@@ -101,3 +101,42 @@ describe("the example block's speaker", () => {
     );
   });
 });
+
+describe("an example's block", () => {
+  async function inset(props: Parameters<typeof ExampleLines>[0]) {
+    await render(
+      <I18nProvider i18n={i18n}>
+        <div data-testid="column" style={{ width: 320 }}>
+          <ExampleLines {...props} />
+        </div>
+      </I18nProvider>,
+    );
+    const column = page.getByTestId("column").element().getBoundingClientRect();
+    const sentence = page.getByText(props.example).element().getBoundingClientRect();
+    return sentence.left - column.left;
+  }
+
+  test("is left out when the card has no language and no audio, so the sentence starts at the edge", async () => {
+    expect(
+      await inset({
+        example: "Taking a job instead of a degree gives up its later salary.",
+        quiet: true,
+      }),
+    ).toBe(0);
+  });
+
+  test("stays when an example with no language has a speaker", async () => {
+    expect(
+      await inset({
+        example: "Te echo de menos cada día.",
+        translation: "I miss you every day.",
+        speaker: <button type="button">Play example</button>,
+      }),
+    ).toBeGreaterThan(0);
+    await expect.element(page.getByRole("button", { name: "Play example" })).toBeVisible();
+  });
+
+  test("stays on a language card with no speaker", async () => {
+    expect(await inset({ example: "Der Hund schläft.", language: "de" })).toBeGreaterThan(0);
+  });
+});

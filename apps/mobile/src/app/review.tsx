@@ -1294,6 +1294,7 @@ function CardPlate({
                               plain={separate}
                               lang={card.language}
                               translation={translation}
+                              quiet
                               speaker={exampleSound && <ExampleAudioButton sound={exampleSound} />}
                             />
                           </ExamplePress>

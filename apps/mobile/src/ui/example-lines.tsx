@@ -21,6 +21,7 @@ export function ExampleLines({
   translationLines,
   speaker,
   speakerRoom,
+  quiet,
 }: {
   text: string;
   lang?: string | null | undefined;
@@ -32,16 +33,18 @@ export function ExampleLines({
   translationLines?: number | undefined;
   speaker?: ReactNode;
   speakerRoom?: boolean | undefined;
+  quiet?: boolean | undefined;
 }) {
   const { i18n } = useLingui();
+  const boxed = !!lang || !!speaker || !!speakerRoom;
   return (
-    <View className="gap-1 rounded-lg bg-plate-nested px-3.5 py-3">
+    <View className={boxed ? "gap-1 rounded-lg bg-plate-nested px-3.5 py-3" : "gap-1"}>
       <View style={speaker || speakerRoom ? { paddingEnd: SPEAKER_ROOM } : null}>
         <ExampleText
           text={text}
           known={known}
           plain={plain}
-          className="text-md text-ink"
+          className={!boxed && quiet ? "text-md text-ink-secondary" : "text-md text-ink"}
           lang={lang}
           lines={lines}
         />

@@ -6,6 +6,7 @@ import { useKnownReadings } from "@lymi/client/known-readings";
 import { cardHistoryQuery } from "@lymi/client/queries";
 import { writes } from "@lymi/client/writes";
 import {
+  canPlayExample,
   type EnrichedField,
   isolate,
   pitchPattern,
@@ -363,7 +364,7 @@ export default function CardPage() {
           lang={card.language}
           translation={translation}
           translating={translating}
-          speakerRoom={!!exampleSound}
+          speakerRoom={canPlayExample(card)}
         />
         {owner && translation && card.exampleTranslationStale && (
           <Text className="text-sm text-ink-muted">

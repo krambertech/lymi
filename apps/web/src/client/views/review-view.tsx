@@ -14,6 +14,7 @@ import {
   type ReviewAid,
   shownTranslation,
   sourceLink,
+  canPlayExample,
   termShowsPronunciation,
   textDirection,
 } from "@lymi/core";
@@ -711,12 +712,11 @@ export function ReviewCard({
             known={knownReadings}
             plain={separate}
             translation={translation}
+            quiet
             speaker={
-              measure ? (
-                <ExamplePlace card={card} />
-              ) : (
-                exampleSound && <ExampleAudioButton sound={exampleSound} />
-              )
+              measure
+                ? canPlayExample(card) && <ExamplePlace card={card} />
+                : exampleSound && <ExampleAudioButton sound={exampleSound} />
             }
             onPlay={
               measure || !exampleSound

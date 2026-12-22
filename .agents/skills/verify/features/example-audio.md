@@ -8,11 +8,11 @@ A deck's card, or review after **Reveal the card**: the speaker in the corner of
 
 ## Drive
 
-[`example-audio.mjs`](example-audio.mjs), as `long` from Library: open **Lange Karten**, then **der Hund**, and press **Play example**.
+[`example-audio.mjs`](example-audio.mjs), as `long` from Library: open **Lange Karten**, then **der Hund**, and press **Play example**; then open **Economics**, then **Opportunity cost**.
 
 ## End state
 
-The card page has **Say der Hund** and **Play example**. A press asks `/api/audio/<id>/example`; with a speech provider configured it answers `audio/*`, the sound starts and the control reads **Replay example**. A local server without one answers 503 and the control turns red with **Couldn’t play the example. Try again in a moment.**
+The card page has **Say der Hund** and **Play example**. A press asks `/api/audio/<id>/example`; with a speech provider configured it answers `audio/*`, the sound starts and the control reads **Replay example**. A local server without one answers 503 and the control turns red with **Couldn’t play the example. Try again in a moment.** **Opportunity cost**, on a deck with no language, shows its example with no **Play example**; its screenshot shows plain text with no block.
 
 ## Gotchas
 

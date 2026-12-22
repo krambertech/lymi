@@ -319,6 +319,10 @@
     {
       "name": "0079_sad_banshee.sql",
       "sha256": "4987d2480a45b1c9cc322b4e449958d00f85e30cba3f0e59dc3f2d5d56769e20"
+    },
+    {
+      "name": "0080_whole_cammi.sql",
+      "sha256": "00bd549c6d8f33e2d6ff4355bad582eed8c4da200b203ce46de744cb3e8b81aa"
     }
   ]
 }

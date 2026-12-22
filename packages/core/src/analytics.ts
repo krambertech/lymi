@@ -5,7 +5,13 @@ import { LANGUAGE_RECORDS, languageKey, READING_ENGINES, type RecordTag } from "
 import { NOTATION_KINDS } from "./notation";
 import { ReminderMessage } from "./reminders";
 import { LINK_REFUSALS } from "./responses/lessons";
-import { AI_CONSENT_PLACES, PRONUNCIATION_DISPLAYS, ReviewAid, ReviewModeKey } from "./types";
+import {
+  AI_CONSENT_PLACES,
+  MAX_BREAK_DAYS,
+  PRONUNCIATION_DISPLAYS,
+  ReviewAid,
+  ReviewModeKey,
+} from "./types";
 
 export const ANALYTICS_SCHEMA_VERSION = 1;
 export const INTERNAL_ACCOUNT_IDS = new Set([
@@ -327,6 +333,15 @@ export const analyticsEvents = {
   }),
   streak_ended: z.object({ streak_days: count }),
   rest_day_used: z.object({ streak_days: count }),
+  break_planned: z.object({
+    days: z.number().int().min(1).max(MAX_BREAK_DAYS),
+    lead_days: count,
+    edited: z.boolean(),
+  }),
+  break_ended: z.object({
+    stage: z.enum(["planned", "running"]),
+    days_left: z.number().int().min(0).max(MAX_BREAK_DAYS),
+  }),
   hint_added: z.object({ source: z.enum(["lesson", "ai", "manual"]) }),
   hint_picture_set: z.object({
     source: z.enum(["upload", "url", "file"]),
@@ -804,6 +819,8 @@ export const analyticsProducers = {
   review_undone: ["worker"],
   streak_ended: ["worker"],
   rest_day_used: ["worker"],
+  break_planned: ["worker"],
+  break_ended: ["worker"],
   hint_added: ["worker"],
   hint_picture_set: ["worker"],
   cards_archived: ["worker"],

@@ -25,6 +25,7 @@ export interface ReminderCandidate {
   review_timezone: string | null;
   /** When the learner last opened Lymi, or when this device opted in before that was recorded. */
   last_opened_at: number;
+  last_break_day: string | null;
 }
 
 interface ReminderMoment {
@@ -54,11 +55,11 @@ const dayWith =
   async (userId, zone, now) => {
     await catchUpStates(db, userId, now);
     const ctx = { db, userId, actor: "system" } as const;
-    const [due, { today, days, goal }] = await Promise.all([
+    const [due, { today, days, goal, breaks }] = await Promise.all([
       drawableCount(ctx, { now, zone }),
       streak(ctx, { zone, now }),
     ]);
-    return { reminder: reminderFor({ date: today.date, days, due, goal }), due };
+    return { reminder: reminderFor({ date: today.date, days, due, goal, breaks }), due };
   };
 
 /** Local date and wall-clock time at an instant, including daylight-saving changes. */
@@ -224,11 +225,15 @@ export async function dispatchReviewReminders(
     `SELECT ps.id, ps.user_id, ps.endpoint, ps.p256dh, ps.auth, ps.reminder_time, ps.timezone,
        ps.last_sent_local_date,
        us.app_language, us.review_timezone,
-       COALESCE(lo.opened_at, ps.created_at) AS last_opened_at
+       COALESCE(lo.opened_at, ps.created_at) AS last_opened_at,
+       (SELECT max(b.ends_on) FROM breaks b
+         WHERE b.user_id = ps.user_id AND b.starts_on <= ?) AS last_break_day
        FROM push_subscriptions ps
        LEFT JOIN user_settings us ON us.user_id = ps.user_id
        LEFT JOIN learner_openings lo ON lo.user_id = ps.user_id`,
-  ).all<ReminderCandidate>();
+  )
+    .bind(now.toISOString().slice(0, 10))
+    .all<ReminderCandidate>();
 
   const summary: ReminderDispatchResult = {
     considered: results.length,
@@ -241,7 +246,7 @@ export async function dispatchReviewReminders(
   for (const candidate of results) {
     const moment = reminderIsDue(now, candidate.timezone, candidate.reminder_time);
     if (!moment || candidate.last_sent_local_date === moment.localDate) continue;
-    if (remindersQuiet(new Date(candidate.last_opened_at), now)) {
+    if (remindersQuiet(new Date(candidate.last_opened_at), now, candidate.last_break_day)) {
       summary.quiet += 1;
       continue;
     }

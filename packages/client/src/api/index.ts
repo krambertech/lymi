@@ -51,6 +51,7 @@ export type { DeckTags, Tag } from "./tags";
 
 import { accountApi } from "./account";
 import { activityApi } from "./activity";
+import { breakApi } from "./breaks";
 import { cardsApi } from "./cards";
 import { connectedAppsApi } from "./connected-apps";
 import { contentReportsApi } from "./content-reports";
@@ -91,6 +92,7 @@ export const api = {
   ...sectionsApi,
   ...seriesApi,
   ...emailApi,
+  ...breakApi,
   ...settingsApi,
   ...sharingApi,
   ...statsApi,

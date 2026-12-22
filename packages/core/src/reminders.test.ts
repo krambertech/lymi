@@ -85,6 +85,16 @@ describe("reminderFor", () => {
     expect(ask([visit])?.message).toBe("ready");
   });
 
+  it("stays silent on every day of a break and speaks again the morning after", () => {
+    const days = [met("2026-10-01"), met("2026-10-02")];
+    const breaks = [{ start: "2026-10-03", end: "2026-10-11" }];
+    const on = (date: string) => reminderFor({ date, days, due: 10, goal: 25, breaks });
+
+    expect(on("2026-10-03")).toBeNull();
+    expect(on("2026-10-11")).toBeNull();
+    expect(on(today)).toEqual({ message: "ready", count: 10 });
+  });
+
   it("reads a day still to come as one the learner stayed away from", () => {
     const days = [met("2026-10-10"), met("2026-10-11"), short(today, 4)];
     expect(ask(days, 10, "2026-10-13")?.message).toBe("after_rest");
@@ -104,5 +114,12 @@ describe("remindersQuiet", () => {
 
   it("stops at seven days", () => {
     expect(remindersQuiet(opened, later(week))).toBe(true);
+  });
+
+  it("counts a break's last day as an opening once the break has begun", () => {
+    const morningAfter = new Date("2026-11-01T07:00:00Z");
+    expect(remindersQuiet(opened, morningAfter, "2026-10-31")).toBe(false);
+    expect(remindersQuiet(opened, morningAfter, "2026-10-20")).toBe(true);
+    expect(remindersQuiet(opened, morningAfter, "2026-11-20")).toBe(true);
   });
 });

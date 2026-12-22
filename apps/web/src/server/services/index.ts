@@ -4,6 +4,7 @@ export * from "./activity";
 export * from "./apple-revocations";
 export * from "./audio";
 export * from "./avatars";
+export * from "./breaks";
 export * from "./card-images";
 export * from "./card-search";
 export * from "./card-view";

@@ -115,6 +115,7 @@ export const ERASURE = {
   reviews: { by: "cascade" },
   reviewDays: { by: "cascade" },
   reviewUndos: { by: "cascade" },
+  breaks: { by: "cascade" },
   cardImages: { by: "cascade" },
   imports: { by: "cascade" },
   exportFiles: { by: "cascade" },

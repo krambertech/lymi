@@ -11,12 +11,14 @@ const WRITES = /\/api\/(decks|cards)(\/[^?]*)?(\?.*)?$/;
 const queued = (page) =>
   page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("lymi-writes:")).length);
 
-export default async function drive({ page, step, api, expect }) {
+export default async function drive({ page, step, api, expect, failRequest }) {
   const named = async () => (await api("/api/decks")).find((d) => d.name === deckName) ?? null;
 
   await step("With writes cut off, make a deck and a card in it", async () => {
     await page.route(WRITES, (route) =>
-      route.request().method() === "GET" ? route.fallback() : route.abort("internetdisconnected"),
+      route.request().method() === "GET"
+        ? route.fallback()
+        : failRequest(route, "internetdisconnected"),
     );
     await createDeck(page, expect, deckName);
     await page.keyboard.press("n");

@@ -44,7 +44,13 @@ import { type ServiceContext, ServiceError } from "./context";
 import { memberOf } from "./members";
 import { askedSql } from "./modes";
 import { reviewZone } from "./review-days";
-import { countedReviewsWhere, lapsesSql, reviewCountSql, slippingCardIds } from "./slipping";
+import {
+  countedReviewsWhere,
+  lapsesSql,
+  reviewCountSql,
+  slippingCardIds,
+  slippingForCards,
+} from "./slipping";
 
 export const SEARCH_LIMIT = 200;
 /** The most rows one search reads before matching text in memory. */
@@ -394,14 +400,19 @@ export async function searchCards(
   const read = scanned.slice(0, SEARCH_SCAN_LIMIT);
   // Text matches the edition the learner reads the deck in, the words on their screen.
   const editions = await editionText(db, userId, read);
-  const found = read.filter((row) => {
+  const readAll = scanned.length <= SEARCH_SCAN_LIMIT;
+  const countAll = !cursor && readAll;
+  const found: typeof read = [];
+  for (const row of read) {
     const seen = seenIn(row, editions);
-    return checks.every((check) => check(seen)) && (!needle || matchesSearch(seen, needle));
-  });
+    if (checks.every((check) => check(seen)) && (!needle || matchesSearch(seen, needle))) {
+      found.push(row);
+      if (!countAll && found.length > limit) break;
+    }
+  }
   const hits = found.slice(0, limit);
   const lastHit = hits.at(-1);
   const lastRead = read.at(-1);
-  const readAll = scanned.length <= SEARCH_SCAN_LIMIT;
   const nextCursor =
     found.length > limit && lastHit
       ? next(lastHit, lastHit.id)
@@ -423,7 +434,7 @@ export async function searchCards(
   return {
     cards: await present(rows),
     nextCursor,
-    total: !cursor && readAll ? found.length : null,
+    total: countAll ? found.length : null,
   };
 }
 
@@ -768,7 +779,7 @@ async function reviewStatsFor(
           ),
         ),
     ),
-    slippingCardIds(ctx, day).then((rows) => new Set(rows.map((row) => row.id))),
+    slippingForCards(ctx, day, cardIds),
   ]);
 
   const tallies = new Map<string, Map<ReviewModeKey, Tally>>();

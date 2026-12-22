@@ -92,6 +92,8 @@ Cloudflare itself is degraded. Check whether the affected components include Wor
 
 An exception reached PostHog Error Tracking. Open [Error Tracking](https://eu.posthog.com/project/292417/error_tracking), find the newest issue, and use its `route`, `surface` and `release` to locate the code and the deploy. A browser error with `caught_by=router` or `react` broke a screen. Frames name the source file and line when the build uploaded its source maps; a build without `POSTHOG_CLI_API_KEY` ([testing.md](testing.md#delivery-checks)) logs a warning and its stacks stay minified.
 
+`D1 DB is overloaded` means queries waited behind slower ones, or together used too much of the database. A signed-in request reads its session first, so a burst looks like failed sign-ins across unrelated routes. Run `wrangler d1 insights lymi --time-period 7d --sort-by time` from `apps/web`, and start with the query with the most total time; a `queryEfficiency` near 0 means it reads far more rows than it returns. Speed that query up; a retry only lengthens the queue.
+
 ## A deploy fails at the source map upload
 
 The product build uploads its source maps to PostHog, and a failed upload fails the build, so a PostHog outage or an expired key blocks every deploy. To ship anyway, remove `POSTHOG_CLI_API_KEY` from the product's Workers Builds project and retry the build; it warns and deploys with minified stacks. Put a working key back once PostHog recovers ([testing.md](testing.md#delivery-checks)).

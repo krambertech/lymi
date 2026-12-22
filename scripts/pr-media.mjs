@@ -3,8 +3,9 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, extname, join } from "node:path";
+import { basename, dirname, extname, join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { screenshotProof } from "../.agents/skills/verify/scripts/proof.mjs";
 
 export const MEDIA_BRANCH = "pr-media";
 const IMAGE_TYPES = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"]);
@@ -15,8 +16,8 @@ const PUSH_ATTEMPTS = 3;
 
 const USAGE = `Usage: pnpm pr:media [--body <file>] [--dry-run] <file[#alt text]>...
 
-Pushes images and videos to the ${MEDIA_BRANCH} branch and prints commit-pinned links, for cloud
-sessions, where the GitHub proxy refuses gh --attach.
+Pushes images and videos to the ${MEDIA_BRANCH} branch and prints commit-pinned links.
+A verified step PNG carries its commit and image hash alongside it.
 With --body, rewrites references such as ![After](./deck-after.png) in that file in place.
 Videos become an inline GIF that links to the full recording.`;
 
@@ -160,6 +161,18 @@ function prepare(files, folder, directory) {
       path: `${folder}/${name}`,
     };
     entries.push({ file: path, path: upload.path });
+    const manifest = join(dirname(path), "manifest.json");
+    if (
+      name.endsWith(".png") &&
+      existsSync(manifest) &&
+      existsSync(join(dirname(path), "verdict.md"))
+    ) {
+      const proof = screenshotProof(manifest, name, path);
+      if (!proof) return upload;
+      const file = join(directory, name + ".proof.json");
+      writeFileSync(file, JSON.stringify(proof) + "\n");
+      entries.push({ file, path: upload.path + ".proof.json" });
+    }
     if (kind === "video") {
       const gif = toGif(path, directory);
       if (gif) {

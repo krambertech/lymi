@@ -170,8 +170,11 @@ jobs:
           git add "apps/mobile/contract/$VERSION.json"
           git commit -m "$title"
           git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$branch"
-          url=$(gh pr create --base main --head "$branch" --title "$title" \
-            --body "Promote run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} froze the API this release calls (ADR 0032).")
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          body="## 📝 Summary
+
+          [Promote run $GITHUB_RUN_ID]($run_url) froze the API that phone version $VERSION calls (ADR 0032)."
+          url=$(gh pr create --base main --head "$branch" --title "$title" --body "$body")
           echo "::error title=Phone contract::Release $VERSION has no frozen contract on main yet. Merge $url once CI is green, then promote again."
           exit 1
 

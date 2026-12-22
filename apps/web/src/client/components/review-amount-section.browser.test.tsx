@@ -11,7 +11,11 @@ i18n.activate("en");
 
 const { server } = vi.hoisted(() => ({
   server: {
-    settings: { recallLevel: 0.9 as number | undefined },
+    settings: {
+      recallLevel: 0.9 as number | undefined,
+      tunedSchedule: true,
+      reviewsUntilTuned: 0,
+    },
     forecastFails: false,
     forecast: {
       start: "2026-12-07",
@@ -48,10 +52,12 @@ vi.mock("../lib/queries", async (original) => {
 vi.mock("../lib/api", async (original) => ({
   ...(await original<typeof import("../lib/api")>()),
   api: {
-    updateSettings: async (body: { recallLevel: number }) => {
+    updateSettings: async (body: { recallLevel?: number; tunedSchedule?: boolean }) => {
       server.updateSettings(body);
-      await new Promise((done) => setTimeout(done, server.delays[body.recallLevel] ?? 0));
-      server.stored = body.recallLevel;
+      await new Promise((done) =>
+        setTimeout(done, body.recallLevel ? (server.delays[body.recallLevel] ?? 0) : 0),
+      );
+      if (body.recallLevel) server.stored = body.recallLevel;
       return { ...server.settings, ...body };
     },
   },
@@ -64,6 +70,7 @@ afterEach(() => {
   server.forecastFails = false;
   server.delays = {};
   server.stored = undefined;
+  server.settings.reviewsUntilTuned = 0;
   server.forecast.levels = structuredClone(levels);
   onlineManager.setOnline(true);
 });
@@ -143,4 +150,23 @@ test("two quick picks save in order, so the last one stays chosen", async () => 
   await new Promise((done) => setTimeout(done, 400));
   expect(server.stored).toBe(0.85);
   await expect.element(page.getByRole("radio", { name: /Fewer reviews/ })).toBeChecked();
+});
+
+test("adapting waits for enough reviews, and turning it off saves and says so", async () => {
+  server.settings.reviewsUntilTuned = 38;
+  await renderSection();
+  await expect.element(page.getByText("Starts after about 38 more reviews.")).toBeVisible();
+  await userEvent.click(page.getByRole("switch", { name: "Adapt to my memory" }));
+  await expect.poll(() => server.updateSettings.mock.calls).toEqual([[{ tunedSchedule: false }]]);
+  await new Promise((done) => setTimeout(done, 50));
+  await expect.element(page.getByText("Off. Cards use the standard timing.")).toBeVisible();
+  await expect.element(page.getByRole("switch", { name: "Adapt to my memory" })).not.toBeChecked();
+});
+
+test("turning adapting off works the reviews a day out again", async () => {
+  await renderSection();
+  await expect.element(page.getByText("About 51 a day")).toBeVisible();
+  server.forecast.levels = levels.map((l) => ({ ...l, average: l.average + 10 }));
+  await userEvent.click(page.getByRole("switch", { name: "Adapt to my memory" }));
+  await expect.element(page.getByText("About 61 a day")).toBeVisible();
 });

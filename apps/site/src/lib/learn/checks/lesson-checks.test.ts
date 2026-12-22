@@ -1152,8 +1152,9 @@ describe.each(SLUGS)("lesson %s", (slug) => {
         const hidden = (shown.match(/[\p{L}\p{N}]+/gu) ?? []).filter(
           (word) => !squash(label).includes(squash(word)),
         );
+        if (!hidden.length) continue;
         const at = labelSource(slug, label);
-        if (hidden.length && !problems.has(at))
+        if (!problems.has(at))
           problems.set(
             at,
             `${at}: a ${each.tag} labelled “${label}” shows “${shown}”, and the label hides “${hidden.join(" ")}” from screen readers. Fix: drop the aria-label and let the visible text name the button, with lang="et" on its Estonian.`,

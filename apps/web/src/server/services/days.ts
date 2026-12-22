@@ -1,16 +1,8 @@
-import { localDate } from "@lymi/core";
+export { localDateFormatter as dateFormatter } from "@lymi/core";
 
 /** Calendar arithmetic on learner-local dates. Everything stored is UTC; a day is a zone's date. */
 
 const DAY_MS = 86_400_000;
-
-/**
- * Resolves an instant to its local YYYY-MM-DD through the one implementation in core, so a
- * grade's review day and the draw's day window can never disagree about the date.
- */
-export function dateFormatter(zone: string): LocalDateFormatter {
-  return { format: (instant) => localDate(instant, zone) };
-}
 
 export interface LocalDateFormatter {
   format: (instant: Date) => string;

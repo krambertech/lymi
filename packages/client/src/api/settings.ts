@@ -23,6 +23,8 @@ export type Settings = {
   dailyGoal: number;
   dailyGoalChosenAt: string | null;
   recallLevel?: number | undefined;
+  tunedSchedule?: boolean | undefined;
+  reviewsUntilTuned?: number | undefined;
   reviewTimezone: string | null;
   reviewTimezoneMode: "automatic" | "manual";
   onboardedAt: string | null;

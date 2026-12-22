@@ -6,7 +6,7 @@
 
 ## 🖼️ Screenshots
 
-<!-- Required when rendered UI changes. Show the most telling after image, beside its before image when the surface already existed, and fold the rest in a <details> whose summary names them, such as "3 more screenshots: deck menu at 375 px, night, empty deck". Cover only the affected viewport, theme and state. When UI code changed and nothing looks different, put "No visible change: <why>" here instead. Remove the section when the diff has no UI code. -->
+<!-- Required when rendered UI changes. For web product or shared CSS changes, publish an original verify step PNG with pnpm pr:media before pnpm pr:check. Show the most telling after image, beside its before image when the surface already existed, and fold the rest in a <details> whose summary names them, such as "3 more screenshots: deck menu at 375 px, night, empty deck". Cover only the affected viewport, theme and state. When UI code changed and nothing looks different, put "No visible change: <why>" here instead. Remove the section when the diff has no UI code. -->
 
 Try it: <!-- preview path or screen, persona, steps to the changed state -->
 

@@ -2,7 +2,15 @@
 
 // Drive features from the map on a running instance and keep the evidence. See ../SKILL.md.
 
-import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  renameSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,6 +21,8 @@ import { doctor, git, report } from "./doctor.mjs";
 import { geometryNotes } from "./geometry.mjs";
 import { handOver, returnPath } from "./hand-over.mjs";
 import { measure, settle, watchShifts } from "./measure.mjs";
+import { observeErrors } from "./problems.mjs";
+import { cleanHead, saveProof } from "./proof.mjs";
 import { timedOut } from "./timeouts.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -61,9 +71,9 @@ if (values.help || positionals.length === 0 || unknown.length > 0) {
 
 const base = values.url.replace(/\/+$/, "");
 const sha = values.sha ?? git(["rev-parse", "HEAD"]);
-const where = ["localhost", "127.0.0.1"].includes(new URL(base).hostname)
-  ? "local"
-  : new URL(base).hostname.split(".")[0];
+const { hostname } = new URL(base);
+const local = ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
+const where = local ? "local" : hostname.split(".")[0];
 const owner = values.pr
   ? `pr-${values.pr}`
   : (git(["branch", "--show-current"]) ?? "detached").replaceAll("/", "-");
@@ -103,11 +113,12 @@ function slug(text) {
 }
 
 async function driveFeature(browser, name) {
+  const initialHead = cleanHead();
   const feature = await import(join(featuresDir, `${name}.mjs`));
   const persona = feature.persona ?? "learner";
   const width = `${values.phone ? "-phone" : ""}${values.motion ? "-motion" : ""}`;
-  const dir = join(root, owner, `${name}-${where}${width}-${sha.slice(0, 8)}`);
-  mkdirSync(dir, { recursive: true });
+  mkdirSync(join(root, owner), { recursive: true });
+  const dir = mkdtempSync(join(root, owner, `${name}-${where}${width}-${sha.slice(0, 8)}-`));
 
   const context = await browser.newContext({
     ...viewport,
@@ -120,15 +131,12 @@ async function driveFeature(browser, name) {
   context.setDefaultTimeout(15_000);
   const page = await context.newPage();
   const problems = [];
-  page.on("pageerror", (error) => problems.push(redact(`page error: ${error.message}`)));
-  page.on("console", (m) => {
-    if (m.type() !== "error") return;
-    const at = m.location().url;
-    problems.push(redact(at ? `console: ${m.text()} (${at})` : `console: ${m.text()}`));
-  });
-  page.on(
-    "response",
-    (r) => r.status() >= 500 && problems.push(redact(`HTTP ${r.status()} ${r.url()}`)),
+  const development =
+    local || (values.version && /^preview-lymi-app-pr-\d+\.[^.]+\.workers\.dev$/.test(hostname));
+  const { failRequest, expectClientError, observed, finishStep, pending } = observeErrors(
+    page,
+    { base, feature: name, development },
+    (problem) => problems.push(redact(problem)),
   );
 
   const api = async (path) => {
@@ -170,21 +178,40 @@ async function driveFeature(browser, name) {
     }
     record.path = returnPath(page.url(), values.entry);
     await look(prefix).catch((error) => problems.push(`geometry: ${failure(error)}`));
-    await page
-      .screenshot({ path: join(dir, `${prefix}.png`), scale: values.phone ? "device" : "css" })
-      .catch(() => {});
-    const aria = await page
-      .locator("main")
-      .first()
-      .ariaSnapshot({ timeout: 5_000 })
-      .catch(() => null);
-    if (aria) writeFileSync(join(dir, `${prefix}.aria.yml`), aria);
-    const devState = await api("/api/dev/state").catch((e) => ({ error: e.message }));
-    writeFileSync(
-      join(dir, `${prefix}.state.json`),
-      `${JSON.stringify({ devState, stored: record.stored }, null, 2)}\n`,
-    );
-    record.files = [`${prefix}.png`, aria ? `${prefix}.aria.yml` : null, `${prefix}.state.json`];
+    const capture = async (extension, read) => {
+      const file = `${prefix}.${extension}`;
+      try {
+        const data = await read();
+        if (!data?.length) throw new Error("empty capture");
+        writeFileSync(join(dir, file), data);
+        record.files.push(file);
+      } catch (error) {
+        record.ok = false;
+        record.error = [record.error, `${extension}: ${failure(error)}`].filter(Boolean).join("\n");
+      }
+    };
+    await capture("png", () => page.screenshot({ scale: values.phone ? "device" : "css" }));
+    await capture("aria.yml", async () => {
+      const dialog = page.getByRole("dialog").or(page.getByRole("alertdialog")).last();
+      const surface = (await dialog.isVisible()) ? dialog : page.locator("main").first();
+      return (await surface.ariaSnapshot({ timeout: 5_000 })).trim();
+    });
+    await capture("state.json", async () => {
+      const state = feature.signedOut
+        ? { session: await api("/api/auth/get-session") }
+        : { devState: await api("/api/dev/state") };
+      if (feature.signedOut) {
+        if (state.session !== null) throw new Error("expected a signed-out session");
+      } else if (
+        !["decks", "cards", "due", "reviews"].every((key) =>
+          Number.isInteger(state.devState?.counts?.[key]),
+        )
+      ) {
+        throw new Error("missing learner counts");
+      }
+      return `${JSON.stringify({ ...state, stored: record.stored }, null, 2)}\n`;
+    });
+    finishStep();
     if (!record.ok) throw Object.assign(new Error(record.error), { recorded: true });
   };
 
@@ -202,7 +229,15 @@ async function driveFeature(browser, name) {
     const cookie = (await context.cookies(base)).map((c) => `${c.name}=${c.value}`).join("; ");
     checks = await doctor({ url: base, sha, version: values.version, persona, cookie });
     if (!report(checks)) throw new Error("the doctor found this instance not worth driving");
-    await feature.default({ page, base, step, api, expect: patient });
+    await feature.default({
+      page,
+      base,
+      step,
+      api,
+      expect: patient,
+      failRequest,
+      expectClientError,
+    });
   } catch (error) {
     if (!error.recorded)
       steps.push({
@@ -213,16 +248,39 @@ async function driveFeature(browser, name) {
         files: [],
       });
   } finally {
+    await Promise.all(pending.splice(0));
     await context.close();
-    if (values.motion) renameSync(await page.video().path(), join(dir, "motion.webm"));
+  }
+  if (values.motion) {
+    try {
+      const video = await page.video().path();
+      if (!statSync(video).size) throw new Error("empty recording");
+      renameSync(video, join(dir, "motion.webm"));
+    } catch (error) {
+      problems.push(`motion: ${failure(error)}`);
+    }
   }
 
-  const ok = steps.length > 0 && steps.every((s) => s.ok);
+  await Promise.all(pending);
+  const ok = problems.length === 0 && steps.length > 0 && steps.every((s) => s.ok);
   const timeout = steps.some((s) => s.timedOut);
   const timeoutNote = steps.some((s) => s.timedOut && s.action === "set up")
     ? "TIMEOUT in set up means the start page never loaded, so no step ran. Check that the server is up and read its log, then rerun this feature alone."
     : "TIMEOUT means Playwright waited out its limit for something that never came, which other sessions loading the machine can cause. Rerun this feature alone; a second TIMEOUT means it is likely missing.";
   const result = ok ? (notes.size > 0 ? "PASS+NOTES" : "PASS") : timeout ? "TIMEOUT" : "FAIL";
+  if (ok && initialHead === sha && cleanHead() === sha) {
+    saveProof(
+      dir,
+      sha,
+      name,
+      result,
+      steps.map((step) => step.files[0]),
+    );
+  } else if (ok) {
+    process.stderr.write(
+      "No PR proof for a dirty or mismatched checkout. Commit the change and run again.\n",
+    );
+  }
   const start = feature.start ?? "/today";
   const handed = handOver({
     origin: base,
@@ -248,8 +306,11 @@ async function driveFeature(browser, name) {
     ]),
     "",
     ...(timeout ? [timeoutNote, ""] : []),
-    problems.length ? "Console and network:" : "No console errors or server failures.",
+    problems.length ? "Unexpected errors:" : "No unexpected errors.",
     ...problems.map((p) => `- ${p}`),
+    ...(observed.length
+      ? ["", "Expected request failures:", ...observed.map((p) => `- ${redact(p)}`)]
+      : []),
     "",
     notes.size ? "Geometry, to look at and judge:" : "Geometry: nothing to look at.",
     ...[...notes.values()].map(
@@ -257,7 +318,7 @@ async function driveFeature(browser, name) {
         `- ${n.rule}, step ${n.step}: ${n.detail}${n.box ? ` (\`${n.selector}\`, ${n.file})` : ""}`,
     ),
     "",
-    ...(values.motion ? ["Motion: motion.webm", ""] : []),
+    ...(existsSync(join(dir, "motion.webm")) ? ["Motion: motion.webm", ""] : []),
     ...handed,
     "",
   ];

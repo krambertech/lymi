@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "cbc926c9-bcc0-4793-bf6c-99d4f390d24e",
+  "id": "1c78198f-1125-4ec7-8709-9232ff0ba922",
   "prevId": "9ffac5e1-db0d-441b-b036-53dfc77aa537",
   "tables": {
     "account_deletions": {
@@ -373,82 +373,6 @@
         }
       },
       "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "breaks": {
-      "name": "breaks",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "starts_on": {
-          "name": "starts_on",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "ends_on": {
-          "name": "ends_on",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(unixepoch() * 1000)"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(unixepoch() * 1000)"
-        }
-      },
-      "indexes": {
-        "breaks_user_idx": {
-          "name": "breaks_user_idx",
-          "columns": [
-            "user_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "breaks_user_id_user_id_fk": {
-          "name": "breaks_user_id_user_id_fk",
-          "tableFrom": "breaks",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
@@ -864,14 +788,6 @@
             "language"
           ],
           "isUnique": true
-        },
-        "card_localizations_language_idx": {
-          "name": "card_localizations_language_idx",
-          "columns": [
-            "language",
-            "status"
-          ],
-          "isUnique": false
         }
       },
       "foreignKeys": {
@@ -1437,6 +1353,15 @@
             "archived_at"
           ],
           "isUnique": false
+        },
+        "cards_tray_idx": {
+          "name": "cards_tray_idx",
+          "columns": [
+            "deck_id",
+            "created_at"
+          ],
+          "isUnique": false,
+          "where": "archived_at is null and meaning is not null"
         },
         "cards_user_external_idx": {
           "name": "cards_user_external_idx",

@@ -47,7 +47,7 @@ import {
   sendEmailPreview,
 } from "../services/email";
 import { composeLearning } from "../services/learning-email";
-import { tunedWeights } from "../services/scheduler";
+import { queueFit, tunedWeights } from "../services/scheduler";
 import { getSettings } from "../services/settings";
 
 /**
@@ -461,9 +461,13 @@ dev.post("/slip", describe({ hide: true, open: true }), body(CountBody, "slip"),
 });
 
 dev.post("/schedule-fit", describe({ hide: true, open: true }), async (c) => {
-  const instance = await c.env.FIT_WORKFLOW.create({
-    params: { userId: c.get("user").id, trigger: "import" },
-  });
+  const instance = await queueFit(
+    c.get("db"),
+    c.env.FIT_WORKFLOW,
+    { userId: c.get("user").id, trigger: "import" },
+    new Date(),
+  );
+  if (!instance) return c.json({ error: "A fit is already queued" }, 409);
   return c.json({ id: instance.id });
 });
 

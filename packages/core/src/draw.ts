@@ -218,6 +218,21 @@ const sortedBy = <T>(items: T[], keyOf: (item: T) => number, descending = false)
     .sort((a, b) => (descending ? b.key - a.key : a.key - b.key))
     .map(({ item }) => item);
 
+function indexModes(modes: Map<string, Candidate>, card: DrawCard) {
+  for (const mode of card.modes) {
+    modes.set(drawKey(card.cardId, mode.mode), { cardId: card.cardId, mode });
+  }
+}
+
+function eligibleModes(card: DrawCard, day: DayWindow) {
+  return card.modes
+    .filter((mode) => mode.hasCue)
+    .filter((mode, index, asked) => {
+      if (mode.due.getTime() >= day.end.getTime()) return false;
+      return mode.state !== State.New || index === 0 || reachedReview(asked[index - 1]);
+    });
+}
+
 function plan(
   cards: readonly DrawCard[],
   day: DayWindow,
@@ -231,18 +246,13 @@ function plan(
   const unseen: Candidate[] = [];
   for (const card of cards) {
     if (scope.deckId && card.deckId !== scope.deckId) continue;
-    for (const mode of card.modes) {
-      modes.set(drawKey(card.cardId, mode.mode), { cardId: card.cardId, mode });
-    }
-    const asked = card.modes.filter((mode) => mode.hasCue);
-    asked.forEach((mode, index) => {
-      if (mode.due.getTime() >= day.end.getTime()) return;
+    indexModes(modes, card);
+    for (const mode of eligibleModes(card, day)) {
       const candidate = { cardId: card.cardId, important: card.important, mode };
-      if (mode.state === State.New) {
-        if (index === 0 || reachedReview(asked[index - 1])) unseen.push(candidate);
-      } else if (mode.state === State.Review) reviews.push(candidate);
+      if (mode.state === State.New) unseen.push(candidate);
+      else if (mode.state === State.Review) reviews.push(candidate);
       else carries.push(candidate);
-    });
+    }
   }
   const tie = (c: Candidate) => unit(date, c.cardId, c.mode.mode);
   const byDue = (a: Candidate, b: Candidate) =>
@@ -267,7 +277,10 @@ interface Returning extends PendingReturn {
   reached: boolean;
 }
 
-function returning(p: Plan, log: readonly DrawLogEntry[]): Returning[] {
+function returning(
+  p: Pick<Plan, "day" | "returns" | "modes">,
+  log: readonly DrawLogEntry[],
+): Returning[] {
   return pendingReturns(log, p.returns).flatMap((pending) => {
     if (pending.misses > p.returns.gaps.length) return [];
     if (!p.modes.has(drawKey(pending.cardId, pending.mode))) return [];
@@ -366,15 +379,18 @@ export function drawableCount(
   scope: DrawScope = {},
   beyond = 0,
 ): number {
-  const p = plan(cards, day, scope, DRAW_POLICY);
-  if (!next(p, log)) return 0;
   const reviewed = new Set(log.map((entry) => entry.cardId));
   const ids = new Set<string>();
-  for (const group of [p.carries, p.reviews, p.recent]) {
-    for (const c of group) if (!reviewed.has(c.cardId)) ids.add(c.cardId);
+  const modes = new Map<string, Candidate>();
+  for (const card of cards) {
+    if (scope.deckId && card.deckId !== scope.deckId) continue;
+    if (reviewed.has(card.cardId)) indexModes(modes, card);
+    else if (eligibleModes(card, day).length > 0) ids.add(card.cardId);
   }
+  const waiting = returning({ day, modes, returns: DRAW_POLICY.returns }, log);
+  if (ids.size === 0 && !waiting.some((r) => r.reached)) return 0;
   let ahead = ids.size + beyond;
-  const waiting = returning(p, log).sort((a, b) => a.gap - a.since - (b.gap - b.since));
+  waiting.sort((a, b) => a.gap - a.since - (b.gap - b.since));
   for (const r of waiting) {
     if (r.since + ahead < r.gap) break;
     ids.add(r.cardId);
@@ -489,8 +505,13 @@ function wallClock(instant: Date, fmt: Intl.DateTimeFormat) {
   };
 }
 
+export function localDateFormatter(zone: string) {
+  const fmt = formatter(zone);
+  return { format: (instant: Date) => wallClock(instant, fmt).date };
+}
+
 export function localDate(instant: Date, zone: string): string {
-  return wallClock(instant, formatter(zone)).date;
+  return localDateFormatter(zone).format(instant);
 }
 
 export function startOfLocalDay(date: string, zone: string): Date {

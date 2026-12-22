@@ -52,7 +52,7 @@ const question = {
   default: 0,
 };
 
-export default async function drive({ page, step, api, expect }) {
+export default async function drive({ page, step, api, expect, failRequest }) {
   const deck = (await api("/api/decks")).find((d) => d.name === "Lezione 12");
   const resetsAt = new Date(Date.now() + 3 * 3_600_000).toISOString();
   let used = 0;
@@ -75,7 +75,7 @@ export default async function drive({ page, step, api, expect }) {
       });
     }
     if (form.includes("senza-trascrizione")) {
-      return route.fulfill({
+      return failRequest(route, {
         status: 400,
         json: {
           error: "This episode doesn't publish a transcript, so Smart add can't read it.",
@@ -94,7 +94,7 @@ export default async function drive({ page, step, api, expect }) {
       });
     }
     if (form.includes("youtu.be")) {
-      return route.fulfill({
+      return failRequest(route, {
         status: 400,
         json: {
           error: "YouTube doesn't let apps read its captions.",
@@ -105,7 +105,7 @@ export default async function drive({ page, step, api, expect }) {
     }
     if (form.includes('name="link"')) {
       if (longArticle && !form.includes('name="reads"')) {
-        return route.fulfill({
+        return failRequest(route, {
           status: 409,
           json: {
             error: "This article counts as 2 reads.",
@@ -128,9 +128,9 @@ export default async function drive({ page, step, api, expect }) {
     });
   });
   await page.route("**/api/lesson-reads/answers", (route) =>
-    route.fulfill(
-      answerFails ? { status: 500, json: { error: "failed" } } : { json: { drop: [] } },
-    ),
+    answerFails
+      ? failRequest(route, { status: 500, json: { error: "failed" } })
+      : route.fulfill({ json: { drop: [] } }),
   );
 
   const dialog = page.getByRole("dialog", { name: /^Smart add/ });

@@ -50,7 +50,7 @@ import {
 } from "./imports";
 import { join } from "./members";
 import { gradeCard } from "./review";
-import { fitInputs, recordFit } from "./scheduler";
+import { fitInputs } from "./scheduler";
 import { updateSettings } from "./settings";
 import { learner, type TestBindings, testDb } from "./test-db";
 import { batchRacedBy, gate, racedBy } from "./test-race";
@@ -407,12 +407,9 @@ describe("exporting tuned weights", () => {
     await gradeCard(owner, { cardId: added.card.id, mode: both[0]!, rating: 3 });
     const weights = [...default_w].map((w) => Math.round(w * 10_000) / 10_000);
     weights[0] = 0.15;
-    await recordFit(
-      owner.db,
-      owner.userId,
-      { outcome: "adopted", reviews: 900, change: -0.01, weights },
-      new Date(),
-    );
+    await owner.db
+      .insert(schema.learnerSchedulers)
+      .values({ userId: owner.userId, weights, adoptedAt: new Date() });
     const { bytes } = await runExport(owner, { format: "lymi" });
 
     const copy = await fresh("Copy");

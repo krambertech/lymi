@@ -1,6 +1,7 @@
 import { type DayWindow, SLIPPING_FORGOTTEN_DAYS, SLIPPING_RECENT_DAYS } from "@lymi/core";
-import { and, eq, isNull, lt, lte, sql } from "@lymi/core/db";
+import { and, eq, inArray, isNull, lt, lte, sql } from "@lymi/core/db";
 import { schema } from "../db";
+import { selectIn } from "./batch";
 import type { ServiceContext } from "./context";
 import { memberOf } from "./members";
 
@@ -37,8 +38,21 @@ export const reviewDaysAgo = (day: DayWindow) =>
 export function slippingCardIds(
   { db, userId }: Pick<ServiceContext, "db" | "userId">,
   day: DayWindow,
+  ids?: readonly string[],
 ) {
   const ago = reviewDaysAgo(day);
+  const enoughMisses = db
+    .select({ cardId: schema.reviews.cardId })
+    .from(schema.reviews)
+    .where(
+      and(
+        eq(schema.reviews.userId, userId),
+        eq(schema.reviews.rating, 1),
+        lt(schema.reviews.reviewedAt, day.start),
+      ),
+    )
+    .groupBy(schema.reviews.cardId)
+    .having(sql`count(*) >= ${SLIPPING_FORGOTTEN_DAYS}`);
   const firsts = db
     .select({
       cardId: sql<string>`${schema.reviews.cardId}`.as("card_id"),
@@ -52,7 +66,13 @@ export function slippingCardIds(
     .innerJoin(schema.cards, eq(schema.cards.id, schema.reviews.cardId))
     .innerJoin(schema.decks, eq(schema.decks.id, schema.cards.deckId))
     .leftJoin(schema.reviewUndos, eq(schema.reviewUndos.reviewId, schema.reviews.id))
-    .where(and(slippingReviewsWhere(userId), lt(schema.reviews.reviewedAt, day.start)))
+    .where(
+      and(
+        slippingReviewsWhere(userId),
+        lt(schema.reviews.reviewedAt, day.start),
+        ids ? inArray(schema.reviews.cardId, ids) : inArray(schema.reviews.cardId, enoughMisses),
+      ),
+    )
     .as("firsts");
   const recent = db
     .select({
@@ -74,4 +94,13 @@ export function slippingCardIds(
     .having(
       sql`sum(case when ${recent.rating} = 1 then 1 else 0 end) >= ${SLIPPING_FORGOTTEN_DAYS}`,
     );
+}
+
+export async function slippingForCards(
+  ctx: ServiceContext,
+  day: DayWindow,
+  ids: readonly string[],
+) {
+  const rows = await selectIn(ids, (slice) => slippingCardIds(ctx, day, slice), 500);
+  return new Set(rows.map((row) => row.id));
 }

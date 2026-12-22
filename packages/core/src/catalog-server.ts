@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, type SQL, sql } from "drizzle-orm";
 import type { BaseSQLiteDatabase, SQLiteInsertBuilder } from "drizzle-orm/sqlite-core";
 import {
   activeAvatarVersion,
@@ -14,7 +14,6 @@ import {
   readableIn,
   stableHash,
 } from "./catalog";
-import { selectIn } from "./db";
 import { inArray } from "./in-list";
 import { askedModes, isImageMode } from "./modes";
 import { livePublicationMedia } from "./publication-media";
@@ -426,26 +425,27 @@ export const SITEMAP_DECK_LIMIT = 10_000;
  * published in so the sitemap lists a deck only in the locales `readableIn` allows.
  */
 export async function listPublicDeckSlugs(db: CatalogDb, limit = SITEMAP_DECK_LIMIT) {
-  const rows = await db
+  return db
     .select({
-      deckId: deckPublications.deckId,
       slug: deckPublications.slug,
       updatedAt: deckPublications.updatedAt,
       meaningLanguage: deckPublications.meaningLanguage,
       category: deckPublications.category,
       language: decks.defaultLanguage,
+      editions: publishedEditions,
     })
     .from(deckPublications)
     .innerJoin(decks, eq(decks.id, deckPublications.deckId))
     .where(publishedAndAlive())
     .orderBy(asc(deckPublications.slug))
     .limit(limit);
-  const editionsOf = await publishedEditionLanguages(
-    db,
-    rows.map((row) => row.deckId),
-  );
-  return rows.map(({ deckId, ...row }) => ({ ...row, editions: editionsOf.get(deckId) ?? [] }));
 }
+
+/** A deck's published editions, by meaning language. A draft or withdrawn one counts for nothing. */
+const publishedEditions = sql<string[]>`(
+  select json_group_array(edition.language) from ${deckEditions} as edition
+  where edition.deck_id = ${deckPublications.deckId} and edition.status = 'published'
+)`.mapWith((languages: string): string[] => JSON.parse(languages));
 
 /** A deck appears on Explore only while its own page answers 200, so the two can never disagree. */
 const publishedAndAlive = () =>
@@ -494,42 +494,11 @@ export async function publicDeckRedirect(db: CatalogDb, slug: string): Promise<s
 }
 
 /** The published decks a reader of `language` can use, or every one when no language is given. */
-async function readableRows<T extends { deckId: string; meaningLanguage: string }>(
-  db: CatalogDb,
+function readableRows<T extends { meaningLanguage: string; editions: string[] }>(
   rows: T[],
   language: string | undefined,
-): Promise<T[]> {
-  if (!language) return rows;
-  const editionsOf = await publishedEditionLanguages(
-    db,
-    rows.map((row) => row.deckId),
-  );
-  return rows.filter((row) =>
-    readableIn(
-      { meaningLanguage: row.meaningLanguage, editions: editionsOf.get(row.deckId) ?? [] },
-      language,
-    ),
-  );
-}
-
-/** Each deck's published editions, by meaning language. A draft or withdrawn one counts for nothing. */
-async function publishedEditionLanguages(
-  db: CatalogDb,
-  deckIds: string[],
-): Promise<Map<string, string[]>> {
-  const rows = await selectIn(deckIds, (slice) =>
-    db
-      .select({ deckId: deckEditions.deckId, language: deckEditions.language })
-      .from(deckEditions)
-      .where(and(inArray(deckEditions.deckId, slice), eq(deckEditions.status, "published"))),
-  );
-  const languages = new Map<string, string[]>();
-  for (const row of rows) {
-    const list = languages.get(row.deckId);
-    if (list) list.push(row.language);
-    else languages.set(row.deckId, [row.language]);
-  }
-  return languages;
+): T[] {
+  return language ? rows.filter((row) => readableIn(row, language)) : rows;
 }
 
 /**
@@ -563,25 +532,28 @@ async function catalogSummaries(
       deckName: decks.name,
       deckLanguage: decks.defaultLanguage,
       deckDirections: decks.directions,
+      editions: publishedEditions,
     })
     .from(deckPublications)
     .innerJoin(decks, eq(decks.id, deckPublications.deckId))
     .where(where)
     .orderBy(asc(deckPublications.publishedAt), asc(deckPublications.slug))
     .limit(limit);
-  const rows = await readableRows(db, selected, language);
+  const rows = readableRows(selected, language);
   if (rows.length === 0) return [];
 
   const deckIds = rows.map((row) => row.deckId);
-  const editionOf = await publishedEditions(db, deckIds, language);
-  const [cardsPerDeck, sectionsPerDeck, sample] = await Promise.all([
+  const inEdition = new Set(
+    rows.flatMap((row) => (language && row.editions.includes(language) ? [row.deckId] : [])),
+  );
+  const [deckText, cardsPerDeck, sectionsPerDeck, sample] = await Promise.all([
+    localizedDecks(db, [...inEdition], language),
     cardCounts(db, deckIds),
     sectionCounts(db, deckIds),
-    sampleCards(db, rows, editionOf, language),
+    sampleCards(db, rows, inEdition, language),
   ]);
   return rows.map((row) => {
-    const shown = editionOf.get(row.deckId) ?? null;
-    const text = shown?.deck;
+    const text = deckText.get(row.deckId);
     return PublicDeckSummary.parse({
       slug: row.slug,
       name: text?.name ?? row.deckName,
@@ -589,7 +561,7 @@ async function catalogSummaries(
       category: row.category,
       tags: publicationTags(row.tags),
       language: row.deckLanguage,
-      meaningLanguage: shown?.language ?? row.meaningLanguage,
+      meaningLanguage: language && inEdition.has(row.deckId) ? language : row.meaningLanguage,
       cardCount: cardsPerDeck.get(row.deckId) ?? 0,
       sectionCount: sectionsPerDeck.get(row.deckId) ?? 0,
       card: sample.get(row.deckId) ?? null,
@@ -609,12 +581,12 @@ export async function listRelatedDecks(
 ): Promise<PublicDeckSummary[]> {
   const rows = await db
     .select({
-      deckId: deckPublications.deckId,
       slug: deckPublications.slug,
       tags: deckPublications.tags,
       category: deckPublications.category,
       language: decks.defaultLanguage,
       meaningLanguage: deckPublications.meaningLanguage,
+      editions: publishedEditions,
     })
     .from(deckPublications)
     .innerJoin(decks, eq(decks.id, deckPublications.deckId))
@@ -625,8 +597,7 @@ export async function listRelatedDecks(
   const deck = rows.find((row) => row.slug === slug);
   if (!deck) return [];
   const { language } = opts;
-  const candidates = await readableRows(
-    db,
+  const candidates = readableRows(
     rows.filter((row) => !opts.exclude?.has(row.slug) && (!language || offersDeck(language, row))),
     language,
   );
@@ -658,19 +629,18 @@ export async function listPublicDeckPlaces(
 ): Promise<PublicDeckPlace[]> {
   const rows = await db
     .select({
-      deckId: deckPublications.deckId,
       slug: deckPublications.slug,
       category: deckPublications.category,
       language: decks.defaultLanguage,
       meaningLanguage: deckPublications.meaningLanguage,
+      editions: publishedEditions,
     })
     .from(deckPublications)
     .innerJoin(decks, eq(decks.id, deckPublications.deckId))
     .where(publishedAndAlive())
     .orderBy(asc(deckPublications.publishedAt), asc(deckPublications.slug))
     .limit(SITEMAP_DECK_LIMIT);
-  const readable = await readableRows(db, rows, language);
-  return readable.map(({ slug, category, language, meaningLanguage }) => ({
+  return readableRows(rows, language).map(({ slug, category, language, meaningLanguage }) => ({
     slug,
     category,
     language,
@@ -695,73 +665,45 @@ export async function listPublicDecks(
   return slugs.flatMap((slug) => bySlug.get(slug) ?? []);
 }
 
-interface ShownEdition {
-  language: string;
-  deck: { name: string | null; summary: string | null } | undefined;
-}
-
-/** The edition each deck is read in here: the one asked for where it is published, else nothing. */
-async function publishedEditions(
+/** The approved name and summary of each deck shown in its edition in `language`. ADR 0015. */
+async function localizedDecks(
   db: CatalogDb,
   deckIds: string[],
   language: string | undefined,
-): Promise<Map<string, ShownEdition>> {
-  const shown = new Map<string, ShownEdition>();
-  if (!language) return shown;
-  const published = await selectIn(deckIds, (slice) =>
-    db
-      .select({ deckId: deckEditions.deckId })
-      .from(deckEditions)
-      .where(
-        and(
-          inArray(deckEditions.deckId, slice),
-          eq(deckEditions.language, language),
-          eq(deckEditions.status, "published"),
-        ),
+): Promise<Map<string, { name: string | null; summary: string | null }>> {
+  if (!language || deckIds.length === 0) return new Map();
+  const rows = await db
+    .select({
+      deckId: deckLocalizations.deckId,
+      name: deckLocalizations.name,
+      summary: deckLocalizations.summary,
+    })
+    .from(deckLocalizations)
+    .where(
+      and(
+        inArray(deckLocalizations.deckId, deckIds),
+        eq(deckLocalizations.language, language),
+        eq(deckLocalizations.status, "approved"),
       ),
-  );
-  if (published.length === 0) return shown;
-  const wanted = published.map((row) => row.deckId);
-  const text = await selectIn(wanted, (slice) =>
-    db
-      .select({
-        deckId: deckLocalizations.deckId,
-        name: deckLocalizations.name,
-        summary: deckLocalizations.summary,
-      })
-      .from(deckLocalizations)
-      .where(
-        and(
-          inArray(deckLocalizations.deckId, slice),
-          eq(deckLocalizations.language, language),
-          eq(deckLocalizations.status, "approved"),
-        ),
-      ),
-  );
-  const byDeck = new Map(text.map((row) => [row.deckId, row]));
-  for (const deckId of wanted) shown.set(deckId, { language, deck: byDeck.get(deckId) });
-  return shown;
+    );
+  return new Map(rows.map((row) => [row.deckId, row]));
 }
 
 async function cardCounts(db: CatalogDb, deckIds: string[]): Promise<Map<string, number>> {
-  const rows = await selectIn(deckIds, (slice) =>
-    db
-      .select({ deckId: cards.deckId, count: sql<number>`count(*)` })
-      .from(cards)
-      .where(and(inArray(cards.deckId, slice), isNull(cards.archivedAt)))
-      .groupBy(cards.deckId),
-  );
+  const rows = await db
+    .select({ deckId: cards.deckId, count: sql<number>`count(*)` })
+    .from(cards)
+    .where(and(inArray(cards.deckId, deckIds), isNull(cards.archivedAt)))
+    .groupBy(cards.deckId);
   return new Map(rows.map((row) => [row.deckId, Number(row.count)]));
 }
 
 async function sectionCounts(db: CatalogDb, deckIds: string[]): Promise<Map<string, number>> {
-  const rows = await selectIn(deckIds, (slice) =>
-    db
-      .select({ deckId: sections.deckId, count: sql<number>`count(*)` })
-      .from(sections)
-      .where(and(inArray(sections.deckId, slice), isNull(sections.archivedAt)))
-      .groupBy(sections.deckId),
-  );
+  const rows = await db
+    .select({ deckId: sections.deckId, count: sql<number>`count(*)` })
+    .from(sections)
+    .where(and(inArray(sections.deckId, deckIds), isNull(sections.archivedAt)))
+    .groupBy(sections.deckId);
   return new Map(rows.map((row) => [row.deckId, Number(row.count)]));
 }
 
@@ -794,11 +736,11 @@ async function sampleCards(
     deckDirections: Directions;
     meaningLanguage: string;
   }[],
-  editionOf: Map<string, ShownEdition>,
+  inEdition: ReadonlySet<string>,
   language: string | undefined,
 ): Promise<Map<string, PublicDeckSummary["card"]>> {
   const deckIds = rows.map((row) => row.deckId);
-  const candidates = await selectIn(deckIds, (slice) => trayCandidates(db, slice));
+  const candidates = await trayCandidates(db, deckIds);
 
   const byDeck = new Map<string, CandidateCard[]>();
   for (const card of candidates) {
@@ -820,13 +762,11 @@ async function sampleCards(
     picked.set(row.deckId, { ...card, meaning: card.meaning, deckDirections: row.deckDirections });
   }
 
-  // Only the card each tray shows is localized: binding every candidate carried one parameter
-  // per card, which went past D1's cap of 100 once a few decks were published.
   const pickedIds = [...picked.values()].map((card) => card.cardId);
   const [localized, sectionNames, pictures] = await Promise.all([
-    localizedSamples(db, picked, editionOf, language),
-    localizedSectionNames(db, picked, editionOf, language),
-    selectIn(pickedIds, (slice) => livePublicationMedia(db, { cardIds: slice })),
+    localizedSamples(db, picked, inEdition, language),
+    localizedSectionNames(db, picked, inEdition, language),
+    pickedIds.length > 0 ? livePublicationMedia(db, { cardIds: pickedIds }) : [],
   ]);
   const pictureOf = new Map(
     pictures.flatMap((media) =>
@@ -857,7 +797,7 @@ async function sampleCards(
     // An edition's section with no approved name falls back to the original's, which is in the
     // original's language, so hyphenation and screen readers are told so.
     const original = originalOf.get(deckId);
-    const fallsBack = editionOf.has(deckId) && !sectionName && card.sectionName && original;
+    const fallsBack = inEdition.has(deckId) && !sectionName && card.sectionName && original;
     chosen.set(deckId, {
       term: text?.term ?? card.term,
       meaning: text?.meaning ?? card.meaning,
@@ -871,74 +811,62 @@ async function sampleCards(
   return chosen;
 }
 
-/** The first cards of each deck in the slice, which the tray then chooses between. */
 async function trayCandidates(
   db: CatalogDb,
   deckIds: string[],
 ): Promise<(CandidateCard & { deckId: string })[]> {
-  // One card per deck is wanted, so only the first few of each are read. Without the cap this
-  // query would carry every card of every published deck to render one tray apiece.
-  const ranked = db
+  const firstCards = sql`(
+    select candidate.rowid from ${cards} as candidate
+    where candidate.deck_id = ${decks.id}
+      and candidate.archived_at is null and candidate.meaning is not null
+    order by candidate.created_at, candidate.rowid
+    limit ${TRAY_CANDIDATES}
+  )`;
+  return db
     .select({
       deckId: cards.deckId,
       cardId: cards.id,
       term: cards.term,
       meaning: cards.meaning,
-      sectionId: cards.sectionId,
-      directions: cards.directions,
-      reviewModeKeys: cards.reviewModeKeys,
-      place: sql<number>`row_number() over (
-        partition by ${cards.deckId} order by ${cards.createdAt} asc, cards.rowid asc
-      )`.as("place"),
-    })
-    .from(cards)
-    .where(and(inArray(cards.deckId, deckIds), isNull(cards.archivedAt), isNotNull(cards.meaning)))
-    .as("ranked");
-  return db
-    .select({
-      deckId: ranked.deckId,
-      cardId: ranked.cardId,
-      term: ranked.term,
-      meaning: ranked.meaning,
       // Only an active section names the card; an archived one leaves it unsectioned.
       sectionId: sections.id,
       sectionName: sections.name,
-      directions: ranked.directions,
-      reviewModeKeys: ranked.reviewModeKeys,
+      directions: cards.directions,
+      reviewModeKeys: cards.reviewModeKeys,
     })
-    .from(ranked)
-    .leftJoin(sections, and(eq(sections.id, ranked.sectionId), isNull(sections.archivedAt)))
-    .where(sql`${ranked.place} <= ${TRAY_CANDIDATES}`)
-    .orderBy(asc(ranked.place));
+    .from(decks)
+    .innerJoin(cards, sql`cards.rowid in ${firstCards}`)
+    .leftJoin(sections, and(eq(sections.id, cards.sectionId), isNull(sections.archivedAt)))
+    .where(inArray(decks.id, deckIds))
+    .orderBy(asc(cards.createdAt), sql`cards.rowid`);
 }
 
 /** The chosen cards' approved text in the edition each deck is shown in. ADR 0015. */
 async function localizedSamples(
   db: CatalogDb,
   picked: ReadonlyMap<string, TrayCard>,
-  editionOf: Map<string, ShownEdition>,
+  inEdition: ReadonlySet<string>,
   language: string | undefined,
 ): Promise<Map<string, { term: string | null; meaning: string | null }>> {
   if (!language) return new Map();
   const wanted = [...picked]
-    .filter(([deckId]) => editionOf.has(deckId))
+    .filter(([deckId]) => inEdition.has(deckId))
     .map(([, card]) => card.cardId);
-  const rows = await selectIn(wanted, (slice) =>
-    db
-      .select({
-        cardId: cardLocalizations.cardId,
-        term: cardLocalizations.term,
-        meaning: cardLocalizations.meaning,
-      })
-      .from(cardLocalizations)
-      .where(
-        and(
-          inArray(cardLocalizations.cardId, slice),
-          eq(cardLocalizations.language, language),
-          eq(cardLocalizations.status, "approved"),
-        ),
+  if (wanted.length === 0) return new Map();
+  const rows = await db
+    .select({
+      cardId: cardLocalizations.cardId,
+      term: cardLocalizations.term,
+      meaning: cardLocalizations.meaning,
+    })
+    .from(cardLocalizations)
+    .where(
+      and(
+        inArray(cardLocalizations.cardId, wanted),
+        eq(cardLocalizations.language, language),
+        eq(cardLocalizations.status, "approved"),
       ),
-  );
+    );
   return new Map(rows.map((row) => [row.cardId, row]));
 }
 
@@ -946,28 +874,27 @@ async function localizedSamples(
 async function localizedSectionNames(
   db: CatalogDb,
   picked: ReadonlyMap<string, TrayCard>,
-  editionOf: Map<string, ShownEdition>,
+  inEdition: ReadonlySet<string>,
   language: string | undefined,
 ): Promise<Map<string, string>> {
   if (!language) return new Map();
   const wanted = [
     ...new Set(
       [...picked]
-        .filter(([deckId]) => editionOf.has(deckId))
+        .filter(([deckId]) => inEdition.has(deckId))
         .flatMap(([, card]) => (card.sectionId ? [card.sectionId] : [])),
     ),
   ];
-  const rows = await selectIn(wanted, (slice) =>
-    db
-      .select({ sectionId: sectionLocalizations.sectionId, name: sectionLocalizations.name })
-      .from(sectionLocalizations)
-      .where(
-        and(
-          inArray(sectionLocalizations.sectionId, slice),
-          eq(sectionLocalizations.language, language),
-          eq(sectionLocalizations.status, "approved"),
-        ),
+  if (wanted.length === 0) return new Map();
+  const rows = await db
+    .select({ sectionId: sectionLocalizations.sectionId, name: sectionLocalizations.name })
+    .from(sectionLocalizations)
+    .where(
+      and(
+        inArray(sectionLocalizations.sectionId, wanted),
+        eq(sectionLocalizations.language, language),
+        eq(sectionLocalizations.status, "approved"),
       ),
-  );
+    );
   return new Map(rows.flatMap((row) => (row.name ? [[row.sectionId, row.name] as const] : [])));
 }

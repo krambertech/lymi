@@ -71,8 +71,8 @@ export function HintPictureChin({ value, onFile, onClear, draggedOver }: Props) 
           {desktop ? <Trans>Add, drop or paste a picture</Trans> : <Trans>Add a picture</Trans>}
         </button>
       ) : (
-        <div className="enter-fade flex items-center justify-between gap-3 p-2">
-          <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xs bg-plate">
+        <div className="enter-fade flex h-11 items-center justify-between gap-3 ps-3.5 pe-2 md:h-10">
+          <div className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-xs bg-plate">
             {preview ? (
               <img src={preview} alt="" className="size-full object-cover" />
             ) : (

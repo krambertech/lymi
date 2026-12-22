@@ -107,12 +107,15 @@ test("a failure its own screen renders is said once, there", async () => {
 });
 
 test("a failure that lands after its screen has gone is said in a toast", async () => {
-  const sent = Promise.withResolvers<void>();
+  let refuse: (error: unknown) => void = () => {};
+  const sent = new Promise<void>((_, reject) => {
+    refuse = reject;
+  });
   await show(() => {
     const [open, setOpen] = useState(true);
     return (
       <>
-        {open && <Form send={() => sent.promise} />}
+        {open && <Form send={() => sent} />}
         <button type="button" onClick={() => setOpen(false)}>
           Close
         </button>
@@ -122,7 +125,7 @@ test("a failure that lands after its screen has gone is said in a toast", async 
   await write();
   await page.getByRole("button", { name: "Close" }).click();
   await expect.element(page.getByRole("button", { name: "Write" })).not.toBeInTheDocument();
-  sent.reject(refused());
+  refuse(refused());
   await expect.element(said()).toBeVisible();
 });
 

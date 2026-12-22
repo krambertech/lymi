@@ -2,6 +2,10 @@ packages:
   - apps/*
   - packages/*
 
+# A compromised release is usually found and pulled within days, so a version waits a week, in minutes.
+# For a security fix that cannot wait, name the package in minimumReleaseAgeExclude.
+minimumReleaseAge: 10080
+
 # Skia's postinstall copies its prebuilt iOS frameworks out of their npm package; CocoaPods needs them.
 # PostHog's postinstall downloads the CLI binary that uploads the web build's source maps.
 onlyBuiltDependencies:

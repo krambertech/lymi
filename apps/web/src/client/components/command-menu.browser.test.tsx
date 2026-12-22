@@ -115,15 +115,19 @@ test("an empty search says nothing matches", async () => {
 });
 
 test("Enter before the check lands waits, then opens the card the deck already has", async () => {
-  const answer = Promise.withResolvers<CardHit | null>();
-  server.term.mockReturnValue(answer.promise);
+  let answer: (hit: CardHit | null) => void = () => {};
+  server.term.mockReturnValue(
+    new Promise<CardHit | null>((resolve) => {
+      answer = resolve;
+    }),
+  );
   const onAddCard = renderMenu("own");
   await userEvent.type(field(), "casa");
   await userEvent.keyboard("{Enter}");
   await expect.element(page.getByText("Checking…")).toBeVisible();
   expect(onAddCard).not.toHaveBeenCalled();
 
-  answer.resolve({ id: "c1", deckId: "own", term: "casa", deckName: "Spanish" } as CardHit);
+  answer({ id: "c1", deckId: "own", term: "casa", deckName: "Spanish" } as CardHit);
   await vi.waitFor(() =>
     expect(navigate).toHaveBeenCalledWith({
       to: "/library/$deckId",

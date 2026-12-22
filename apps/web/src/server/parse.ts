@@ -13,7 +13,7 @@ export function parseJson(text: string): unknown {
   }
 }
 
-async function unlessUnreadable<T>(read: () => Promise<T>): Promise<T | undefined> {
+export async function unlessUnreadable<T>(read: () => Promise<T>): Promise<T | undefined> {
   try {
     return await read();
     // oxlint-disable-next-line lymi/no-swallowed-failure -- A body that broke off, was read before or is not JSON is an answer every caller checks for.

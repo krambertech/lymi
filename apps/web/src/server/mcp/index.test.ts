@@ -94,6 +94,63 @@ describe("handleVerifiedMcpRequest", () => {
   });
 });
 
+describe("MCP request size", () => {
+  const callPicture = (data: string) =>
+    handleVerifiedMcpRequest(
+      rpc({
+        jsonrpc: "2.0",
+        id: 3,
+        method: "tools/call",
+        params: {
+          name: "set_card_image",
+          arguments: { cardId: "card-1", url: "https://images.example/scene.png", data },
+        },
+      }),
+      { ...principal, images: {} as NonNullable<McpPrincipal["images"]> },
+      env,
+    );
+
+  it("lets a tool read a 10 MB picture sent inline", async () => {
+    const res = await callPicture("A".repeat(13_981_016));
+
+    expect(res.status).toBe(200);
+    expect(await resultOf(res)).toMatchObject({
+      result: {
+        isError: true,
+        content: [{ type: "text", text: "Send exactly one of file, url or data." }],
+      },
+    });
+  });
+
+  it("refuses a request over the largest picture before any tool runs", async () => {
+    const res = await callPicture("A".repeat(16_000_000));
+
+    expect(res.status).toBe(413);
+    expect(await res.json()).toMatchObject({ jsonrpc: "2.0", id: null, error: { code: -32000 } });
+  });
+
+  it("answers a body that is not JSON with a parse error", async () => {
+    const req = new Request(rpc({}), { method: "POST", body: "{" });
+
+    const res = await handleVerifiedMcpRequest(req, principal, env);
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: { code: -32700 } });
+  });
+
+  it("answers an upload that breaks off with a parse error", async () => {
+    const body = new ReadableStream<Uint8Array>({
+      pull: (controller) => controller.error(new TypeError("connection lost")),
+    });
+    const req = new Request(rpc({}), { method: "POST", body, duplex: "half" } as RequestInit);
+
+    const res = await handleVerifiedMcpRequest(req, principal, env);
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: { code: -32700 } });
+  });
+});
+
 describe("authorizeMcpClaims", () => {
   let db: Db;
   let dispose: () => Promise<void>;

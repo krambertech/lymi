@@ -846,6 +846,53 @@ describe("Lymi MCP server", () => {
     expect(services.uploadCardImage).not.toHaveBeenCalled();
   });
 
+  it("takes 200 cards with every tag and review mode in one add, and refuses a flood of fields", async () => {
+    services.addCards.mockResolvedValue([]);
+    const client = await connect("write");
+    const full = {
+      deckId: "deck-1",
+      term: "sbrigarsi",
+      meaning: "to hurry up",
+      pronunciation: "zbriˈɡarsi",
+      example: "Mi devo sbrigare.",
+      exampleTranslation: "I have to hurry.",
+      notes: "Reflexive",
+      hint: "Brisk",
+      language: "it",
+      source: "Lesson 4",
+      tags: Array.from({ length: 20 }, (_, i) => `tag ${i}`),
+      reviewModes: [
+        { cue: "term", target: "meaning" },
+        { cue: "meaning", target: "term" },
+        { cue: "image", target: "term" },
+        { cue: "image", target: "meaning" },
+      ],
+      meaningSource: "lesson",
+      exampleSource: "lesson",
+      exampleTranslationSource: "lesson",
+      pronunciationSource: "lesson",
+      notesSource: "lesson",
+      hintSource: "lesson",
+      sectionId: "section-1",
+      enrich: false,
+    };
+
+    const most = await client.callTool({
+      name: "add_cards",
+      arguments: { cards: Array.from({ length: 200 }, () => full) },
+    });
+    expect(most.isError).toBeFalsy();
+    expect(services.addCards).toHaveBeenCalledTimes(1);
+
+    const flood = await client.callTool({
+      name: "add_cards",
+      arguments: { cards: Array.from({ length: 30_000 }, () => 0) },
+    });
+    expect(flood.isError).toBe(true);
+    expect(JSON.stringify(flood.content)).toContain("maximum of 20000 elements");
+    expect(services.addCards).toHaveBeenCalledTimes(1);
+  });
+
   it("edits many cards in one call and reports each card's outcome in order", async () => {
     services.updateCards.mockResolvedValue([
       { id: "card-1", status: "updated", card: { ...card, source: null } },

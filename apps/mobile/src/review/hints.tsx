@@ -26,7 +26,7 @@ import Animated, {
 import { pictureWrite } from "../capture/form";
 import { HintPictureRow } from "../capture/hint-picture-field";
 import type { Picture } from "../capture/model";
-import { afterConflict, savePictures } from "../capture/picture-writes";
+import { afterFailure, savePictures, seeing } from "../capture/picture-writes";
 import { HintPicture, pictureBox } from "../card/hint-picture";
 import { captureEvent } from "../telemetry/posthog";
 import { useGlass } from "../theme/glass";
@@ -258,6 +258,7 @@ export function HintSheet({
   // The sheet stays mounted between cards, so each opening counts and a reply from an earlier one is dropped.
   const opening = useRef(0);
   const seen = useRef<Card | null>(null);
+  const [round, setRound] = useState(0);
   // What the field holds now, read when a draft lands after the learner may have typed.
   const latest = useRef(text);
   latest.current = text;
@@ -265,6 +266,7 @@ export function HintSheet({
   useEffect(() => {
     if (!open || !card) return;
     opening.current += 1;
+    setRound(opening.current);
     setShown(card);
     setText(card.hint ?? "");
     setPicture(undefined);
@@ -341,12 +343,18 @@ export function HintSheet({
       await savePictures(written, from, { hint: picture }, onSaved);
       if (opening.current === asked) onClose();
     } catch (e) {
-      const conflict = written && (await afterConflict(e, written, from));
-      if (conflict && opening.current === asked) seen.current = conflict.seen;
-      if (conflict) onSaved(conflict.card);
+      const after = written && (await afterFailure(e, written, from, { hint: picture }));
+      if (after) onSaved(after.card);
+      if (after && opening.current === asked) {
+        seen.current = after.seen;
+        if (picture === null && !after.card.hintImage) {
+          onClose();
+          return;
+        }
+      }
       alert(
         written ? t`Couldn’t change the picture.` : t`Couldn’t save the hint.`,
-        conflict
+        after?.conflict
           ? t`The picture changed in the meantime. Save again to keep your change.`
           : errorMessage(e),
       );
@@ -404,10 +412,12 @@ export function HintSheet({
         </View>
         <View className="-mx-4 border-t border-edge px-4">
           <HintPictureRow
+            key={round}
             own={editing?.hintImage}
             chosen={picture}
             onChange={(next) => {
-              seen.current ??= editing;
+              if (editing && picture === undefined)
+                seen.current = seeing(seen.current, editing, "hint");
               setPicture(next);
             }}
             disabled={pending}

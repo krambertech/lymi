@@ -252,7 +252,7 @@ What iOS, Android, React Native, Reanimated, expo-router and Material require of
 - Expo's `fetch` refuses React Native's `{ uri }` form parts, so an upload sends a file object from `expo-file-system`.
 - A full-size photo can pass the server's 10 MB, so a hint's picture over 2048 px on its longest side is scaled down as it uploads.
 - Both pictures share the card's `imageVersion`, so they go one after the other, each against the version the last one left.
-- The first upload or archive names the version the learner saw when they chose, never the one a save of the words returned, so a picture added elsewhere meanwhile is refused rather than replaced unseen. The card is read again, the alert says the picture changed, and the next save goes through.
+- The first upload or archive names the version the learner saw when they chose, never the one a save of the words returned, so a picture added elsewhere meanwhile is refused rather than replaced unseen. The card is read again, the alert says the picture changed, and the next save goes through. An upload whose answer was lost is read back too, so a picture that landed can still be taken off.
 
 ### Form sheets
 

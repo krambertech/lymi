@@ -21,7 +21,7 @@ vi.mock("expo-image-manipulator", () => ({
   },
 }));
 
-const { addPictures, afterConflict, savePictures } = await import("./picture-writes");
+const { addPictures, afterFailure, savePictures, seeing } = await import("./picture-writes");
 
 const card = { id: "c1", imageVersion: "v1", image: null, hintImage: null } as unknown as Card;
 const photo = (name: string, size?: Picture["size"]): Picture => ({
@@ -44,6 +44,7 @@ const sent = () =>
 beforeEach(() => {
   upload.mockReset();
   archive.mockReset();
+  archive.mockResolvedValue(card);
   stored.mockReset();
   stored.mockResolvedValue([{ card, state: null }]);
   resized.length = 0;
@@ -112,14 +113,36 @@ describe("a picture changed elsewhere while the form was open", () => {
 
   it("saves the learner's choice on the next try", async () => {
     stored.mockResolvedValue([{ card: theirs, state: null }]);
-    const again = await afterConflict(conflict, card, card);
+    const again = await afterFailure(conflict, card, card, { hint: photo("mine") });
     expect(again?.card.hintImage).toEqual({ id: "theirs" });
     await savePictures(card, again!.seen, { hint: photo("mine") }, () => {});
     expect(sent()).toEqual([{ uri: "file:///mine.jpg", version: "v9", role: "hint" }]);
   });
 
-  it("rereads the card only for a conflict", async () => {
-    expect(await afterConflict(new ApiError(413, "Too large"), card, card)).toBeNull();
+  it("archives a picture that arrived after another was chosen, once the learner saw it", async () => {
+    const seen = seeing(seeing(null, card, "picture"), theirs, "hint");
+    await savePictures(card, seen, { hint: null }, () => {});
+    expect(archive).toHaveBeenCalledWith("c1", "v1", "hint");
+  });
+
+  it("can take off a picture that landed though its answer was lost", async () => {
+    stored.mockResolvedValue([{ card: theirs, state: null }]);
+    const after = await afterFailure(new Error("lost"), card, card, { hint: photo("mine") });
+    expect(after?.conflict).toBe(false);
+    await savePictures(card, after!.seen, { hint: null }, () => {});
+    expect(archive).toHaveBeenCalledWith("c1", "v1", "hint");
+  });
+
+  it("leaves a picture the learner never tried to add out of a retry", async () => {
+    stored.mockResolvedValue([{ card: theirs, state: null }]);
+    const changes = { picture: photo("own"), hint: null };
+    const after = await afterFailure(new Error("lost"), card, card, changes);
+    expect(after?.seen.hintImage).toBeNull();
+  });
+
+  it("rereads nothing when the server refused the picture itself", async () => {
+    const refused = new ApiError(413, "Too large");
+    expect(await afterFailure(refused, card, card, { hint: photo("mine") })).toBeNull();
     expect(stored).not.toHaveBeenCalled();
   });
 });

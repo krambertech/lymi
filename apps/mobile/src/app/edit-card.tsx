@@ -27,7 +27,7 @@ import { HintPictureButton } from "../capture/hint-picture-field";
 import type { Picture } from "../capture/model";
 import { MODE_LABELS, ModesChoices } from "../capture/modes";
 import { describesAnswer, PictureChoices } from "../capture/picture";
-import { afterConflict, savePictures, seenAgain } from "../capture/picture-writes";
+import { afterFailure, savePictures, seeing, seenAgain } from "../capture/picture-writes";
 import { useReveal } from "../capture/reveal";
 import { TagsChoices, tagsSummary } from "../capture/tags";
 import { cardEdited, heldCard, holdCard } from "../card/edited";
@@ -119,11 +119,11 @@ export default function EditCard() {
   if (!card) return null;
 
   const choosePicture = (next: Picture | null) => {
-    seen.current ??= card;
+    if (picture === undefined) seen.current = seeing(seen.current, card, "picture");
     setPicture(next);
   };
   const chooseHintPicture = (next: Picture | null) => {
-    seen.current ??= card;
+    if (hintPicture === undefined) seen.current = seeing(seen.current, card, "hint");
     setHintPicture(next);
   };
   const cardModes = card.reviewModes?.map(modeKey) ?? null;
@@ -158,6 +158,7 @@ export default function EditCard() {
     setSaving(true);
     let written: Card | null = null;
     let pictureLanded = false;
+    const pictures = { picture, hint: hintPicture };
     const keep = (saved: Card) => {
       cardEdited(saved);
       if (heldCard(saved.id)) holdCard(saved);
@@ -175,7 +176,7 @@ export default function EditCard() {
         written = (await writes.updateCard(card, changes)).card;
         keep(written);
       }
-      await savePictures(written ?? card, from, { picture, hint: hintPicture }, (saved, role) => {
+      await savePictures(written ?? card, from, pictures, (saved, role) => {
         keep(saved);
         seen.current = seenAgain(from, saved);
         if (role === "picture") pictureLanded = true;
@@ -183,17 +184,19 @@ export default function EditCard() {
       if (pictureChanged) refresh();
       if (onScreen.current) router.back();
     } catch (e) {
-      const conflict = await afterConflict(e, written ?? card, seen.current ?? card);
-      if (conflict) seen.current = conflict.seen;
+      const known = seen.current ?? card;
+      const after = pictureChanged ? await afterFailure(e, written ?? card, known, pictures) : null;
+      if (after) seen.current = after.seen;
+      const gone = picture?.kept && after?.conflict && after.card.image?.id !== known.image?.id;
       setSaving(false);
-      if (pictureLanded) setPicture(undefined);
+      if (pictureLanded || gone) setPicture(undefined);
       if (pictureChanged) refresh();
       // The text may be saved, or queued offline, before the picture fails, so the alert names only what failed.
       alert(
         written || Object.keys(changes).length === 0
           ? t`Couldn’t change the picture.`
           : t`Couldn’t save the card.`,
-        conflict
+        after?.conflict
           ? t`The picture changed in the meantime. Save again to keep your change.`
           : errorMessage(e),
       );

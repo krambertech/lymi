@@ -68,14 +68,32 @@ export const seenAgain = (seen: Card, stored: Card): Card => ({
   imageVersion: stored.imageVersion,
 });
 
-export async function afterConflict(
+export const seeing = (seen: Card | null, shown: Card, role: PictureRole): Card => ({
+  ...(seen ?? shown),
+  ...(role === "hint" ? { hintImage: shown.hintImage } : { image: shown.image }),
+});
+
+export async function afterFailure(
   error: unknown,
   card: Card,
   seen: Card,
-): Promise<{ card: Card; seen: Card } | null> {
-  if (!(error instanceof ApiError) || error.status !== 409) return null;
+  changes: PictureChanges,
+): Promise<{ card: Card; seen: Card; conflict: boolean } | null> {
+  const conflict = error instanceof ApiError && error.status === 409;
+  if (error instanceof ApiError && error.status < 500 && !conflict) return null;
   const stored = await storedCard(card);
-  return stored && { card: withPicturesOf(card, stored), seen: seenAgain(seen, stored) };
+  if (!stored) return null;
+  return {
+    card: withPicturesOf(card, stored),
+    seen: conflict
+      ? seenAgain(seen, stored)
+      : {
+          ...seen,
+          image: seen.image ?? (changes.picture ? stored.image : null),
+          hintImage: seen.hintImage ?? (changes.hint ? stored.hintImage : null),
+        },
+    conflict,
+  };
 }
 
 export async function savePictures(

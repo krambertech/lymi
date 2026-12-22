@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type { CardImage } from "@lymi/client/api";
 import * as ImagePicker from "expo-image-picker";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Image, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { usePictureSource } from "../card/kept-pictures";
@@ -44,13 +44,20 @@ function useHintPicture({ own = null, chosen, onChange, disabled }: HintPictureP
   const source = chosen ? { uri: chosen.uri } : saved;
   const description = (chosen ?? current)?.description;
   const choosing = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const choose = async () => {
     if (choosing.current || disabled) return;
     choosing.current = true;
     try {
       const picture = await chooseFromLibrary();
-      if (picture) onChange(picture);
+      if (picture && mounted.current) onChange(picture);
     } catch {
       alert(t`Couldn’t load the picture`);
     } finally {
@@ -181,7 +188,7 @@ export function HintPictureButton(props: HintPictureProps) {
         disabled={!!props.disabled}
         accessibilityRole="button"
         accessibilityLabel={removeLabel}
-        className="absolute -end-5 -top-6 h-10 w-9 items-start justify-end ps-0.5 pb-0.5"
+        className="absolute -end-6 -top-7 size-11 items-start justify-end ps-1.5 pb-0.5"
       >
         <View className="size-[22px] items-center justify-center rounded-full border-2 border-plate bg-ink">
           <Icon name="close" size={12} colour={p.plate} />

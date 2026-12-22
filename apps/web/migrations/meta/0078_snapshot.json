@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "7e184b7b-2056-4803-b2fa-622ae27052e4",
+  "id": "1c78198f-1125-4ec7-8709-9232ff0ba922",
   "prevId": "9ffac5e1-db0d-441b-b036-53dfc77aa537",
   "tables": {
     "account_deletions": {
@@ -515,14 +515,6 @@
           "notNull": true,
           "autoincrement": false
         },
-        "role": {
-          "name": "role",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'picture'"
-        },
         "object_key": {
           "name": "object_key",
           "type": "text",
@@ -620,11 +612,10 @@
         }
       },
       "indexes": {
-        "card_images_active_role_idx": {
-          "name": "card_images_active_role_idx",
+        "card_images_active_idx": {
+          "name": "card_images_active_idx",
           "columns": [
-            "card_id",
-            "role"
+            "card_id"
           ],
           "isUnique": true,
           "where": "status = 'active'"
@@ -797,14 +788,6 @@
             "language"
           ],
           "isUnique": true
-        },
-        "card_localizations_language_idx": {
-          "name": "card_localizations_language_idx",
-          "columns": [
-            "language",
-            "status"
-          ],
-          "isUnique": false
         }
       },
       "foreignKeys": {
@@ -1370,6 +1353,15 @@
             "archived_at"
           ],
           "isUnique": false
+        },
+        "cards_tray_idx": {
+          "name": "cards_tray_idx",
+          "columns": [
+            "deck_id",
+            "created_at"
+          ],
+          "isUnique": false,
+          "where": "archived_at is null and meaning is not null"
         },
         "cards_user_external_idx": {
           "name": "cards_user_external_idx",

@@ -98,7 +98,6 @@ test("a discarded draft holding only a hint counts as work to bring back", () =>
     picture: { kind: "none" },
     description: "",
     hintPicture: { kind: "none" },
-    hintDescription: "",
     sectionId: null,
     languageChosen: false,
   };
@@ -136,14 +135,12 @@ test("a picture pasted into the hint is the hint's, and one pasted elsewhere is 
   await userEvent.type(term, "maja");
   await hintChip().click();
   paste(page.getByRole("textbox", { name: "Hint" }).element(), "scene.png");
-  await userEvent.type(page.getByRole("textbox", { name: "Picture description" }), "A maharaja");
   paste(term.element(), "house.png");
   await page.getByRole("button", { name: /^Add to/ }).click();
 
   expect(onSubmit).toHaveBeenCalledWith(
     expect.objectContaining({
       hintPicture: { kind: "file", file: expect.objectContaining({ name: "scene.png" }) },
-      hintDescription: "A maharaja",
       picture: { kind: "file", file: expect.objectContaining({ name: "house.png" }) },
     }),
   );

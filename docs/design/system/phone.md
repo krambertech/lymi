@@ -133,7 +133,7 @@ The deck, the section when the deck has any, the picture, how it's asked and the
 
 Add stays dim until there is a term. The sheet stays for the next card: a toast over the chips says where the last one went, with Undo, or which deck already has it, and each add replaces the last one's. A picture that did not reach its card, its own or its hint's, says so in a toast with Try again, which sends only what is missing. A duplicate keeps the form with the term selected, as on the web. The deck, the AI choice, the picture until it is added, the source and the tags carry over.
 
-Edit card is the same form over a card that exists, with close and an amber ✓ in place of Add, and the picture, how it's asked and the tags as chips that open the same sheets; the card's own picture can be described again, replaced or cleared; a picture that fails to save keeps the form as it was left, and what did save is not sent again; ✓ or Return in the last field saves, and close or a swipe down leaves the card as it was. It opens from ⋯ on the card page and from the card's menu in a review, and a tap on any field of the card page opens it with the keyboard on that field, or on Asked or Tags with that sheet open. A field the AI wrote keeps the AI's mark until it is changed, and is the learner's once saved. Only a deck's owner sees Edit card; a member reads the card.
+Edit card is the same form over a card that exists, with close and an amber ✓ in place of Add, and the picture, how it's asked and the tags as chips that open the same sheets; the card's own picture can be described again, replaced or cleared; a picture that fails to save keeps the form as it was left; ✓ or Return in the last field saves, and close or a swipe down leaves the card as it was. It opens from ⋯ on the card page and from the card's menu in a review, and a tap on any field of the card page opens it with the keyboard on that field, or on Asked or Tags with that sheet open. A field the AI wrote keeps the AI's mark until it is changed, and is the learner's once saved. Only a deck's owner sees Edit card; a member reads the card.
 
 Offer Enrich only in the card page’s ⋯ under the shared [enrichment rules](../library-decks-and-cards.md). Omit it from long-press and review menus and while enrichment is running, since iOS menus do not show disabled rows. Ask for AI permission when needed. Show field shimmers, announce start and outcome through VoiceOver, and use one failure message below the fields, including translation failures.
 
@@ -249,7 +249,7 @@ What iOS, Android, React Native, Reanimated, expo-router and Material require of
 
 `capture/picture-writes.ts`. Add a word, Edit card and the hint's sheet all save a card's pictures through it.
 
-- Expo's `fetch` refuses React Native's `{ uri }` form parts, so an upload sends Expo's `File`.
+- Expo's `fetch` refuses React Native's `{ uri }` form parts, so an upload sends a file object from `expo-file-system`.
 - A full-size photo can pass the server's 10 MB, so a hint's picture over 2048 px on its longest side is scaled down as it uploads.
 - Both pictures share the card's `imageVersion`, so they go one after the other, each against the version the last one left.
 

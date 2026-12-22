@@ -32,6 +32,7 @@ const photo = (name: string, size?: Picture["size"]): Picture => ({
   ...(size ? { size } : {}),
 });
 const upload = vi.spyOn(api, "uploadCardImage");
+const stored = vi.spyOn(api, "deckCards");
 const sent = () =>
   upload.mock.calls.map(([, file, version, , role]) => ({
     uri: (file as unknown as { uri: string }).uri,
@@ -41,6 +42,8 @@ const sent = () =>
 
 beforeEach(() => {
   upload.mockReset();
+  stored.mockReset();
+  stored.mockResolvedValue([{ card, state: null }]);
   resized.length = 0;
   let version = 1;
   upload.mockImplementation(async () => ({ ...card, imageVersion: `v${++version}` }));
@@ -86,5 +89,16 @@ describe("adding a new card's pictures", () => {
     const { card: after, missed } = await addPictures(card, { picture: own, hint: photo("scene") });
     expect(missed).toEqual({ picture: own });
     expect(after.imageVersion).toBe("v2");
+  });
+
+  it("goes on from the card as stored when a picture landed but its answer was lost", async () => {
+    const landed = { ...card, imageVersion: "v7", image: { id: "own" } } as unknown as Card;
+    stored.mockResolvedValue([{ card: landed, state: null }]);
+    upload.mockImplementationOnce(async () => {
+      throw new Error("lost");
+    });
+    const { missed } = await addPictures(card, { picture: photo("own"), hint: photo("scene") });
+    expect(missed).toBeNull();
+    expect(sent()[1]).toEqual({ uri: "file:///scene.jpg", version: "v7", role: "hint" });
   });
 });

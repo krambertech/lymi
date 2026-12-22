@@ -7,6 +7,7 @@ import Animated from "react-native-reanimated";
 import { usePictureSource } from "../card/kept-pictures";
 import { CROSSFADE } from "../theme/motion";
 import { usePalette } from "../theme/palette";
+import { alert } from "../ui/alert";
 import { Icon, IconButton, Press, Text } from "../ui/primitives";
 import type { Picture } from "./model";
 
@@ -51,6 +52,8 @@ export function HintPictureRow({ own = null, chosen, onChange, disabled }: HintP
     try {
       const picture = await chooseFromLibrary();
       if (picture) onChange(picture);
+    } catch {
+      alert(t`Couldn’t load the picture`);
     } finally {
       choosing.current = false;
     }
@@ -94,13 +97,15 @@ export function HintPictureRow({ own = null, chosen, onChange, disabled }: HintP
           size="sm"
           icon="replace"
           label={t`Replace the hint picture`}
+          disabled={!!disabled}
           onPress={() => void choose()}
         />
         <IconButton
           size="sm"
           icon="close"
           label={current ? t`Archive the hint picture` : t`Clear the hint picture`}
-          onPress={() => !disabled && onChange(null)}
+          disabled={!!disabled}
+          onPress={() => onChange(null)}
         />
       </View>
     </Animated.View>

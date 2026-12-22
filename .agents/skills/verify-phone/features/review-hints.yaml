@@ -39,23 +39,23 @@ name: Hints in review
 - waitForAnimationToEnd
 - tapOn:
     point: "50%,81%"
-# The hint sheet is native, so Maestro's hierarchy leaves its contents out: Draft, at the field's foot, and ✓ are tapped where they sit.
+# The hint sheet is native, so Maestro's hierarchy leaves its contents out: Draft, under the field, and ✓ are tapped where they sit.
 - waitForAnimationToEnd
 - takeScreenshot: 04-sheet-empty
 - tapOn:
-    point: "19%,54%"
+    point: "19%,50%"
 - takeScreenshot: 05-drafting
 # The loader turns until the draft lands.
 - waitForAnimationToEnd:
     timeout: 60000
 - takeScreenshot: 06-drafted
 - tapOn:
-    point: "19%,54%"
+    point: "19%,50%"
 - takeScreenshot: 07-drafting-again
 - waitForAnimationToEnd:
     timeout: 60000
 - takeScreenshot: 07b-drafted-again
 - tapOn:
-    point: "89%,40%"
+    point: "89%,36%"
 - waitForAnimationToEnd
 - takeScreenshot: 08-saved-under-cue

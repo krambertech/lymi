@@ -50,6 +50,11 @@ async function writePicture(
   );
 }
 
+export async function currentCard(card: Card): Promise<Card> {
+  const rows = await api.deckCards(card.deckId).catch(() => []);
+  return rows.find((row) => row.card.id === card.id)?.card ?? card;
+}
+
 export async function savePictures(
   card: Card,
   changes: PictureChanges,
@@ -74,7 +79,9 @@ export async function addPictures(
     try {
       latest = (await writePicture(latest, pictures[role], role)) ?? latest;
     } catch {
-      missed[role] = pictures[role];
+      latest = await currentCard(latest);
+      const landed = role === "hint" ? latest.hintImage : latest.image;
+      if (!landed) missed[role] = pictures[role];
     }
   }
   return { card: latest, missed: Object.keys(missed).length ? missed : null };

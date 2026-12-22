@@ -1,8 +1,16 @@
 import { useLingui } from "@lingui/react/macro";
 import { apiUrl, type Card, errorMessage } from "@lymi/client/api";
 import { deckCardsQuery } from "@lymi/client/queries";
+import { patchCard } from "@lymi/client/write-projections";
 import { writes } from "@lymi/client/writes";
-import { exampleShown, fitsExample, isolate, modeKey, type ReviewModeKey } from "@lymi/core";
+import {
+  type CardPatch,
+  exampleShown,
+  fitsExample,
+  isolate,
+  modeKey,
+  type ReviewModeKey,
+} from "@lymi/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
@@ -96,6 +104,13 @@ export default function EditCard() {
   );
   const form = useReveal();
   const [saving, setSaving] = useState(false);
+  const onScreen = useRef(true);
+  useEffect(() => {
+    onScreen.current = true;
+    return () => {
+      onScreen.current = false;
+    };
+  }, []);
   const fieldRef = useRef<TextInput>(null);
   const { held, hold, chips, open, keep, done, sheet } = useChoiceSheet<EditChoice>(() =>
     fieldRef.current?.focus(),
@@ -141,6 +156,7 @@ export default function EditCard() {
     setSaving(true);
     let written: Card | null = null;
     let pictureLanded = false;
+    let unsent: CardPatch = {};
     const keep = (saved: Card) => {
       cardEdited(saved);
       if (heldCard(saved.id)) holdCard(saved);
@@ -155,16 +171,17 @@ export default function EditCard() {
     };
     try {
       if (Object.keys(changes).length > 0) {
-        const saved = (await writes.updateCard(card, changes)).card;
-        written = saved;
-        keep(saved);
+        const outcome = await writes.updateCard(card, changes);
+        written = outcome.card;
+        if (outcome.queued) unsent = changes;
+        keep(written);
       }
       await savePictures(written ?? card, { picture, hint: hintPicture }, (saved, role) => {
-        keep(saved);
+        keep(patchCard(saved, unsent));
         if (role === "picture") pictureLanded = true;
       });
       if (pictureChanged) refresh();
-      router.back();
+      if (onScreen.current) router.back();
     } catch (e) {
       setSaving(false);
       if (pictureLanded) setPicture(undefined);

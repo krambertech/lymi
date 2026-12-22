@@ -262,6 +262,9 @@ export const cards = sqliteTable(
   },
   (t) => [
     index("cards_deck_idx").on(t.deckId, t.archivedAt),
+    index("cards_tray_idx")
+      .on(t.deckId, t.createdAt)
+      .where(sql`archived_at is null and meaning is not null`),
     index("cards_user_external_idx").on(t.userId, t.externalId),
     index("cards_import_idx").on(t.importId, t.archivedAt),
     index("cards_section_idx").on(t.sectionId),
@@ -724,10 +727,7 @@ export const cardLocalizations = sqliteTable(
     exampleTranslation: text("example_translation"),
     ...localization,
   },
-  (t) => [
-    uniqueIndex("card_localizations_idx").on(t.cardId, t.language),
-    index("card_localizations_language_idx").on(t.language, t.status),
-  ],
+  (t) => [uniqueIndex("card_localizations_idx").on(t.cardId, t.language)],
 );
 
 /**

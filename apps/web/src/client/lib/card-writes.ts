@@ -57,10 +57,14 @@ export function cardPatch(card: Card, values: CardFormValues): CardPatch {
   return patch;
 }
 
-const pictureChanged = (draft: PictureDraft, description: string, current: CardImage | null) => {
+const pictureChanged = (
+  draft: PictureDraft,
+  description: string | undefined,
+  current: CardImage | null,
+) => {
   if (draft.kind === "file" || draft.kind === "link") return true;
   if (draft.kind === "none") return !!current;
-  return description !== (current?.description ?? "");
+  return description !== undefined && description !== (current?.description ?? "");
 };
 
 /** Whether the form holds anything a save would write, so closing it would lose work. */
@@ -68,14 +72,14 @@ export function hasChanges(card: Card, values: CardFormValues): boolean {
   if (Object.keys(cardPatch(card, values)).length) return true;
   return (
     pictureChanged(values.picture, values.description, card.image) ||
-    pictureChanged(values.hintPicture, values.hintDescription, card.hintImage ?? null)
+    pictureChanged(values.hintPicture, undefined, card.hintImage ?? null)
   );
 }
 
 async function writePicture(
   card: Card,
   draft: PictureDraft,
-  text: string,
+  text: string | undefined,
   current: CardImage | null,
   role: PictureRole,
 ): Promise<Card | null> {
@@ -93,7 +97,7 @@ async function writePicture(
   if (draft.kind === "none") {
     return current ? api.archiveCardImage(card.id, card.imageVersion, role) : null;
   }
-  if (text !== (current?.description ?? "")) {
+  if (text !== undefined && text !== (current?.description ?? "")) {
     return api.describeCardImage(
       card.id,
       { description: text || null, version: card.imageVersion },
@@ -102,6 +106,16 @@ async function writePicture(
   }
   return null;
 }
+
+export const saveHintPicture = (card: Card, draft: PictureDraft) =>
+  writePicture(card, draft, undefined, card.hintImage ?? null, "hint");
+
+export const withPicturesOf = (written: Card, seen: Card): Card => ({
+  ...written,
+  image: seen.image,
+  hintImage: seen.hintImage,
+  imageVersion: seen.imageVersion,
+});
 
 const landed = new WeakMap<object, Card>();
 
@@ -120,14 +134,8 @@ export async function savePicture(card: Card, values: CardFormValues): Promise<C
     card.image,
     "picture",
   );
-  const after = picture ?? card;
-  const hint = await writePicture(
-    after,
-    values.hintPicture,
-    values.hintDescription,
-    card.hintImage ?? null,
-    "hint",
-  ).catch((error: unknown) => {
+  const after = { ...(picture ?? card), hintImage: card.hintImage };
+  const hint = await saveHintPicture(after, values.hintPicture).catch((error: unknown) => {
     if (picture && typeof error === "object" && error) landed.set(error, picture);
     throw error;
   });

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CardFormValues } from "../components/card-form";
 import type { Card } from "./api";
-import { cardPatch, hasChanges, landedBefore, savePicture } from "./card-writes";
+import { cardPatch, hasChanges, landedBefore, savePicture, withPicturesOf } from "./card-writes";
 
 const api = vi.hoisted(() => ({
   uploadCardImage: vi.fn(),
@@ -27,7 +27,6 @@ const values = (p: Partial<CardFormValues> = {}): CardFormValues => ({
   picture: { kind: "none" },
   description: "",
   hintPicture: { kind: "none" },
-  hintDescription: "",
   sectionId: null,
   ...p,
 });
@@ -142,13 +141,31 @@ describe("hint pictures", () => {
     for (const fn of Object.values(api)) fn.mockReset();
   });
 
-  it("counts a chosen, removed or redescribed hint picture as a change", () => {
+  it("counts a chosen or removed hint picture as a change", () => {
     const withScene: Card = { ...card, hintImage: scene };
     const kept = { ...unchanged, hintPicture: { kind: "current", image: scene } as const };
     expect(hasChanges(withScene, kept)).toBe(false);
     expect(hasChanges(card, { ...unchanged, hintPicture: { kind: "file", file } })).toBe(true);
     expect(hasChanges(withScene, unchanged)).toBe(true);
-    expect(hasChanges(withScene, { ...kept, hintDescription: "A maharaja at a door" })).toBe(true);
+  });
+
+  it("keeps the description an app wrote until the picture is replaced, then drops it", async () => {
+    const described = { ...scene, description: "A maharaja at a door" };
+    const withScene: Card = { ...card, imageVersion: "v1", hintImage: described };
+    const kept = { ...unchanged, hintPicture: { kind: "current", image: described } as const };
+    expect(hasChanges(withScene, kept)).toBe(false);
+    expect(await savePicture(withScene, kept)).toBeNull();
+    expect(api.describeCardImage).not.toHaveBeenCalled();
+
+    api.uploadCardImage.mockResolvedValueOnce({ ...card, imageVersion: "v2" });
+    await savePicture(withScene, { ...unchanged, hintPicture: { kind: "file", file } });
+    expect(api.uploadCardImage).toHaveBeenCalledExactlyOnceWith(
+      "c1",
+      file,
+      "v1",
+      undefined,
+      "hint",
+    );
   });
 
   it("sends the hint picture after the card's own, from the version that write left", async () => {
@@ -187,6 +204,18 @@ describe("hint pictures", () => {
       { ...unchanged, picture: { kind: "file", file } },
     ).catch((e: unknown) => e);
     expect(landedBefore(error)).toBeNull();
+  });
+
+  it("leaves pictures added since the form opened, and sends a change with the version it saw", async () => {
+    const seen: Card = { ...card, imageVersion: "v1" };
+    const written: Card = { ...card, imageVersion: "v2", image: scene, hintImage: scene };
+    expect(await savePicture(withPicturesOf(written, seen), unchanged)).toBeNull();
+    expect(api.archiveCardImage).not.toHaveBeenCalled();
+
+    api.uploadCardImage.mockResolvedValueOnce(written);
+    const chosen = { ...unchanged, hintPicture: { kind: "file", file } as const };
+    await savePicture(withPicturesOf(written, seen), chosen);
+    expect(api.uploadCardImage).toHaveBeenCalledWith("c1", file, "v1", undefined, "hint");
   });
 
   it("archives a removed hint picture and leaves the card's own alone", async () => {

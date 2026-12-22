@@ -797,6 +797,7 @@ export function WordView({
                   image={card.hintImage}
                   maxHeight="min(20dvh, 140px)"
                   fallback="placeholder"
+                  label={card.hint ? undefined : t`Picture`}
                   className="rounded-xs"
                 />
               )}

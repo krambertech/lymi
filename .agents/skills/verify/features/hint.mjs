@@ -15,7 +15,7 @@ export default async function drive({ page, step, api, expect }) {
     await page
       .getByRole("button", { name: "Reveal the card" })
       .click({ position: { x: 24, y: 24 } });
-    await page.getByRole("button", { name: "Card options" }).click();
+    await page.getByRole("button", { name: "Card options" }).press("Enter");
     await page.getByRole("menuitem", { name: /^(Add|Edit) hint$/ }).click();
     await expect(field).toBeFocused();
     await field.fill("");

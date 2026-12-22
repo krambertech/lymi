@@ -11,6 +11,7 @@ import {
   landedBefore,
   refreshAfterCardWrite,
   savePicture,
+  withPicturesOf,
 } from "../lib/card-writes";
 import { useOverlayShape } from "../lib/device";
 import { sheetPhase } from "../lib/sheet-phase";
@@ -106,7 +107,9 @@ export function EditCardSheet({
         : { card: base, queued: false };
       dispatch({ type: "written" });
       saved = written;
-      const latest = queued ? written : ((await savePicture(written, values)) ?? written);
+      const latest = queued
+        ? written
+        : ((await savePicture(withPicturesOf(written, base), values)) ?? written);
       landed.current = null;
       await refreshAfterCardWrite(qc, card.id);
       if (queued) {

@@ -1008,9 +1008,6 @@ msgstr "PDF уроку"
 msgid "A PDF, or drop it here"
 msgstr "PDF, або перетягни його сюди"
 
-msgid "a picture with no description"
-msgstr "зображення без опису"
-
 msgid "A pop-up dictionary for Chrome, Edge and Firefox. Hold Shift over a word on any page and press + to add it as a card, with its reading, its meaning and the sentence you read it in."
 msgstr "Спливний словник для Chrome, Edge і Firefox. Наведи курсор на слово на будь-якій сторінці, тримаючи Shift, і натисни +, щоб додати його як картку разом із читанням, значенням і реченням, у якому воно трапилося."
 
@@ -2436,9 +2433,6 @@ msgstr "Відхилити"
 msgid "der Hund\tthe dog"
 msgstr "der Hund\tthe dog"
 
-msgid "Describe the scene"
-msgstr "Опиши сцену"
-
 msgid "Describe what the picture shows without naming the term or the meaning."
 msgstr "Опиши, що на зображенні, не називаючи термін чи значення."
 
@@ -2993,6 +2987,9 @@ msgstr "Зображення підказки відновлено"
 
 msgid "Hint picture set"
 msgstr "Зображення підказки додано"
+
+msgid "Hint removed"
+msgstr "Підказку прибрано"
 
 msgid "Hint saved"
 msgstr "Підказку збережено"
@@ -4434,9 +4431,6 @@ msgstr "Картка із зображенням"
 msgid "Picture described"
 msgstr "Опис зображення змінено"
 
-msgid "Picture description"
-msgstr "Опис зображення"
-
 msgid "Picture description removed"
 msgstr "Опис зображення видалено"
 
@@ -5690,6 +5684,9 @@ msgstr "Цей файл більший за 5 МБ. Розділи набір т
 msgid "This file is too large to import at once"
 msgstr "Цей файл завеликий, щоб імпортувати його за раз"
 
+msgid "This hint’s picture changed in the meantime. Check it, then save again."
+msgstr "Тим часом зображення підказки змінилося. Перевір його та збережи ще раз."
+
 msgid "This import expired"
 msgstr "Термін цього імпорту минув"
 
@@ -6196,8 +6193,8 @@ msgstr "Слова й фрази мови, яку вчиш."
 msgid "Work and study"
 msgstr "Робота й навчання"
 
-msgid "Write a hint."
-msgstr "Напиши підказку."
+msgid "Write a hint or add a picture."
+msgstr "Напиши підказку або додай зображення."
 
 msgid "Write what you want to tell Lymi."
 msgstr "Напиши, що хочеш розповісти Lymi."

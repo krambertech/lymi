@@ -80,7 +80,6 @@ export interface CardFormValues {
   picture: PictureDraft;
   description: string;
   hintPicture: HintPictureDraft;
-  hintDescription: string;
   /** A section of the chosen deck, or none. */
   sectionId: string | null;
 }
@@ -282,9 +281,6 @@ export function CardForm(props: CardFormProps) {
     draft?.hintPicture ??
       (card?.hintImage ? { kind: "current", image: card.hintImage } : { kind: "none" }),
   );
-  const [hintDescription, setHintDescription] = useState(
-    draft?.hintDescription ?? card?.hintImage?.description ?? "",
-  );
   const [hintFileError, setHintFileError] = useState<string>();
   const [overHint, setOverHint] = useState(false);
   const text: Record<Extra, string> = {
@@ -407,7 +403,6 @@ export function CardForm(props: CardFormProps) {
     picture,
     description: description.trim(),
     hintPicture,
-    hintDescription: hintDescription.trim(),
     sectionId: section,
   };
   const draftRef = useRef(onDraftChange);
@@ -532,7 +527,6 @@ export function CardForm(props: CardFormProps) {
     setDescription("");
     setFileError(undefined);
     setHintPicture({ kind: "none" });
-    setHintDescription("");
     setHintFileError(undefined);
     setShown(source.trim() ? ["source"] : []);
     termRef.current?.focus();
@@ -682,7 +676,7 @@ export function CardForm(props: CardFormProps) {
               rows={options.lines === "one" ? 1 : 2}
               className={cn(
                 options.lines === "one" ? ONE_LINE : "min-h-[68px]",
-                "rounded-none bg-transparent shadow-none! outline-none",
+                "block rounded-none bg-transparent shadow-none! outline-none",
               )}
               onChange={(e) => change(e.target.value)}
               onKeyDown={options.enterAdds ? submitOnEnter : undefined}
@@ -862,11 +856,8 @@ export function CardForm(props: CardFormProps) {
             onFile={(file) => takePicture(file, true)}
             onClear={() => {
               setHintPicture({ kind: "none" });
-              setHintDescription("");
               setHintFileError(undefined);
             }}
-            description={hintDescription}
-            onDescriptionChange={setHintDescription}
             draggedOver={overHint}
           />
         ),

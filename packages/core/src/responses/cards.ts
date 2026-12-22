@@ -82,7 +82,7 @@ export const CardOut = z
     image: CardImageOut.nullable().meta({ description: "The active picture, if any" }),
     hintImage: CardImageOut.nullable().meta({
       description:
-        "The hint's picture, a memory scene review shows with the hint when the learner peeks. Null for a reader of another edition, like `hint`.",
+        "The hint's picture, a memory scene review shows with the hint when the learner peeks. Null when the reader sees the card in another edition's text, like `hint`.",
     }),
     imageVersion: z.string().nullable().meta({
       description:

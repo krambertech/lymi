@@ -10,6 +10,7 @@ import { testGateway } from "./src/test/ai-gateway";
 const { compatibility_date, compatibility_flags } = unstable_readConfig({
   config: fileURLToPath(new URL("wrangler.jsonc", import.meta.url)),
 });
+if (!compatibility_date) throw new Error("wrangler.jsonc sets no compatibility_date");
 
 const gateway = testGateway.AI_GATEWAY_URL;
 

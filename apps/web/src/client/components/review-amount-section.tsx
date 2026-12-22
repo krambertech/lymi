@@ -11,6 +11,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Waves } from "lucide-react";
 import { useId } from "react";
 import { api, type Settings } from "../lib/api";
+import { useFreshSettings } from "../lib/fresh-settings";
 import { forecastQuery, settingsQuery } from "../lib/queries";
 import { InlineError } from "./inline-error";
 import { RadioCard } from "./radio-card";
@@ -135,7 +136,7 @@ function hasReviews(forecast: ReviewForecastOut): boolean {
 function TunedScheduleChoice() {
   const { t } = useLingui();
   const qc = useQueryClient();
-  const settings = useQuery(settingsQuery);
+  const { settings, fresh, unreachable } = useFreshSettings();
   const save = useMutation({
     meta: { failure: "inline" },
     scope: { id: "tuned-schedule" },
@@ -153,11 +154,7 @@ function TunedScheduleChoice() {
   return (
     <div className="grid">
       <div className="edge grid rounded-md bg-plate">
-        <Field
-          orientation="horizontal"
-          disabled={!settings.data}
-          className="relative gap-3 px-4 py-3.5"
-        >
+        <Field orientation="horizontal" disabled={!fresh} className="relative gap-3 px-4 py-3.5">
           <span
             className="grid size-9 shrink-0 place-items-center self-center rounded-full bg-plate-nested text-ink-secondary"
             aria-hidden="true"
@@ -168,21 +165,23 @@ function TunedScheduleChoice() {
             <FieldLabel className="text-base text-ink after:absolute after:inset-0 after:content-['']">
               <Trans>Adapt to my memory</Trans>
             </FieldLabel>
-            <FieldDescription>
-              {on === undefined ? (
-                <Skeleton className="mt-1 h-4 w-48 rounded-sm" />
-              ) : !on ? (
-                t`Off. Cards use the standard timing.`
-              ) : waiting > 0 ? (
-                <Plural
-                  value={waiting}
-                  one="Starts after about # more review."
-                  other="Starts after about # more reviews."
-                />
-              ) : (
-                t`Times each card to how fast you forget.`
-              )}
-            </FieldDescription>
+            {on === undefined ? (
+              <Skeleton className="mt-1 h-4 w-48 rounded-sm" />
+            ) : (
+              <FieldDescription>
+                {!on ? (
+                  t`Off. Cards use the standard timing.`
+                ) : waiting > 0 ? (
+                  <Plural
+                    value={waiting}
+                    one="Starts after about # more review."
+                    other="Starts after about # more reviews."
+                  />
+                ) : (
+                  t`Times each card to how fast you forget.`
+                )}
+              </FieldDescription>
+            )}
           </FieldContent>
           <Switch
             className="self-center"
@@ -191,7 +190,7 @@ function TunedScheduleChoice() {
           />
         </Field>
       </div>
-      {settings.isError && !settings.data && (
+      {unreachable && (
         <InlineError className="mt-2">
           <Trans>Couldn’t load this setting. Check your connection and try again.</Trans>
         </InlineError>

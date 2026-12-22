@@ -165,21 +165,23 @@ function TunedScheduleChoice() {
             <FieldLabel className="text-base text-ink after:absolute after:inset-0 after:content-['']">
               <Trans>Adapt to my memory</Trans>
             </FieldLabel>
-            <FieldDescription>
-              {on === undefined ? (
-                <Skeleton className="mt-1 h-4 w-48 rounded-sm" />
-              ) : !on ? (
-                t`Off. Cards use the standard timing.`
-              ) : waiting > 0 ? (
-                <Plural
-                  value={waiting}
-                  one="Starts after about # more review."
-                  other="Starts after about # more reviews."
-                />
-              ) : (
-                t`Times each card to how fast you forget.`
-              )}
-            </FieldDescription>
+            {on === undefined ? (
+              <Skeleton className="mt-1 h-4 w-48 rounded-sm" />
+            ) : (
+              <FieldDescription>
+                {!on ? (
+                  t`Off. Cards use the standard timing.`
+                ) : waiting > 0 ? (
+                  <Plural
+                    value={waiting}
+                    one="Starts after about # more review."
+                    other="Starts after about # more reviews."
+                  />
+                ) : (
+                  t`Times each card to how fast you forget.`
+                )}
+              </FieldDescription>
+            )}
           </FieldContent>
           <Switch
             className="self-center"

@@ -57,7 +57,7 @@ function migrate() {
 function workerEnv() {
   const signedIn =
     process.env.CLOUDFLARE_API_TOKEN ||
-    spawnSync("pnpm", ["exec", "wrangler", "whoami"], { cwd: web }).status === 0;
+    spawnSync("pnpm", ["exec", "wrangler", "whoami", "--json"], { cwd: web }).status === 0;
   if (signedIn) return process.env;
   process.stdout.write("Not signed in to Cloudflare, so the Worker runs without Workers AI.\n");
   return { ...process.env, CLOUDFLARE_VITE_FORCE_LOCAL: "true" };

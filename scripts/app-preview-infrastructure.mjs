@@ -54,9 +54,10 @@ export function makePreviewConfig(base, { names, previewUrl, databaseId, namespa
       APP_PREVIEW: "true",
     },
     kv_namespaces: [{ binding: "SESSIONS", id: namespaceId }],
-    // Imports and exports share the disposable bucket under their own key prefixes.
+    // Pictures, imports and exports share the disposable bucket under their own key prefixes.
     r2_buckets: [
       { binding: "AUDIO", bucket_name: names.bucketName },
+      { binding: "PRIVATE_IMAGES", bucket_name: names.bucketName },
       { binding: "IMPORTS", bucket_name: names.bucketName },
       { binding: "EXPORTS", bucket_name: names.bucketName },
     ],

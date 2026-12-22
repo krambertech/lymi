@@ -59,6 +59,44 @@ describe("fetchRemoteImage", () => {
     );
   });
 
+  it("stops reading a body of unstated size once it passes 10 MB", async () => {
+    const megabyte = new Uint8Array(1024 * 1024);
+    let sent = 0;
+    const fetcher = async () =>
+      new Response(
+        new ReadableStream({
+          pull(controller) {
+            if (sent === 30) return controller.close();
+            sent += 1;
+            controller.enqueue(megabyte);
+          },
+        }),
+      );
+    const outcome = await fetchRemoteImage("https://example.com/big.png", fetcher).then(
+      ({ bytes }) => `kept ${bytes.byteLength} bytes`,
+      (error: Error) => error.message,
+    );
+    expect(outcome).toContain("too large");
+    expect(sent).toBeLessThan(15);
+  });
+
+  it("gives up on a host that has not answered in 10 seconds", async () => {
+    const clock = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(clock.signal);
+    const silent = (request: Request) =>
+      new Promise<Response>((_, reject) => {
+        request.signal.addEventListener("abort", () => reject(request.signal.reason));
+      });
+    try {
+      const pending = fetchRemoteImage("https://example.com/slow.png", silent);
+      expect(timeout).toHaveBeenCalledWith(10_000);
+      clock.abort();
+      await expect(pending).rejects.toThrow("could not be reached");
+    } finally {
+      timeout.mockRestore();
+    }
+  });
+
   it("never repeats the link in an error", async () => {
     const link = "https://example.com/private-token-123.png";
     const failures = [

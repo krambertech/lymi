@@ -2988,6 +2988,9 @@ msgstr "Зображення підказки відновлено"
 msgid "Hint picture set"
 msgstr "Зображення підказки додано"
 
+msgid "Hint removed"
+msgstr "Підказку прибрано"
+
 msgid "Hint saved"
 msgstr "Підказку збережено"
 
@@ -6187,8 +6190,8 @@ msgstr "Слова й фрази мови, яку вчиш."
 msgid "Work and study"
 msgstr "Робота й навчання"
 
-msgid "Write a hint."
-msgstr "Напиши підказку."
+msgid "Write a hint or add a picture."
+msgstr "Напиши підказку або додай зображення."
 
 msgid "Write what you want to tell Lymi."
 msgstr "Напиши, що хочеш розповісти Lymi."

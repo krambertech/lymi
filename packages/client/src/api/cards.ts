@@ -165,6 +165,11 @@ export const cardsApi = {
       method: "POST",
       body: JSON.stringify({ version }),
     }),
+  restoreCardImage: (id: string, version: string | null, role: PictureRole = "picture") =>
+    request<Card>(`${picturePath(id, role)}/restore`, {
+      method: "POST",
+      body: JSON.stringify({ version }),
+    }),
   archiveCard: (id: string) =>
     request<{ ok: true }>(`/api/cards/${id}/archive`, { method: "POST" }),
   restoreCard: (id: string) =>

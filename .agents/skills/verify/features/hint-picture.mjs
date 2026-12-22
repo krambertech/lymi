@@ -137,4 +137,31 @@ export default async function drive({ page, step, api, expect }) {
     await expect(page.getByRole("img", { name: "A second scene" })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Show hint/ })).toHaveCount(0);
   });
+
+  await step(
+    "Edit hint in review shows the scene, and replacing it lands on the card",
+    async () => {
+      await page.getByRole("button", { name: "Card options" }).click();
+      await page.getByRole("menuitem", { name: "Edit hint" }).click();
+      const editor = page
+        .locator("form")
+        .filter({ has: page.getByRole("textbox", { name: "Hint" }) });
+      await expect(editor.getByRole("button", { name: "Archive the hint picture" })).toBeVisible();
+      const chooser = page.waitForEvent("filechooser");
+      await editor.getByRole("button", { name: "Replace the hint picture" }).click();
+      await (
+        await chooser
+      ).setFiles({
+        name: "third.png",
+        mimeType: "image/png",
+        buffer: await scenePng(page, "#d9c7ee"),
+      });
+      await editor.getByRole("button", { name: "Save" }).click();
+      await expect(page.getByText("Hint saved")).toBeVisible();
+      await expect(page.getByRole("img", { name: "A second scene" })).toHaveCount(0);
+      const { hintImage } = await api(`/api/cards/${other.id}`);
+      expect(hintImage).toMatchObject({ description: null });
+      return { id: other.id, hintImage };
+    },
+  );
 }

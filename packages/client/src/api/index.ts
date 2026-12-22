@@ -11,6 +11,7 @@ export type {
   CardHistory,
   CardHit,
   CardImage,
+  PictureRole,
   CardSearch,
   CardSearchPage,
   CardState,

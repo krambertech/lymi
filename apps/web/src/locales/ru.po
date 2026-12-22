@@ -1189,6 +1189,9 @@ msgstr "Добавь первые карточки"
 msgid "Add your notes"
 msgstr "Добавить заметки"
 
+msgid "Add, drop or paste a picture"
+msgstr "Добавь, перетащи или вставь изображение"
+
 msgid "Add, edit and archive cards"
 msgstr "Добавлять, редактировать и архивировать карточки"
 
@@ -1459,6 +1462,9 @@ msgstr "Архивировать импорт"
 
 msgid "Archive section"
 msgstr "Архивировать раздел"
+
+msgid "Archive the hint picture"
+msgstr "Архивировать изображение подсказки"
 
 msgid "Archive the picture"
 msgstr "Архивировать изображение"
@@ -1911,6 +1917,9 @@ msgstr "Сбросить фильтры"
 
 msgid "Clear search"
 msgstr "Очистить поиск"
+
+msgid "Clear the hint picture"
+msgstr "Убрать изображение подсказки"
 
 msgid "Clear the picture"
 msgstr "Убрать изображение"
@@ -2997,6 +3006,24 @@ msgstr "Новая подсказка: «{value}»"
 
 msgid "Hint from lesson"
 msgstr "Подсказка с урока"
+
+msgid "Hint picture archived"
+msgstr "Изображение подсказки архивировано"
+
+msgid "Hint picture described"
+msgstr "Описание изображения подсказки изменено"
+
+msgid "Hint picture description removed"
+msgstr "Описание изображения подсказки удалено"
+
+msgid "Hint picture restored"
+msgstr "Изображение подсказки восстановлено"
+
+msgid "Hint picture set"
+msgstr "Изображение подсказки добавлено"
+
+msgid "Hint removed"
+msgstr "Подсказка убрана"
 
 msgid "Hint saved"
 msgstr "Подсказка сохранена"
@@ -4751,6 +4778,9 @@ msgstr "Переименовать…"
 msgid "Renamed “{from}” to “{spelled}”"
 msgstr "«{from}» переименован в «{spelled}»"
 
+msgid "Replace the hint picture"
+msgstr "Заменить изображение подсказки"
+
 msgid "Replace the key"
 msgstr "Заменить ключ"
 
@@ -5574,6 +5604,9 @@ msgstr "значение"
 msgid "the notes"
 msgstr "заметки"
 
+msgid "The picture changed in the meantime. Save again to keep your change."
+msgstr "Изображение тем временем изменилось. Сохрани ещё раз, чтобы оставить своё изменение."
+
 msgid "the pronunciation"
 msgstr "произношение"
 
@@ -6221,8 +6254,8 @@ msgstr "Слова и фразы языка, который учишь."
 msgid "Work and study"
 msgstr "Работа и учёба"
 
-msgid "Write a hint."
-msgstr "Напиши подсказку."
+msgid "Write a hint or add a picture."
+msgstr "Напиши подсказку или добавь изображение."
 
 msgid "Write what you want to tell Lymi."
 msgstr "Напиши, что хочешь рассказать Lymi."

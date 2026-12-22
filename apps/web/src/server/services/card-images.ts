@@ -6,8 +6,9 @@ import { type Db, schema } from "../db";
 import { log, logFailure } from "../log";
 import { moveState, pictureStatus } from "../state-moves";
 import { newCardPictureKey, type ObjectStore, putObject } from "../storage";
+import { track } from "./analytics";
 import { type AuditAction, auditStatementWhen, insertWhen } from "./audit";
-import { seesCaptured } from "./card-view";
+import { editionText, seesCaptured } from "./card-view";
 import { getCard, ownedCard, showCard } from "./cards";
 import { type ServiceContext, ServiceError } from "./context";
 import { type Fetcher, fetchRemoteImage } from "./image-import";
@@ -17,6 +18,33 @@ import { stateStatementsForCard } from "./modes";
 /** The longest side a stored card picture keeps. */
 export const CARD_IMAGE_SIDE = 1600;
 
+export type PictureRole = CardImage["role"];
+
+const ACTIONS = {
+  picture: {
+    set: "set_image",
+    update: "update_image",
+    archive: "archive_image",
+    restore: "restore_image",
+  },
+  hint: {
+    set: "set_hint_image",
+    update: "update_hint_image",
+    archive: "archive_hint_image",
+    restore: "restore_hint_image",
+  },
+} as const satisfies Record<
+  PictureRole,
+  Record<string, Extract<AuditAction<"card">, `${string}_image`>>
+>;
+
+const NAMED = { picture: "picture", hint: "hint picture" } as const satisfies Record<
+  PictureRole,
+  string
+>;
+
+const CHANNEL = { user: "app", api: "api", mcp: "mcp" } as const;
+
 /** Where card pictures are stored and how they are re-encoded: the avatars' bucket and binding. */
 export interface CardImageStorage {
   bucket: ObjectStore<"PRIVATE_IMAGES">;
@@ -24,16 +52,25 @@ export interface CardImageStorage {
   fetcher?: Fetcher | undefined;
 }
 
-/** Store uploaded bytes as the card's picture. */
+/** Store uploaded bytes as the card's picture, or as its hint's with role `hint`. */
 export async function uploadCardImage(
   ctx: ServiceContext,
   cardId: string,
   bytes: Uint8Array,
   fields: { description?: string | undefined; version?: string | null | undefined },
   deps: CardImageStorage,
+  role: PictureRole = "picture",
 ) {
   const card = await writableCard(ctx, cardId, fields.version);
-  await storeImage(ctx, card, bytes, { kind: "upload", host: null }, fields.description, deps);
+  await storeImage(
+    ctx,
+    card,
+    bytes,
+    { kind: "upload", host: null },
+    fields.description,
+    deps,
+    role,
+  );
   return showCard(ctx, card.id);
 }
 
@@ -58,11 +95,12 @@ export async function importCardImage(
   cardId: string,
   input: CardImageImportInput,
   deps: CardImageStorage,
+  role: PictureRole = "picture",
 ) {
   const card = await writableCard(ctx, cardId, input.version);
-  if (input.description !== undefined) checkDescription(card, input.description);
+  if (input.description !== undefined) checkDescription(card, input.description, role);
   const { bytes, host } = await fetchRemoteImage(input.url, deps.fetcher);
-  await storeImage(ctx, card, bytes, { kind: "url", host }, input.description, deps);
+  await storeImage(ctx, card, bytes, { kind: "url", host }, input.description, deps, role);
   return showCard(ctx, card.id);
 }
 
@@ -71,11 +109,12 @@ export async function describeCardImage(
   ctx: ServiceContext,
   cardId: string,
   patch: CardImagePatch,
+  role: PictureRole = "picture",
 ) {
   const card = await writableCard(ctx, cardId, patch.version);
-  const image = await imageWithStatus(ctx.db, card.id, "active");
-  if (!image) throw new ServiceError("not_found", "This card has no picture");
-  if (patch.description !== null) checkDescription(card, patch.description);
+  const image = await imageWithStatus(ctx.db, card.id, "active", role);
+  if (!image) throw new ServiceError("not_found", `This card has no ${NAMED[role]}`);
+  if (patch.description !== null) checkDescription(card, patch.description, role);
   const token = newId();
   const [claimResult] = await ctx.db.batch([
     claim(ctx.db, card, token),
@@ -83,8 +122,8 @@ export async function describeCardImage(
       .update(schema.cardImages)
       .set({ description: patch.description, updatedAt: new Date() })
       .where(and(eq(schema.cardImages.id, image.id), claimed(card.id, token))),
-    ...stateStatementsForCard(ctx.db, card.id),
-    auditIfClaimed(ctx, card, token, "update_image", {
+    ...modeStatements(ctx, card, role),
+    auditIfClaimed(ctx, card, token, ACTIONS[role].update, {
       imageId: image.id,
       description: patch.description,
     }),
@@ -98,11 +137,12 @@ export async function archiveCardImage(
   ctx: ServiceContext,
   cardId: string,
   input: CardImageVersionInput,
+  role: PictureRole = "picture",
 ) {
   const card = await writableCard(ctx, cardId, input.version);
-  const image = await imageWithStatus(ctx.db, card.id, "active");
-  if (!image) throw new ServiceError("not_found", "This card has no picture");
-  return setStatus(ctx, card, image, "archive_image");
+  const image = await imageWithStatus(ctx.db, card.id, "active", role);
+  if (!image) throw new ServiceError("not_found", `This card has no ${NAMED[role]}`);
+  return setStatus(ctx, card, image, "archive");
 }
 
 /** Bring back the picture archived last, and with it the picture modes' schedules. */
@@ -110,14 +150,15 @@ export async function restoreCardImage(
   ctx: ServiceContext,
   cardId: string,
   input: CardImageVersionInput,
+  role: PictureRole = "picture",
 ) {
   const card = await writableCard(ctx, cardId, input.version);
-  if (await imageWithStatus(ctx.db, card.id, "active")) {
-    throw new ServiceError("conflict", "This card already has a picture");
+  if (await imageWithStatus(ctx.db, card.id, "active", role)) {
+    throw new ServiceError("conflict", `This card already has a ${NAMED[role]}`);
   }
-  const image = await imageWithStatus(ctx.db, card.id, "archived");
-  if (!image) throw new ServiceError("not_found", "This card has no archived picture");
-  return setStatus(ctx, card, image, "restore_image");
+  const image = await imageWithStatus(ctx.db, card.id, "archived", role);
+  if (!image) throw new ServiceError("not_found", `This card has no archived ${NAMED[role]}`);
+  return setStatus(ctx, card, image, "restore");
 }
 
 /** The active picture's bytes for anyone who can see the card; replaced and archived versions are not served. */
@@ -141,6 +182,9 @@ export async function cardImageFile(
   if (!image || (image.captured && !seesCaptured(card, ctx.userId))) {
     throw new ServiceError("not_found", "Picture not found");
   }
+  if (image.role === "hint" && (await editionText(ctx.db, ctx.userId, [card])).text.has(card.id)) {
+    throw new ServiceError("not_found", "Picture not found");
+  }
   const object = await bucket.get(image.objectKey);
   if (!object) throw new ServiceError("not_found", "Picture not found");
   return { image, object };
@@ -156,7 +200,12 @@ async function writableCard(
   return card;
 }
 
-function checkDescription(card: Pick<Card, "term" | "meaning">, description: string) {
+function checkDescription(
+  card: Pick<Card, "term" | "meaning">,
+  description: string,
+  role: PictureRole,
+) {
+  if (role === "hint") return;
   const revealed = revealedAnswer(card, description);
   if (revealed) {
     throw new ServiceError(
@@ -175,8 +224,9 @@ async function storeImage(
   source: { kind: CardImage["sourceKind"]; host: string | null; captured?: boolean },
   description: string | undefined,
   deps: CardImageStorage,
+  role: PictureRole = "picture",
 ) {
-  if (description !== undefined) checkDescription(card, description);
+  if (description !== undefined) checkDescription(card, description, role);
   const normalized = await normalizeBoundedImage(deps.images, input, CARD_IMAGE_SIDE);
   const imageId = newId();
   const objectKey = newCardPictureKey();
@@ -199,7 +249,11 @@ async function storeImage(
         from: ["active", "archived"],
         to: "replaced",
         set: { updatedAt: new Date(now) },
-        where: [eq(schema.cardImages.cardId, card.id), claimed(card.id, token)],
+        where: [
+          eq(schema.cardImages.cardId, card.id),
+          eq(schema.cardImages.role, role),
+          claimed(card.id, token),
+        ],
       }),
       insertWhen(
         ctx.db,
@@ -208,6 +262,7 @@ async function storeImage(
           id: imageId,
           cardId: card.id,
           userId: card.userId,
+          role,
           objectKey,
           contentType: "image/webp",
           width: normalized.width,
@@ -225,8 +280,8 @@ async function storeImage(
         schema.cards,
         claimedRow(card.id, token),
       ),
-      ...stateStatementsForCard(ctx.db, card.id),
-      auditIfClaimed(ctx, card, token, "set_image", {
+      ...modeStatements(ctx, card, role),
+      auditIfClaimed(ctx, card, token, ACTIONS[role].set, {
         imageId,
         source: source.kind,
         sourceHost: source.host,
@@ -244,13 +299,17 @@ async function storeImage(
     }
   }
   if (!won) throw stale();
+  const channel = CHANNEL[ctx.actor as keyof typeof CHANNEL];
+  if (role === "hint" && channel) {
+    track(ctx.analytics, { name: "hint_picture_set", source: source.kind, channel });
+  }
 }
 
 async function setStatus(
   ctx: ServiceContext,
   card: Card,
   image: CardImage,
-  action: "archive_image" | "restore_image",
+  action: "archive" | "restore",
 ) {
   const token = newId();
   const move = {
@@ -259,25 +318,40 @@ async function setStatus(
   } as const;
   const [claimResult] = await ctx.db.batch([
     claim(ctx.db, card, token),
-    action === "archive_image"
+    action === "archive"
       ? moveState(ctx.db, pictureStatus, { from: "active", to: "archived", ...move })
       : moveState(ctx.db, pictureStatus, { from: "archived", to: "active", ...move }),
     // Archiving can make a text fallback asked that the card never had a state for.
-    ...stateStatementsForCard(ctx.db, card.id),
-    auditIfClaimed(ctx, card, token, action, { imageId: image.id }),
+    ...modeStatements(ctx, card, image.role),
+    auditIfClaimed(ctx, card, token, ACTIONS[image.role][action], { imageId: image.id }),
   ]);
   if (!landed(claimResult)) throw stale();
   return showCard(ctx, card.id);
 }
 
-async function imageWithStatus(db: Db, cardId: string, status: CardImage["status"]) {
+async function imageWithStatus(
+  db: Db,
+  cardId: string,
+  status: CardImage["status"],
+  role: PictureRole,
+) {
   const [image] = await db
     .select()
     .from(schema.cardImages)
-    .where(and(eq(schema.cardImages.cardId, cardId), eq(schema.cardImages.status, status)))
+    .where(
+      and(
+        eq(schema.cardImages.cardId, cardId),
+        eq(schema.cardImages.status, status),
+        eq(schema.cardImages.role, role),
+      ),
+    )
     .orderBy(desc(schema.cardImages.updatedAt))
     .limit(1);
   return image;
+}
+
+function modeStatements(ctx: ServiceContext, card: Card, role: PictureRole) {
+  return role === "picture" ? stateStatementsForCard(ctx.db, card.id) : [];
 }
 
 /** Swap the card's image version for a token only this write knows, so the batch's gated statements run only if it won. */

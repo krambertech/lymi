@@ -254,7 +254,13 @@ async function* scopeCards(ctx: ServiceContext, decks: readonly ScopeDeck[]) {
       db
         .select()
         .from(schema.cardImages)
-        .where(and(inPage(schema.cardImages.cardId), eq(schema.cardImages.status, "active"))),
+        .where(
+          and(
+            inPage(schema.cardImages.cardId),
+            eq(schema.cardImages.status, "active"),
+            eq(schema.cardImages.role, "picture"),
+          ),
+        ),
       db
         .select()
         .from(schema.cardStates)
@@ -583,7 +589,11 @@ export async function writeExportMedia(
     .from(schema.cards)
     .leftJoin(
       schema.cardImages,
-      and(eq(schema.cardImages.cardId, schema.cards.id), eq(schema.cardImages.status, "active")),
+      and(
+        eq(schema.cardImages.cardId, schema.cards.id),
+        eq(schema.cardImages.status, "active"),
+        eq(schema.cardImages.role, "picture"),
+      ),
     )
     .where(
       and(

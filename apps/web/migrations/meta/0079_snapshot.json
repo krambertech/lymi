@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "78d3a84e-4ad7-48c1-b6fe-7aed1bcc1308",
+  "id": "15b29ca1-2656-4ac3-87fb-c0677752f882",
   "prevId": "1c78198f-1125-4ec7-8709-9232ff0ba922",
   "tables": {
     "account_deletions": {
@@ -377,82 +377,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "breaks": {
-      "name": "breaks",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "starts_on": {
-          "name": "starts_on",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "ends_on": {
-          "name": "ends_on",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(unixepoch() * 1000)"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(unixepoch() * 1000)"
-        }
-      },
-      "indexes": {
-        "breaks_user_idx": {
-          "name": "breaks_user_idx",
-          "columns": [
-            "user_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "breaks_user_id_user_id_fk": {
-          "name": "breaks_user_id_user_id_fk",
-          "tableFrom": "breaks",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "card_audio_purges": {
       "name": "card_audio_purges",
       "columns": {
@@ -591,6 +515,14 @@
           "notNull": true,
           "autoincrement": false
         },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'picture'"
+        },
         "object_key": {
           "name": "object_key",
           "type": "text",
@@ -688,10 +620,11 @@
         }
       },
       "indexes": {
-        "card_images_active_idx": {
-          "name": "card_images_active_idx",
+        "card_images_active_role_idx": {
+          "name": "card_images_active_role_idx",
           "columns": [
-            "card_id"
+            "card_id",
+            "role"
           ],
           "isUnique": true,
           "where": "status = 'active'"

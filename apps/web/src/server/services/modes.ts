@@ -41,7 +41,7 @@ export function askedSql(
   const picture = `exists (
     select 1 from card_images
     where card_images.card_id = ${cards}.id and card_images.status = 'active'
-      and card_images.description is not null
+      and card_images.role = 'picture' and card_images.description is not null
       and (card_images.captured = 0 or ${learner} = ${cards}.user_id)
   )`;
   const pictureOnly = `(json_array_length(coalesce(${modes}, '[]')) > 0 and not exists (

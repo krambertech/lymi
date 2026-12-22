@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useReducer, useRef, useState } from "react";
 import type { Card } from "../lib/api";
 import { errorMessage } from "../lib/api";
-import { addInput, refreshAfterCardWrite, savePicture } from "../lib/card-writes";
+import { addInput, landedBefore, refreshAfterCardWrite, savePicture } from "../lib/card-writes";
 import { useOverlayShape } from "../lib/device";
 import { createMoreChosen, rememberCreateMore, rememberDeck } from "../lib/last-deck";
 import { decksQuery } from "../lib/queries";
@@ -97,19 +97,23 @@ export function AddCardSheet({ open, onOpenChange, deckId, sectionId, term, onCr
       dispatch({ type: "written" });
       // The card is in either way; a refused picture is said beside it, not instead of it.
       let pictureError: string | undefined;
+      let added = outcome.card;
       // A picture is uploaded to the card on the server, so one chosen offline waits for the learner.
-      const picked = values.picture.kind === "file" || values.picture.kind === "link";
+      const picked = [values.picture, values.hintPicture].some(
+        (d) => d.kind === "file" || d.kind === "link",
+      );
       if (queued && picked)
         pictureError = t`Pictures need a connection. Add it once you’re back online.`;
       else if (!queued) {
         await savePicture(outcome.card, values).catch((e: unknown) => {
           pictureError = errorMessage(e);
+          added = landedBefore(e) ?? added;
         });
       }
       // The card already shows where it was added, so the sheet answers without waiting on the lists.
       void refreshAfterCardWrite(qc);
       const term = shortQuote(outcome.card.term);
-      setPictureMissing(pictureError ? outcome.card : null);
+      setPictureMissing(pictureError ? added : null);
       // Closed while the picture was on the way: the toast below is all that is left to say.
       const waited = id === attempt.current;
       if (createMore && waited) return { status: "added", term, pictureError };
@@ -122,7 +126,7 @@ export function AddCardSheet({ open, onOpenChange, deckId, sectionId, term, onCr
         });
         return undefined;
       }
-      const card = outcome.card;
+      const card = added;
       toast.add({
         id: "picture-missing",
         title: t`Added “${{ term: isolate(term) }}” without its picture. ${pictureError}`,

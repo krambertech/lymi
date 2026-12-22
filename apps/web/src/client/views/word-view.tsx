@@ -107,6 +107,10 @@ const pictureEvents: Record<string, MessageDescriptor> = {
   update_image: msg`Picture described`,
   archive_image: msg`Picture archived`,
   restore_image: msg`Picture restored`,
+  set_hint_image: msg`Hint picture set`,
+  update_hint_image: msg`Hint picture described`,
+  archive_hint_image: msg`Hint picture archived`,
+  restore_hint_image: msg`Hint picture restored`,
 };
 
 /** A single short text change names its new value, so the history says what the word became. */
@@ -161,7 +165,9 @@ export function describeEvent(e: CardEvent, i18n: I18n = globalI18n): WordEvent 
   const picture =
     e.action === "update_image" && payload.description === null
       ? msg`Picture description removed`
-      : pictureEvents[e.action];
+      : e.action === "update_hint_image" && payload.description === null
+        ? msg`Hint picture description removed`
+        : pictureEvents[e.action];
   if (picture) return { ...base, kind: "picture", text: i18n._(picture), actor: by };
   if (e.action === "archive")
     return { ...base, kind: "archived", text: i18n._(msg`Archived`), actor: by };
@@ -772,12 +778,31 @@ export function WordView({
         ) : (
           waiting("notes") && <ReadField label={t`Notes`} value="" working />
         )}
-        {card.hint && (
+        {(card.hint || card.hintImage) && (
           <ReadField
             label={t`Hint`}
-            aside={card.hintSource === "ai" && <SourceChip source="ai" field="hint" size="xs" />}
-            value={card.hint}
-          />
+            aside={
+              card.hint &&
+              card.hintSource === "ai" && <SourceChip source="ai" field="hint" size="xs" />
+            }
+          >
+            <div className="grid justify-items-start gap-2">
+              {card.hint && (
+                <p className="hyphenate whitespace-pre-line text-md leading-relaxed text-ink [overflow-wrap:anywhere]">
+                  <FieldText text={card.hint} />
+                </p>
+              )}
+              {card.hintImage && (
+                <CardPicture
+                  image={card.hintImage}
+                  maxHeight="min(20dvh, 140px)"
+                  fallback="placeholder"
+                  label={card.hint ? undefined : t`Picture`}
+                  className="rounded-xs"
+                />
+              )}
+            </div>
+          </ReadField>
         )}
         {/* One quiet line, only here: a row that says "No meaning yet" is already saying enough. */}
         {owner && card.enrichmentStatus === "failed" && (

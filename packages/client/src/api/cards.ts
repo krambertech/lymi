@@ -24,6 +24,9 @@ import { inCalls } from "./in-calls";
 import { apiUrl, request } from "./request";
 
 export type CardImage = CardImageOut;
+export type PictureRole = "picture" | "hint";
+const picturePath = (id: string, role: PictureRole) =>
+  `/api/cards/${id}/${role === "hint" ? "hint-image" : "image"}`;
 export type Card = Omit<
   CardRow,
   | "reviewModeKeys"
@@ -36,6 +39,7 @@ export type Card = Omit<
 > & {
   reviewModes: ReviewMode[] | null;
   image: CardImage | null;
+  hintImage?: CardImage | null | undefined;
   important: boolean;
   exampleTranslationStale: boolean;
   exampleRecorded?: boolean | undefined;
@@ -136,19 +140,33 @@ export const cardsApi = {
   },
   storedAudioUrl: (cardId: string, updatedAt?: Date | string): string =>
     `${cardsApi.audioUrl(cardId, updatedAt)}&stored=1`,
-  uploadCardImage: (id: string, file: Blob, version: string | null, description?: string) => {
+  uploadCardImage: (
+    id: string,
+    file: Blob,
+    version: string | null,
+    description?: string,
+    role: PictureRole = "picture",
+  ) => {
     const form = new FormData();
     form.append("file", file);
     form.append("version", version ?? "");
     if (description) form.append("description", description);
-    return request<Card>(`/api/cards/${id}/image`, { method: "PUT", body: form });
+    return request<Card>(picturePath(id, role), { method: "PUT", body: form });
   },
-  importCardImage: (id: string, body: CardImageImportInput) =>
-    request<Card>(`/api/cards/${id}/image/import`, { method: "POST", body: JSON.stringify(body) }),
-  describeCardImage: (id: string, body: CardImagePatch) =>
-    request<Card>(`/api/cards/${id}/image`, { method: "PATCH", body: JSON.stringify(body) }),
-  archiveCardImage: (id: string, version: string | null) =>
-    request<Card>(`/api/cards/${id}/image/archive`, {
+  importCardImage: (id: string, body: CardImageImportInput, role: PictureRole = "picture") =>
+    request<Card>(`${picturePath(id, role)}/import`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  describeCardImage: (id: string, body: CardImagePatch, role: PictureRole = "picture") =>
+    request<Card>(picturePath(id, role), { method: "PATCH", body: JSON.stringify(body) }),
+  archiveCardImage: (id: string, version: string | null, role: PictureRole = "picture") =>
+    request<Card>(`${picturePath(id, role)}/archive`, {
+      method: "POST",
+      body: JSON.stringify({ version }),
+    }),
+  restoreCardImage: (id: string, version: string | null, role: PictureRole = "picture") =>
+    request<Card>(`${picturePath(id, role)}/restore`, {
       method: "POST",
       body: JSON.stringify({ version }),
     }),

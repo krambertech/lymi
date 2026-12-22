@@ -4,6 +4,7 @@ import { and, eq, isNull, sql } from "@lymi/core/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "../db";
 import { schema } from "../db";
+import { cardImageFile } from "./card-images";
 import { addCards, updateCard } from "./cards";
 import type { ServiceContext } from "./context";
 import { createDeck, listDeckCards, listDecks, updateDeck } from "./decks";
@@ -589,25 +590,52 @@ describe("a learner's pinned edition", () => {
     expect(englishSections.sections.map((s) => s.name)).toEqual(["Greetings"]);
   });
 
-  it("shows the deck's own hints to a reader of the original, and none in another edition", async () => {
+  it("shows the deck's own hints and their pictures to a reader of the original, and none in another edition", async () => {
     const deck = await estonian("hinted");
     await publishUkrainian(deck);
     await db
       .update(schema.cards)
       .set({ hint: "Tere sounds like 'there'", hintSource: "manual" })
       .where(eq(schema.cards.deckId, deck.deckId));
+    await db.insert(schema.cardImages).values({
+      id: "hint-scene",
+      cardId: deck.cardIds[0],
+      userId: lymi.userId,
+      role: "hint",
+      objectKey: "test/editions/hint-scene",
+      contentType: "image/webp",
+      width: 640,
+      height: 480,
+      byteSize: 3,
+      description: "A friend waving from over there",
+      sourceKind: "upload",
+      createdBy: "mcp",
+    });
+    const bucket = {
+      get: async () => ({ body: new Blob([new Uint8Array([1, 2, 3])]).stream(), size: 3 }),
+    } as unknown as R2Bucket;
     await addPublishedDeck(anna, "hinted", "uk");
     await addPublishedDeck(bohdan, "hinted");
     const hints = async (ctx: ServiceContext) =>
-      (await listDeckCards(ctx, deck.deckId)).map((row) => [row.card.hint, row.card.hintSource]);
+      (await listDeckCards(ctx, deck.deckId)).map((row) => [
+        row.card.hint,
+        row.card.hintSource,
+        row.card.hintImage?.id ?? null,
+      ]);
     expect(await hints(anna)).toEqual([
-      [null, null],
-      [null, null],
+      [null, null, null],
+      [null, null, null],
     ]);
     expect(await hints(bohdan)).toEqual([
-      ["Tere sounds like 'there'", "manual"],
-      ["Tere sounds like 'there'", "manual"],
+      ["Tere sounds like 'there'", "manual", "hint-scene"],
+      ["Tere sounds like 'there'", "manual", null],
     ]);
+    await expect(cardImageFile(anna, deck.cardIds[0], "hint-scene", bucket)).rejects.toMatchObject({
+      code: "not_found",
+    });
+    expect((await cardImageFile(bohdan, deck.cardIds[0], "hint-scene", bucket)).image.id).toBe(
+      "hint-scene",
+    );
   });
 
   it("shows each edition's own translation of the example, never another's or one gone stale", async () => {

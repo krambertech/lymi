@@ -1,6 +1,7 @@
 import type { InsightsOut } from "@lymi/core";
 import type { StreakSummary } from "../components/streak";
 import type { Card, CardState, DeckSummary, QueueItem } from "../lib/api";
+import majaScene from "./maja-scene.svg?inline";
 
 const now = Date.now();
 const day = 86_400_000;
@@ -296,6 +297,36 @@ export const queueItemPicture: QueueItem = {
   }),
   mode: { cue: "image", target: "meaning" },
   fsrsState: 1,
+};
+
+
+export const queueItemHintPicture: QueueItem = {
+  ...queueItem,
+  card: card({
+    id: "c-maja",
+    term: "maja",
+    meaning: "house",
+    language: "et",
+    source: "Everyday Estonian",
+    hint: "A maharaja waves from the door of his little house.",
+    hintSource: "manual",
+    hintImage: {
+      id: "img-maja",
+      url: majaScene,
+      contentType: "image/webp",
+      width: 800,
+      height: 600,
+      byteSize: 48_200,
+      description: "A maharaja in an orange turban waves from the door of a small red-roofed house",
+      source: "upload",
+      sourceHost: null,
+      createdBy: "mcp",
+      createdAt: new Date(now - day).toISOString(),
+      updatedAt: new Date(now - day).toISOString(),
+    },
+  }),
+  mode: { cue: "meaning", target: "term" },
+  direction: "production",
 };
 
 /** Today still open, yesterday reviewed: the streak holds. */

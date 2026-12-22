@@ -908,7 +908,7 @@ export const breaks = sqliteTable(
   (t) => [index("breaks_user_idx").on(t.userId)],
 );
 
-/** A card's picture, at most one active per card; the storage rules are in docs/data-model.md. */
+/** A card's pictures, at most one active per role per card; the storage rules are in docs/data-model.md. */
 export const cardImages = sqliteTable(
   "card_images",
   {
@@ -920,6 +920,9 @@ export const cardImages = sqliteTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    role: text("role", { enum: ["picture", "hint"] })
+      .notNull()
+      .default("picture"),
     objectKey: text("object_key").notNull(),
     contentType: text("content_type").notNull(),
     width: integer("width").notNull(),
@@ -939,8 +942,8 @@ export const cardImages = sqliteTable(
     ...timestamps,
   },
   (t) => [
-    uniqueIndex("card_images_active_idx")
-      .on(t.cardId)
+    uniqueIndex("card_images_active_role_idx")
+      .on(t.cardId, t.role)
       .where(sql`status = 'active'`),
     index("card_images_card_idx").on(t.cardId, t.createdAt),
   ],

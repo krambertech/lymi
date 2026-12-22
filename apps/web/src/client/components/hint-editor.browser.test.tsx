@@ -6,8 +6,8 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import { messages } from "../../locales/en.po";
-import { queueItem } from "../design/mock";
-import { api } from "../lib/api";
+import { queueItem, queueItemHintPicture } from "../design/mock";
+import { ApiError, api, type Card } from "../lib/api";
 import { HintEditor } from "./hint-editor";
 
 i18n.load("en", messages);
@@ -24,11 +24,16 @@ afterEach(() => {
 
 function Editor(props: {
   hint?: string | null;
+  hintImage?: Card["hintImage"];
   meaningLanguage?: string;
   onCancel?: () => void;
   onSaved?: () => void;
 }) {
-  const card = { ...queueItem.card, hint: props.hint ?? null };
+  const card = {
+    ...queueItem.card,
+    hint: props.hint ?? null,
+    hintImage: props.hintImage ?? null,
+  };
   const client = new QueryClient();
   // The settings the editor reads to tell whether the AI can draft for this card.
   client.setQueryData(["settings"], { meaningLanguage: props.meaningLanguage ?? "en" });
@@ -67,7 +72,7 @@ test("Escape lets go without saving, and an empty hint asks for one", async () =
   const cancelled = vi.fn();
   await render(<Editor onCancel={cancelled} />);
   await page.getByRole("button", { name: "Save" }).click();
-  await expect.element(page.getByText("Write a hint.")).toBeVisible();
+  await expect.element(page.getByText("Write a hint or add a picture.")).toBeVisible();
   await userEvent.keyboard("{Escape}");
   expect(cancelled).toHaveBeenCalledOnce();
   expect(update).not.toHaveBeenCalled();
@@ -168,4 +173,118 @@ test("pressing Draft again while it works sends no second ask", async () => {
     .element(page.getByRole("textbox", { name: "Hint" }))
     .toHaveValue("A fire BRIGAde scrambling out");
   expect(draft).toHaveBeenCalledOnce();
+});
+
+const scene = queueItemHintPicture.card.hintImage ?? null;
+const pasteScene = () => {
+  const data = new DataTransfer();
+  data.items.add(new File(["scene"], "scene.png", { type: "image/png" }));
+  page
+    .getByRole("textbox", { name: "Hint" })
+    .element()
+    .dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+    );
+};
+
+test("a picture alone is a hint, saved without touching the card's words", async () => {
+  const update = vi.spyOn(writes, "updateCard");
+  const upload = vi
+    .spyOn(api, "uploadCardImage")
+    .mockResolvedValue({ ...queueItem.card, hint: null, hintImage: scene });
+  const saved = vi.fn();
+  await render(<Editor onSaved={saved} />);
+  await expect.element(page.getByRole("button", { name: "Add a picture" })).toBeVisible();
+  pasteScene();
+  await expect.element(page.getByRole("textbox", { name: "Hint" })).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
+  await expect.poll(() => saved.mock.calls.length).toBe(1);
+  expect(upload).toHaveBeenCalledExactlyOnceWith(
+    queueItem.card.id,
+    expect.objectContaining({ name: "scene.png" }),
+    queueItem.card.imageVersion,
+    undefined,
+    "hint",
+  );
+  expect(update).not.toHaveBeenCalled();
+});
+
+test("a refused picture keeps the editor open, and saving again sends only the picture", async () => {
+  const update = vi.spyOn(writes, "updateCard").mockImplementation(async (card, patch) => ({
+    card: { ...card, hint: patch.hint ?? card.hint, imageVersion: "v2" },
+    queued: false,
+  }));
+  const upload = vi
+    .spyOn(api, "uploadCardImage")
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValue({ ...queueItem.card, hint: "A brigade", hintImage: scene });
+  const saved = vi.fn();
+  await render(<Editor onSaved={saved} />);
+  await userEvent.type(page.getByRole("textbox", { name: "Hint" }), "A brigade");
+  pasteScene();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect.element(page.getByText(/^Couldn’t reach Lymi/)).toBeVisible();
+  expect(saved).not.toHaveBeenCalled();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect.poll(() => saved.mock.calls.length).toBe(1);
+  expect(update).toHaveBeenCalledOnce();
+  expect(upload.mock.calls.map((call) => call[2])).toEqual([
+    queueItem.card.imageVersion,
+    queueItem.card.imageVersion,
+  ]);
+});
+
+test("a picture added elsewhere stays when only the words are saved", async () => {
+  vi.spyOn(writes, "updateCard").mockImplementation(async (card, patch) => ({
+    card: { ...card, hint: patch.hint ?? card.hint, hintImage: scene, imageVersion: "v2" },
+    queued: false,
+  }));
+  const archive = vi.spyOn(api, "archiveCardImage");
+  const saved = vi.fn();
+  await render(<Editor onSaved={saved} />);
+  await userEvent.type(page.getByRole("textbox", { name: "Hint" }), "A brigade{Enter}");
+  await expect.poll(() => saved.mock.calls.length).toBe(1);
+  expect(archive).not.toHaveBeenCalled();
+});
+
+test("a picture refused as out of date says so, and saving again sends it with the new version", async () => {
+  const fresh = {
+    ...queueItem.card,
+    hint: "Written by an assistant",
+    hintImage: scene,
+    imageVersion: "v2",
+  };
+  const update = vi.spyOn(writes, "updateCard");
+  vi.spyOn(api, "deckCards").mockResolvedValue([{ card: fresh, state: null }]);
+  const upload = vi
+    .spyOn(api, "uploadCardImage")
+    .mockRejectedValueOnce(new ApiError(409, "The picture changed"))
+    .mockResolvedValue(fresh);
+  const saved = vi.fn();
+  await render(<Editor onSaved={saved} />);
+  pasteScene();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect.element(page.getByText(/changed in the meantime/)).toBeVisible();
+  expect(saved).not.toHaveBeenCalled();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect.poll(() => saved.mock.calls.length).toBe(1);
+  expect(upload.mock.calls.map((call) => call[2])).toEqual([queueItem.card.imageVersion, "v2"]);
+  expect(update).not.toHaveBeenCalled();
+});
+
+test("a hint that is only a picture can be removed", async () => {
+  const archive = vi
+    .spyOn(api, "archiveCardImage")
+    .mockResolvedValue({ ...queueItem.card, hint: null, hintImage: null });
+  const saved = vi.fn();
+  await render(<Editor hintImage={scene} onSaved={saved} />);
+  await expect.element(page.getByRole("button", { name: "Add a picture" })).not.toBeInTheDocument();
+  await page.getByRole("button", { name: "Archive the hint picture" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect.poll(() => saved.mock.calls.length).toBe(1);
+  expect(archive).toHaveBeenCalledExactlyOnceWith(
+    queueItem.card.id,
+    queueItem.card.imageVersion,
+    "hint",
+  );
 });

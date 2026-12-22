@@ -317,6 +317,7 @@ export const analyticsEvents = {
     scheduler: z.enum(SCHEDULERS).optional(),
     retrievability: z.number().int().min(0).max(95).multipleOf(5).optional(),
     aid: ReviewAid.optional(),
+    hint_picture: z.literal(true).optional(),
     reading: z.enum(["cue", "answer"]).optional(),
     example_readings: count.optional(),
     readings_faded: count.optional(),
@@ -342,6 +343,10 @@ export const analyticsEvents = {
     days_left: z.number().int().min(0).max(MAX_BREAK_DAYS),
   }),
   hint_added: z.object({ source: z.enum(["lesson", "ai", "manual"]) }),
+  hint_picture_set: z.object({
+    source: z.enum(["upload", "url"]),
+    channel: z.enum(["app", "api", "mcp"]),
+  }),
   cards_archived: z.object({
     origin: z.enum(["typed", "api", "ai_mcp", "import", "other"]),
     count,
@@ -817,6 +822,7 @@ export const analyticsProducers = {
   break_planned: ["worker"],
   break_ended: ["worker"],
   hint_added: ["worker"],
+  hint_picture_set: ["worker"],
   cards_archived: ["worker"],
   reminder_sent: ["worker"],
   reminder_scheduled: ["phone"],

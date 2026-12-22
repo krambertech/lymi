@@ -12,6 +12,6 @@ Your cards keep their schedule. Cards due during the break are ready when you co
 
 ## Change or end a break
 
-The streak’s calendar marks the days of the break. To change the dates, choose the pencil beside the break under the month. End break makes today the last day. Cancel removes a break that hasn’t started yet.
+The streak’s calendar marks the days of the break. Before a break starts, you can change its dates with the pencil beside it under the month. End break makes today the last day. Cancel removes a break that hasn’t started yet.
 
 You can plan one break at a time. A break doesn’t use up the week’s rest day.

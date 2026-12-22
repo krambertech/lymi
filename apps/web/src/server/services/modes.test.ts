@@ -37,7 +37,7 @@ describe("the server's review mode SQL", () => {
           cards as (select 'c' as id, 'u' as user_id, 'tere' as meaning, ? as directions, ? as review_modes),
           decks as (select ? as directions),
           card_images as (
-            select 'c' as card_id, 'active' as status, 'a flag' as description, 0 as captured where ?
+            select 'c' as card_id, 'active' as status, 'picture' as role, 'a flag' as description, 0 as captured where ?
           ),
           card_states as (
             select 'u' as user_id, value as mode, json_extract(?, '$.' || value) as direction

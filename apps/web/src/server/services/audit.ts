@@ -70,7 +70,15 @@ export type AuditEvent =
   | { entity: "tag"; action: "rename"; id: string; details?: Details }
   | { entity: "account"; action: AccountAction; id: string; details?: Details };
 
-type ImageAction = "set_image" | "update_image" | "archive_image" | "restore_image";
+type ImageAction =
+  | "set_image"
+  | "update_image"
+  | "archive_image"
+  | "restore_image"
+  | "set_hint_image"
+  | "update_hint_image"
+  | "archive_hint_image"
+  | "restore_hint_image";
 type EditionAction =
   | "import_edition"
   | "approve_edition"

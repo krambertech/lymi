@@ -44,6 +44,7 @@ export function livePublicationMedia(
       and(
         eq(cardImages.cardId, cards.id),
         eq(cardImages.status, "active"),
+        eq(cardImages.role, "picture"),
         // The page needs a description to render the picture, so bytes without one stay private.
         isNotNull(cardImages.description),
         ne(cardImages.description, ""),

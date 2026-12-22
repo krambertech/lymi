@@ -56,3 +56,13 @@ test("a card that cannot be marked from here has no menu, and still shows its ma
   expect(page.getByRole("button", { name: "Card options" }).elements()).toHaveLength(0);
   await expect.element(page.getByText("Important", { exact: true })).toBeVisible();
 });
+
+test("a formula in the hint is drawn, not shown as its source", async () => {
+  await render(
+    <I18nProvider i18n={i18n}>
+      <WordView card={{ ...card, hint: "Half of $x^2$" }} state={null} deckName="Lezione" />
+    </I18nProvider>,
+  );
+  await expect.element(page.getByText(/Half of/)).toBeVisible();
+  await expect.poll(() => page.getByText(/\$x\^2\$/).elements().length).toBe(0);
+});

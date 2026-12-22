@@ -1,6 +1,7 @@
 // The HTTP contract of a card's hint and of a grade the hint helped; the rules are service tests.
 import { AddCardOutcomeOut, CardHistoryOut, CardOut, DeckOut, GradeOut, UndoOut } from "@lymi/core";
 import { beforeAll, describe, expect, it } from "vitest";
+import { PICTURES } from "../dev/pictures";
 import { json, type Session, type TestApp, testApp } from "../test-app";
 
 let app: TestApp;
@@ -117,5 +118,52 @@ describe("the hint's old name", () => {
     expect((await grade(card.id, 4, { aid: "hook" })).status).toBe(400);
     expect((await grade(card.id, 3, { aid: "hook" })).status).toBe(200);
     expect((await history(card.id)).reviews).toMatchObject([{ rating: 3, aid: "hint" }]);
+  });
+});
+
+describe("hint pictures", () => {
+  it("gives the hint a picture of its own, served to the learner and archived apart from the card's", async () => {
+    const card = await hintedCard("lumepall");
+    const picture = PICTURES["la finestra"];
+    if (!picture) throw new Error("picture fixture missing");
+    const form = new FormData();
+    form.append(
+      "file",
+      new File([Uint8Array.from(atob(picture.png), (c) => c.charCodeAt(0))], "scene.png"),
+    );
+    form.append("description", "A snowball rolling down a lit street");
+    const encoded = new Response(form);
+    const bytes = await encoded.arrayBuffer();
+    const set = await app.fetch(`/api/cards/${card.id}/hint-image`, {
+      method: "PUT",
+      body: bytes,
+      headers: {
+        "content-type": encoded.headers.get("content-type") ?? "",
+        "content-length": String(bytes.byteLength),
+      },
+      as: learner,
+    });
+    expect(set.status).toBe(200);
+    const withScene = CardOut.parse(await set.json());
+    expect(withScene.image).toBeNull();
+    expect(withScene.hintImage).toMatchObject({
+      description: "A snowball rolling down a lit street",
+      contentType: "image/webp",
+    });
+
+    const file = await app.fetch(withScene.hintImage?.url ?? "", { as: learner });
+    expect(file.status).toBe(200);
+    expect(file.headers.get("content-type")).toBe("image/webp");
+
+    const archived = await app.fetch(`/api/cards/${card.id}/hint-image/archive`, {
+      ...json({ version: withScene.imageVersion }),
+      as: learner,
+    });
+    expect(CardOut.parse(await archived.json()).hintImage).toBeNull();
+    const noPicture = await app.fetch(`/api/cards/${card.id}/image/archive`, {
+      ...json({}),
+      as: learner,
+    });
+    expect(noPicture.status).toBe(404);
   });
 });

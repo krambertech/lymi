@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { Button } from "../../components/button";
 import { StaticNavProvider } from "../../components/nav-link";
 import { PillNav } from "../../components/pill-nav";
+import { aidSteps } from "../../components/recall-aid";
 import { GradeBar, ReviewCard, ReviewComplete, ReviewHeader } from "../../views/review-view";
 import { Rule } from "../do-dont";
 import { type FrameTheme, Phone, useFrameTheme } from "../frame";
@@ -212,6 +213,69 @@ function ReviewPhone({
   );
 }
 
+type HintStage = "before" | "peeked" | "revealed";
+
+function HintPicturePhone({ stage, bare }: { stage: HintStage; bare?: boolean | undefined }) {
+  const [revealed, setRevealed] = useState(stage === "revealed");
+  const [taken, setTaken] = useState(stage === "peeked" ? 1 : 0);
+  const [shown, setShown] = useState(false);
+  const item = bare
+    ? { ...m.queueItemHintPicture, card: { ...m.queueItemHintPicture.card, hint: null } }
+    : m.queueItemHintPicture;
+  const reset = () => {
+    setRevealed(stage === "revealed");
+    setTaken(stage === "peeked" ? 1 : 0);
+    setShown(false);
+  };
+  return (
+    <div className="flex min-h-0 flex-1 flex-col px-4 pb-3">
+      <ReviewHeader attempts={4} goal={20} />
+      <ReviewCard
+        item={item}
+        deck={{ name: "Everyday Estonian", language: "et" }}
+        revealed={revealed}
+        onReveal={() => setRevealed(true)}
+        onPlayAudio={noop}
+        aid={{
+          steps: aidSteps(item.card),
+          taken,
+          shown,
+          animate: true,
+          onTake: () => setTaken((n) => n + 1),
+          onShow: () => setShown(true),
+        }}
+        className="mt-4"
+      />
+      <GradeBar
+        revealed={revealed}
+        animateIn
+        next={item.next}
+        aid={taken > 0 ? "hint" : undefined}
+        onGrade={reset}
+      />
+    </div>
+  );
+}
+
+function HintPictureDemo() {
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 @3xl:grid-cols-2 @5xl:grid-cols-4">
+      <PhoneShot caption="Before the peek" initial="light" path="/review" bare>
+        <HintPicturePhone stage="before" />
+      </PhoneShot>
+      <PhoneShot caption="Peeked" initial="light" path="/review" bare>
+        <HintPicturePhone stage="peeked" />
+      </PhoneShot>
+      <PhoneShot caption="Picture only, peeked" initial="light" path="/review" bare>
+        <HintPicturePhone stage="peeked" bare />
+      </PhoneShot>
+      <PhoneShot caption="Revealed without a peek" initial="dark" path="/review" bare>
+        <HintPicturePhone stage="revealed" />
+      </PhoneShot>
+    </div>
+  );
+}
+
 export const review: Group = {
   slug: "review",
   title: "Review",
@@ -235,6 +299,13 @@ export const review: Group = {
           </PhoneShot>
         </div>
       ),
+    },
+    {
+      slug: "hint-picture",
+      name: "Hint picture",
+      source: "components/recall-aid.tsx",
+      note: "A hint can carry a memory scene, often with no words at all. It stays hidden until the learner peeks, and the peek control reads the same with or without one: no preview, since even a blurred one leaks shape and colour. Once the answer is out the scene shows under the cue without a press, like the card's own picture, kept small because a learner who remembered the word no longer needs it.",
+      Demo: HintPictureDemo,
     },
     {
       slug: "session-end",

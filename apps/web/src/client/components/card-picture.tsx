@@ -12,6 +12,7 @@ export interface CardPictureProps {
   maxHeight: string;
   /** What to show when the picture cannot load: its description, or a quiet placeholder. */
   fallback?: "description" | "placeholder" | undefined;
+  label?: string | undefined;
   className?: string | undefined;
 }
 
@@ -24,6 +25,7 @@ export function CardPicture({
   image,
   maxHeight,
   fallback = "description",
+  label = "",
   className,
 }: CardPictureProps) {
   const { src, status } = useCardPicture(image);
@@ -65,7 +67,7 @@ export function CardPicture({
       {src ? (
         <img
           src={src}
-          alt={image.description ?? ""}
+          alt={image.description ?? label}
           width={image.width}
           height={image.height}
           draggable={false}

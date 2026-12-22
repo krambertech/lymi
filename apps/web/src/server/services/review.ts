@@ -35,7 +35,7 @@ import {
   textDirection,
 } from "@lymi/core";
 import { CARD_STATES } from "@lymi/core/analytics";
-import { and, eq, gte, isNull, ne, type SQL } from "@lymi/core/db";
+import { and, eq, gte, isNull, ne, type SQL, sql } from "@lymi/core/db";
 import { notationOf } from "@lymi/core/notes";
 import { schema } from "../db";
 import { track } from "./analytics";
@@ -360,6 +360,9 @@ export async function gradeCard(
       meaning: schema.cards.meaning,
       hint: schema.cards.hint,
       notes: schema.cards.notes,
+      hintPicture: sql<number>`exists (select 1 from card_images
+        where card_images.card_id = ${schema.cards.id} and card_images.role = 'hint'
+          and card_images.status = 'active')`,
     })
     .from(schema.cardStates)
     .innerJoin(schema.cards, eq(schema.cards.id, schema.cardStates.cardId))
@@ -521,6 +524,7 @@ export async function gradeCard(
     scheduler: profile.weights ? "tuned" : "default",
     ...(band === null ? {} : { retrievability: band }),
     ...(input.aid ? { aid: gradeAid(input.aid) } : {}),
+    ...(gradeAid(input.aid) === "hint" && row.hintPicture ? { hint_picture: true as const } : {}),
     ...readingsDrawn(
       row,
       termDrawn(row, draws) ? readingShown(key, state.state) : null,

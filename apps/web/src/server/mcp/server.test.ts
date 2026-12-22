@@ -40,6 +40,7 @@ vi.mock("../services", async () => {
     addCards: vi.fn(),
     isPublisher: vi.fn(),
     describeCardImage: vi.fn(),
+    importCardImage: vi.fn(),
     updateCard: vi.fn(),
     updateCards: vi.fn(),
     archiveCard: vi.fn(),
@@ -118,6 +119,7 @@ const card: CardView = {
   directions: null,
   reviewModes: null,
   image: null,
+  hintImage: null,
   imageVersion: null,
   importId: null,
   externalId: null,
@@ -136,11 +138,16 @@ const card: CardView = {
   important: false,
 };
 
-async function connect(scope: McpPrincipal["scope"], reportError?: McpPrincipal["reportError"]) {
+async function connect(
+  scope: McpPrincipal["scope"],
+  reportError?: McpPrincipal["reportError"],
+  images?: McpPrincipal["images"],
+) {
   const principal: McpPrincipal = {
     ctx: { db: {} as Db, userId: "user-1", actor: "mcp" },
     scope,
     reportError,
+    images,
     resourceMetadataUrl: "https://my.lymi.app/.well-known/oauth-protected-resource/mcp",
   };
   const server = buildMcpServer(principal);
@@ -718,6 +725,53 @@ describe("Lymi MCP server", () => {
         text: "description_reveals_answer: This description names the card's term.",
       },
     ]);
+  });
+
+  it("gives a hint its picture when set_card_image names the hint role, and returns it apart from the card's", async () => {
+    const scene = {
+      id: "image-2",
+      url: "/api/cards/card-1/image/image-2",
+      width: 800,
+      height: 600,
+      contentType: "image/webp",
+      byteSize: 1000,
+      description: "A sprinter late for a train",
+      source: "url" as const,
+      sourceHost: "images.example",
+      createdBy: "mcp" as const,
+      createdAt: now,
+      updatedAt: now,
+    };
+    services.importCardImage.mockResolvedValue({ ...card, hintImage: scene });
+    const images = {} as NonNullable<McpPrincipal["images"]>;
+    const client = await connect("write", undefined, images);
+
+    const res = await client.callTool({
+      name: "set_card_image",
+      arguments: {
+        cardId: "card-1",
+        role: "hint",
+        url: "https://images.example/scene.png",
+        description: "A sprinter late for a train",
+      },
+    });
+
+    expect(res.isError).toBeFalsy();
+    expect(services.importCardImage).toHaveBeenCalledWith(
+      expect.anything(),
+      "card-1",
+      {
+        url: "https://images.example/scene.png",
+        description: "A sprinter late for a train",
+        version: undefined,
+      },
+      images,
+      "hint",
+    );
+    expect(res.structuredContent).toMatchObject({
+      image: null,
+      hintImage: { id: "image-2", description: "A sprinter late for a train", source: "url" },
+    });
   });
 
   it("edits many cards in one call and reports each card's outcome in order", async () => {

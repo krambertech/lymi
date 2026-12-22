@@ -42,10 +42,11 @@ import {
 import { ComesBack, CueTip, GradesTip, useComesBack } from "../components/first-review";
 import { GRADES } from "../components/grade";
 import { HintEditor } from "../components/hint-editor";
-import { AID_KEY, aidSteps, aidTaken } from "../components/recall-aid";
+import { aidSteps, aidTaken } from "../components/recall-aid";
 import { ReportDialog } from "../components/report-dialog";
 import { toast } from "../components/ui/toast";
 import { useAddCard } from "../lib/add-card";
+import { AID_KEY } from "../lib/aid-key";
 import { api, type Card, errorMessage, scopeKey } from "../lib/api";
 import { usePrefetchPictures } from "../lib/card-images";
 import { refreshAfterCardWrite } from "../lib/card-writes";
@@ -396,7 +397,8 @@ function Review() {
     if (revealed) setRevealed(false);
   }
   const hint = current?.card.hint ?? null;
-  const steps = useMemo(() => aidSteps({ hint }), [hint]);
+  const hintImage = current?.card.hintImage ?? null;
+  const steps = useMemo(() => aidSteps({ hint, hintImage }), [hint, hintImage]);
   const taken = aidState.key === showing ? aidState.taken : 0;
   const shownAfter = aidState.key === showing && aidState.shown;
   // Only a step taken before the reveal is help with recall; seeing the hint after it is not.
@@ -560,7 +562,7 @@ function Review() {
     const stuck = !!current?.slipping || gradedToday.filter((e) => e.rating === 1).length >= 2;
     setCardOffer({
       key: showing,
-      offer: stuck && !current?.card.hint && currentDeck?.role === "owner",
+      offer: stuck && !steps.length && currentDeck?.role === "owner",
       parked: false,
     });
   }
@@ -653,7 +655,7 @@ function Review() {
         )
       }
       visible={mouse}
-      hasHint={!!current.card.hint}
+      hasHint={steps.length > 0}
       important={importantOf(current.card)}
       onImportantChange={(important) => void markImportant(current.card, important)}
       canEdit={owned}

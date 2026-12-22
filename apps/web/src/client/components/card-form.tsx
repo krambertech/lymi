@@ -50,6 +50,7 @@ import { acceptsPictureFile, CardPictureField, type PictureDraft } from "./card-
 import { SourceChip } from "./chip";
 import { FieldChipButton, FieldChipRow } from "./field-chip";
 import { HintIcon } from "./hint-icon";
+import { HintPictureChin, type HintPictureDraft } from "./hint-picture-chin";
 import { Kbd } from "./kbd";
 import { useStaticNav } from "./nav-link";
 import { PitchChart } from "./pitch-chart";
@@ -78,6 +79,7 @@ export interface CardFormValues {
   reviewModes: ReviewModeKey[] | null;
   picture: PictureDraft;
   description: string;
+  hintPicture: HintPictureDraft;
   /** A section of the chosen deck, or none. */
   sectionId: string | null;
 }
@@ -103,7 +105,8 @@ export const draftHasWork = (d: CardFormDraft) =>
     d.notes ||
     d.pronunciation ||
     d.hint ||
-    d.picture.kind !== "none"
+    d.picture.kind !== "none" ||
+    d.hintPicture.kind !== "none"
   );
 
 interface CardFormBase {
@@ -274,12 +277,18 @@ export function CardForm(props: CardFormProps) {
     draft?.description ?? card?.image?.description ?? "",
   );
   const [fileError, setFileError] = useState<string>();
+  const [hintPicture, setHintPicture] = useState<HintPictureDraft>(
+    draft?.hintPicture ??
+      (card?.hintImage ? { kind: "current", image: card.hintImage } : { kind: "none" }),
+  );
+  const [hintFileError, setHintFileError] = useState<string>();
+  const [overHint, setOverHint] = useState(false);
   const text: Record<Extra, string> = {
     notes,
     example,
     pronunciation,
     source,
-    hint,
+    hint: hint || (hintPicture.kind === "none" ? "" : "picture"),
     picture: picture.kind === "none" ? "" : "picture",
   };
   // A field once shown stays until the next card, even emptied to be rewritten, so it never
@@ -393,6 +402,7 @@ export function CardForm(props: CardFormProps) {
     reviewModes: modes,
     picture,
     description: description.trim(),
+    hintPicture,
     sectionId: section,
   };
   const draftRef = useRef(onDraftChange);
@@ -422,14 +432,15 @@ export function CardForm(props: CardFormProps) {
     captureAnalytics("card_field_added", { field: key, form: adding ? "add" : "edit" });
   };
 
-  const takePastedPicture = (file: File) => {
-    show("picture");
+  const takePicture = (file: File, forHint: boolean) => {
+    const setError = forHint ? setHintFileError : setFileError;
+    if (!forHint) show("picture");
     if (!acceptsPictureFile(file)) {
-      setFileError(t`Use a JPEG, PNG, WebP or still GIF under 10 MB.`);
+      setError(t`Use a JPEG, PNG, WebP or still GIF under 10 MB.`);
       return;
     }
-    setFileError(undefined);
-    setPicture({ kind: "file", file });
+    setError(undefined);
+    (forHint ? setHintPicture : setPicture)({ kind: "file", file });
   };
 
   const submit = async () => {
@@ -515,6 +526,8 @@ export function CardForm(props: CardFormProps) {
     setPicture({ kind: "none" });
     setDescription("");
     setFileError(undefined);
+    setHintPicture({ kind: "none" });
+    setHintFileError(undefined);
     setShown(source.trim() ? ["source"] : []);
     termRef.current?.focus();
   };
@@ -655,7 +668,7 @@ export function CardForm(props: CardFormProps) {
         {options.description}
         {options.lines && options.chin !== undefined ? (
           // One box: the field and its chin hover and take focus together, with a seam between them.
-          <div className="overflow-hidden rounded-md bg-plate edge transition-[box-shadow] duration-150 focus-within:edge-strong hoverable:hover:edge-strong has-aria-invalid:shadow-[0_0_0_1px_var(--danger)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
+          <div className="overflow-hidden rounded-md bg-plate edge transition-[box-shadow] duration-150 focus-within:edge-strong hoverable:hover:edge-strong has-aria-invalid:shadow-[0_0_0_1px_var(--danger)] has-[:is(input,textarea):focus-visible]:outline-2 has-[:is(input,textarea):focus-visible]:outline-offset-2 has-[:is(input,textarea):focus-visible]:outline-ring">
             <Textarea
               maxLength={maxLength}
               value={value}
@@ -663,7 +676,7 @@ export function CardForm(props: CardFormProps) {
               rows={options.lines === "one" ? 1 : 2}
               className={cn(
                 options.lines === "one" ? ONE_LINE : "min-h-[68px]",
-                "rounded-none bg-transparent shadow-none! outline-none",
+                "block rounded-none bg-transparent shadow-none! outline-none",
               )}
               onChange={(e) => change(e.target.value)}
               onKeyDown={options.enterAdds ? submitOnEnter : undefined}
@@ -837,6 +850,18 @@ export function CardForm(props: CardFormProps) {
         lines: "one",
         enterAdds: true,
         placeholder: t`A sound-alike, or something to picture`,
+        chin: (
+          <HintPictureChin
+            value={hintPicture}
+            onFile={(file) => takePicture(file, true)}
+            onClear={() => {
+              setHintPicture({ kind: "none" });
+              setHintFileError(undefined);
+            }}
+            draggedOver={overHint}
+          />
+        ),
+        below: <FieldError>{hintFileError}</FieldError>,
       }),
     picture: () => (
       <div key="picture" data-extra="picture" className="grid gap-1.5">
@@ -917,7 +942,20 @@ export function CardForm(props: CardFormProps) {
         const file = [...e.clipboardData.files].find((f) => f.type.startsWith("image/"));
         if (!file) return;
         e.preventDefault();
-        takePastedPicture(file);
+        takePicture(file, onHint(e.target));
+      }}
+      onDragOver={(e) => {
+        const hovering = onHint(e.target) && e.dataTransfer.types.includes("Files");
+        if (hovering) e.preventDefault();
+        setOverHint(hovering);
+      }}
+      onDragLeave={(e) => setOverHint(onHint(e.relatedTarget))}
+      onDrop={(e) => {
+        setOverHint(false);
+        const file = e.dataTransfer.files[0];
+        if (!file || !onHint(e.target)) return;
+        e.preventDefault();
+        takePicture(file, true);
       }}
     >
       {termField}
@@ -1011,6 +1049,9 @@ export function CardForm(props: CardFormProps) {
 
 const ECHO_MS = 600;
 /** A text area as tall as an input until its text wraps. */
+const onHint = (target: EventTarget | null) =>
+  target instanceof Element && !!target.closest('[data-extra="hint"]');
+
 const ONE_LINE = "min-h-11 py-2.5 leading-normal md:min-h-10";
 
 /** Enter adds the card from a one-line field; Shift Enter breaks the line. */

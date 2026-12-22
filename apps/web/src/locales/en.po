@@ -1173,6 +1173,9 @@ msgstr "Add your first cards"
 msgid "Add your notes"
 msgstr "Add your notes"
 
+msgid "Add, drop or paste a picture"
+msgstr "Add, drop or paste a picture"
+
 msgid "Add, edit and archive cards"
 msgstr "Add, edit and archive cards"
 
@@ -1443,6 +1446,9 @@ msgstr "Archive import"
 
 msgid "Archive section"
 msgstr "Archive section"
+
+msgid "Archive the hint picture"
+msgstr "Archive the hint picture"
 
 msgid "Archive the picture"
 msgstr "Archive the picture"
@@ -1880,6 +1886,9 @@ msgstr "Clear filters"
 
 msgid "Clear search"
 msgstr "Clear search"
+
+msgid "Clear the hint picture"
+msgstr "Clear the hint picture"
 
 msgid "Clear the picture"
 msgstr "Clear the picture"
@@ -2963,6 +2972,24 @@ msgstr "Hint changed to “{value}”"
 
 msgid "Hint from lesson"
 msgstr "Hint from lesson"
+
+msgid "Hint picture archived"
+msgstr "Hint picture archived"
+
+msgid "Hint picture described"
+msgstr "Hint picture described"
+
+msgid "Hint picture description removed"
+msgstr "Hint picture description removed"
+
+msgid "Hint picture restored"
+msgstr "Hint picture restored"
+
+msgid "Hint picture set"
+msgstr "Hint picture set"
+
+msgid "Hint removed"
+msgstr "Hint removed"
 
 msgid "Hint saved"
 msgstr "Hint saved"
@@ -4702,6 +4729,9 @@ msgstr "Rename…"
 msgid "Renamed “{from}” to “{spelled}”"
 msgstr "Renamed “{from}” to “{spelled}”"
 
+msgid "Replace the hint picture"
+msgstr "Replace the hint picture"
+
 msgid "Replace the key"
 msgstr "Replace the key"
 
@@ -5516,6 +5546,9 @@ msgstr "the meaning"
 msgid "the notes"
 msgstr "the notes"
 
+msgid "The picture changed in the meantime. Save again to keep your change."
+msgstr "The picture changed in the meantime. Save again to keep your change."
+
 msgid "the pronunciation"
 msgstr "the pronunciation"
 
@@ -6160,8 +6193,8 @@ msgstr "Words and phrases in a language you’re learning."
 msgid "Work and study"
 msgstr "Work and study"
 
-msgid "Write a hint."
-msgstr "Write a hint."
+msgid "Write a hint or add a picture."
+msgstr "Write a hint or add a picture."
 
 msgid "Write what you want to tell Lymi."
 msgstr "Write what you want to tell Lymi."

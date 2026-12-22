@@ -315,6 +315,10 @@
     {
       "name": "0078_workable_bastion.sql",
       "sha256": "f6a742a0a2f7ce73b51d533e6bc90d43a142d363d43889d5721c5adfbba52eb1"
+    },
+    {
+      "name": "0079_sad_banshee.sql",
+      "sha256": "4987d2480a45b1c9cc322b4e449958d00f85e30cba3f0e59dc3f2d5d56769e20"
     }
   ]
 }

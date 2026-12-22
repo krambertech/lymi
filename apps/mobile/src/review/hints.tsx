@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { aiChoice } from "@lymi/client/ai-consent";
-import { ApiError, api, type Card, errorMessage } from "@lymi/client/api";
+import { api, type Card, errorMessage } from "@lymi/client/api";
 import { settingsQuery } from "@lymi/client/queries";
 import { writes } from "@lymi/client/writes";
 import { CARD_LIMITS, hintable } from "@lymi/core";
@@ -24,9 +24,9 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { pictureWrite } from "../capture/form";
-import { HintPictureRow } from "../capture/hint-picture-row";
+import { HintPictureRow } from "../capture/hint-picture-field";
 import type { Picture } from "../capture/model";
-import { savePictures, withStoredPictures } from "../capture/picture-writes";
+import { afterConflict, savePictures } from "../capture/picture-writes";
 import { HintPicture, pictureBox } from "../card/hint-picture";
 import { captureEvent } from "../telemetry/posthog";
 import { useGlass } from "../theme/glass";
@@ -257,6 +257,7 @@ export function HintSheet({
   const focus = useSheetFocus({ open });
   // The sheet stays mounted between cards, so each opening counts and a reply from an earlier one is dropped.
   const opening = useRef(0);
+  const seen = useRef<Card | null>(null);
   // What the field holds now, read when a draft lands after the learner may have typed.
   const latest = useRef(text);
   latest.current = text;
@@ -267,6 +268,7 @@ export function HintSheet({
     setShown(card);
     setText(card.hint ?? "");
     setPicture(undefined);
+    seen.current = null;
     setDrafted(null);
     setDrafting(false);
     setDraftNote(null);
@@ -317,13 +319,13 @@ export function HintSheet({
   const save = async () => {
     if (!editing || pending) return;
     const hint = text.trim();
-    const pictured = picture === undefined ? !!editing.hintImage : !!picture;
-    if (!hint && !pictured) {
+    const from = seen.current ?? editing;
+    if (!hint && !picture && !from.hintImage) {
       alert(t`Write a hint or add a picture.`);
       return;
     }
     const worded = hint !== (editing.hint ?? "");
-    if (!worded && !pictureWrite(editing, picture, "hint")) {
+    if (!worded && !pictureWrite(from, picture, "hint")) {
       onClose();
       return;
     }
@@ -336,14 +338,17 @@ export function HintSheet({
         written = (await writes.updateCard(editing, patch)).card;
         onSaved(written);
       }
-      await savePictures(written, { hint: picture }, onSaved);
+      await savePictures(written, from, { hint: picture }, onSaved);
       if (opening.current === asked) onClose();
     } catch (e) {
-      if (written && e instanceof ApiError && e.status === 409)
-        onSaved(await withStoredPictures(written));
+      const conflict = written && (await afterConflict(e, written, from));
+      if (conflict && opening.current === asked) seen.current = conflict.seen;
+      if (conflict) onSaved(conflict.card);
       alert(
         written ? t`Couldn’t change the picture.` : t`Couldn’t save the hint.`,
-        errorMessage(e),
+        conflict
+          ? t`The picture changed in the meantime. Save again to keep your change.`
+          : errorMessage(e),
       );
     } finally {
       setPending(false);
@@ -401,7 +406,10 @@ export function HintSheet({
           <HintPictureRow
             own={editing?.hintImage}
             chosen={picture}
-            onChange={setPicture}
+            onChange={(next) => {
+              seen.current ??= editing;
+              setPicture(next);
+            }}
             disabled={pending}
           />
         </View>

@@ -4,6 +4,7 @@ export const title = "Add a hint picture";
 
 const TERM = "maja";
 const WORDS = "A maharaja waves from the door";
+const MORE = " of his little house by the sea";
 const REVIEWED = "aken";
 let reviewed;
 
@@ -24,6 +25,7 @@ export async function env({ api }) {
     TERM,
     MEANING: "house",
     WORDS,
+    MORE,
     ADD_DECK: added.id,
     EDIT_DECK: edited.deck,
     EDIT_CARD: edited.card,
@@ -37,7 +39,7 @@ export async function check({ api, poll }) {
   return poll(async () => {
     const { cards } = await api(`/api/cards?query=${encodeURIComponent(TERM)}`);
     const made = cards.find((c) => c.term === TERM);
-    if (made?.hint !== WORDS || !made.hintImage)
+    if (made?.hint !== WORDS + MORE || !made.hintImage)
       throw new Error("The new card lacks its hint's words or picture");
     if (made.image) throw new Error("The hint's picture became the card's own");
     const found = await api(`/api/cards?query=${encodeURIComponent(REVIEWED)}`);

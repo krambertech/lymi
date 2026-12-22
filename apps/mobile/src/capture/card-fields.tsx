@@ -282,9 +282,15 @@ export function CardFields({
               <FieldName>{label}</FieldName>
               {ai?.(f) && <Icon name="ai" size={12} colour={p.ai} />}
             </View>
-            {line(f, i, label)}
+            {f === "hint" ? (
+              <View className="flex-row items-start gap-3">
+                <View className="min-w-0 flex-1">{line(f, i, label)}</View>
+                {hintPicture}
+              </View>
+            ) : (
+              line(f, i, label)
+            )}
             {below?.[f] && <Text className="text-sm text-ink-muted">{below[f]}</Text>}
-            {f === "hint" && hintPicture}
             {f === "example" && shown[i + 1] === UNDER_EXAMPLE && (
               // The translation belongs to the example, so it sits indented under its line, behind a hairline.
               <View className="mt-1 ps-3" style={{ borderStartWidth: 2, borderColor: p.edge }}>

@@ -15,7 +15,7 @@ import { useChoiceSheet } from "../capture/choice-sheet";
 import { CHOICE_TITLES, CHOICES, type ChoiceKind, DRAFTED } from "../capture/choice-sheets";
 import { ChoicesProvider, useChoices } from "../capture/choices";
 import { EMPTY_FORM, type FormValues } from "../capture/form";
-import { HintPictureRow } from "../capture/hint-picture-row";
+import { HintPictureButton } from "../capture/hint-picture-field";
 import type { Picture } from "../capture/model";
 import { MODE_LABELS } from "../capture/modes";
 import { describesAnswer } from "../capture/picture";
@@ -259,7 +259,7 @@ function Composer() {
                       ? { exampleTranslation: t`AI translates it after you save` }
                       : {}),
                   }}
-                  hintPicture={<HintPictureRow chosen={hintPicture} onChange={setHintPicture} />}
+                  hintPicture={<HintPictureButton chosen={hintPicture} onChange={setHintPicture} />}
                   footer={
                     error && (
                       <View className="pt-2">

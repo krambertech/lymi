@@ -4831,6 +4831,9 @@ msgstr "Посилання перестане працювати назавжд�
 msgid "The pages and text you added aren’t kept."
 msgstr "Додані сторінки й текст не збережуться."
 
+msgid "The picture changed in the meantime. Save again to keep your change."
+msgstr "Зображення тим часом змінилося. Збережи ще раз, щоб залишити свою зміну."
+
 msgid "The reading shows on its own line with the answer, so you read the kanji yourself."
 msgstr "Читання видно окремим рядком з відповіддю, тож кандзі ви читаєте самі."
 

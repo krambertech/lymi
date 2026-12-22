@@ -23,11 +23,11 @@ import {
   pictureWrite,
   translationAfterExample,
 } from "../capture/form";
-import { HintPictureRow } from "../capture/hint-picture-row";
+import { HintPictureButton } from "../capture/hint-picture-field";
 import type { Picture } from "../capture/model";
 import { MODE_LABELS, ModesChoices } from "../capture/modes";
 import { describesAnswer, PictureChoices } from "../capture/picture";
-import { savePictures } from "../capture/picture-writes";
+import { afterConflict, savePictures, seenAgain } from "../capture/picture-writes";
 import { useReveal } from "../capture/reveal";
 import { TagsChoices, tagsSummary } from "../capture/tags";
 import { cardEdited, heldCard, holdCard } from "../card/edited";
@@ -87,6 +87,7 @@ export default function EditCard() {
   const [tags, setTags] = useState<string[] | undefined>(undefined);
   const [picture, setPicture] = useState<Picture | null | undefined>(undefined);
   const [hintPicture, setHintPicture] = useState<Picture | null | undefined>(undefined);
+  const seen = useRef<Card | null>(null);
   const live = card ? formValues(card) : EMPTY_FORM;
   const values = { ...live, ...typed };
   const fields = useFormFields(
@@ -117,6 +118,14 @@ export default function EditCard() {
   });
   if (!card) return null;
 
+  const choosePicture = (next: Picture | null) => {
+    seen.current ??= card;
+    setPicture(next);
+  };
+  const chooseHintPicture = (next: Picture | null) => {
+    seen.current ??= card;
+    setHintPicture(next);
+  };
   const cardModes = card.reviewModes?.map(modeKey) ?? null;
   const shownModes = modes === undefined ? cardModes : modes;
   const shownTags = tags ?? card.tags;
@@ -139,8 +148,9 @@ export default function EditCard() {
       alert(t`Keep the example under 250 characters.`);
       return;
     }
+    const from = seen.current ?? card;
     const pictureChanged =
-      pictureWrite(card, picture) !== null || pictureWrite(card, hintPicture, "hint") !== null;
+      pictureWrite(from, picture) !== null || pictureWrite(from, hintPicture, "hint") !== null;
     if (Object.keys(changes).length === 0 && !pictureChanged) {
       router.back();
       return;
@@ -165,13 +175,16 @@ export default function EditCard() {
         written = (await writes.updateCard(card, changes)).card;
         keep(written);
       }
-      await savePictures(written ?? card, { picture, hint: hintPicture }, (saved, role) => {
+      await savePictures(written ?? card, from, { picture, hint: hintPicture }, (saved, role) => {
         keep(saved);
+        seen.current = seenAgain(from, saved);
         if (role === "picture") pictureLanded = true;
       });
       if (pictureChanged) refresh();
       if (onScreen.current) router.back();
     } catch (e) {
+      const conflict = await afterConflict(e, written ?? card, seen.current ?? card);
+      if (conflict) seen.current = conflict.seen;
       setSaving(false);
       if (pictureLanded) setPicture(undefined);
       if (pictureChanged) refresh();
@@ -180,7 +193,9 @@ export default function EditCard() {
         written || Object.keys(changes).length === 0
           ? t`Couldn’t change the picture.`
           : t`Couldn’t save the card.`,
-        errorMessage(e),
+        conflict
+          ? t`The picture changed in the meantime. Save again to keep your change.`
+          : errorMessage(e),
       );
     }
   };
@@ -278,10 +293,10 @@ export default function EditCard() {
               onSubmit={() => void save()}
               ai={ai}
               hintPicture={
-                <HintPictureRow
+                <HintPictureButton
                   own={card.hintImage}
                   chosen={hintPicture}
-                  onChange={setHintPicture}
+                  onChange={chooseHintPicture}
                   disabled={saving}
                 />
               }
@@ -324,7 +339,7 @@ export default function EditCard() {
         save={held && DRAFTED.has(held) ? { label: t`Apply`, onPress: done } : undefined}
       >
         {held === "picture" && (
-          <PictureChoices value={shownPicture} onChange={setPicture} card={said} />
+          <PictureChoices value={shownPicture} onChange={choosePicture} card={said} />
         )}
         {held === "modes" && (
           <DraftedModes

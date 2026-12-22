@@ -42,17 +42,25 @@ name: Add a hint picture
 - tapOn: "Hint.*"
 - inputText: "${WORDS}"
 - takeScreenshot: 03-create-words-and-picture
+- inputText: "${MORE}"
+- waitForAnimationToEnd
+- takeScreenshot: 04-create-words-wrap
 - tapOn: "Add to .*"
 - extendedWaitUntil:
     visible: "Added “${TERM}” to.*"
     timeout: 30000
-- takeScreenshot: 04-create-added
+- takeScreenshot: 05-create-added
 - openLink: lymi://edit-card?card=${EDIT_CARD}&deck=${EDIT_DECK}&field=hint
 - extendedWaitUntil:
     visible: "Replace the hint picture"
     timeout: 20000
 - waitForAnimationToEnd
-- takeScreenshot: 05-edit-picture
+- takeScreenshot: 06-edit-picture
+# Its × leaves the icon in the same place, and Cancel keeps the stored picture.
+- tapOn: "Archive the hint picture"
+- extendedWaitUntil:
+    visible: "Add a picture"
+    timeout: 5000
 - tapOn: "Cancel"
 - waitForAnimationToEnd
 # A hint that is only a picture still shows its field, though the form opens on the term.
@@ -61,7 +69,7 @@ name: Add a hint picture
     visible: "Replace the hint picture"
     timeout: 20000
 - waitForAnimationToEnd
-- takeScreenshot: 06-edit-picture-only
+- takeScreenshot: 07-edit-picture-only
 - tapOn: "Cancel"
 - waitForAnimationToEnd
 - openLink: lymi://review?deck=${REVIEW_DECK}
@@ -81,7 +89,7 @@ name: Add a hint picture
 - tapOn:
     point: "50%,72%"
 - waitForAnimationToEnd
-- takeScreenshot: 07-sheet-empty
+- takeScreenshot: 08-sheet-empty
 # ✓ with neither words nor a picture asks for a hint and keeps the sheet.
 - tapOn:
     point: "89%,36%"
@@ -94,11 +102,11 @@ name: Add a hint picture
     point: "28%,55%"
 - runFlow: _first-photo.yaml
 - waitForAnimationToEnd
-- takeScreenshot: 08-sheet-picture-only
+- takeScreenshot: 09-sheet-picture-only
 - tapOn:
     point: "89%,36%"
 - waitForAnimationToEnd
-- takeScreenshot: 09-review-picture-only
+- takeScreenshot: 10-review-picture-only
 - longPressOn:
     point: "50%,75%"
 - waitForAnimationToEnd
@@ -107,8 +115,8 @@ name: Add a hint picture
 - waitForAnimationToEnd
 - inputText: "${WORDS}"
 - waitForAnimationToEnd
-- takeScreenshot: 10-sheet-words-and-picture
+- takeScreenshot: 11-sheet-words-and-picture
 - tapOn:
     point: "89%,36%"
 - waitForAnimationToEnd
-- takeScreenshot: 11-review-words-and-picture
+- takeScreenshot: 12-review-words-and-picture

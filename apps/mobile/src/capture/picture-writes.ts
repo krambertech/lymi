@@ -1,4 +1,4 @@
-import { api, type Card, type PictureRole } from "@lymi/client/api";
+import { ApiError, api, type Card, type PictureRole } from "@lymi/client/api";
 import { File } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { pictureWrite } from "./form";
@@ -27,12 +27,11 @@ async function uploadFile({ uri, type, size }: Picture): Promise<File> {
   }
 }
 
-async function writePicture(
+async function sendPicture(
   card: Card,
-  picture: Picture | null | undefined,
+  write: ReturnType<typeof pictureWrite>,
   role: PictureRole,
 ): Promise<Card | null> {
-  const write = pictureWrite(card, picture, role);
   if (!write) return null;
   if (write.kind === "archive") return api.archiveCardImage(card.id, card.imageVersion, role);
   if (write.kind === "describe")
@@ -57,20 +56,37 @@ const withPicturesOf = (card: Card, { image, hintImage, imageVersion }: Card): C
   imageVersion,
 });
 
-export async function withStoredPictures(card: Card): Promise<Card> {
+async function storedCard(card: Card): Promise<Card | null> {
   const rows = await api.deckCards(card.deckId).catch(() => []);
-  const stored = rows.find((row) => row.card.id === card.id)?.card;
-  return stored ? withPicturesOf(card, stored) : card;
+  return rows.find((row) => row.card.id === card.id)?.card ?? null;
+}
+
+export const seenAgain = (seen: Card, stored: Card): Card => ({
+  ...seen,
+  image: seen.image && stored.image,
+  hintImage: seen.hintImage && stored.hintImage,
+  imageVersion: stored.imageVersion,
+});
+
+export async function afterConflict(
+  error: unknown,
+  card: Card,
+  seen: Card,
+): Promise<{ card: Card; seen: Card } | null> {
+  if (!(error instanceof ApiError) || error.status !== 409) return null;
+  const stored = await storedCard(card);
+  return stored && { card: withPicturesOf(card, stored), seen: seenAgain(seen, stored) };
 }
 
 export async function savePictures(
   card: Card,
+  seen: Card,
   changes: PictureChanges,
   onSaved: (card: Card, role: PictureRole) => void,
 ): Promise<void> {
-  let latest = card;
+  let latest = withPicturesOf(card, seen);
   for (const role of ROLES) {
-    const saved = await writePicture(latest, changes[role], role);
+    const saved = await sendPicture(latest, pictureWrite(seen, changes[role], role), role);
     if (!saved) continue;
     latest = withPicturesOf(latest, saved);
     onSaved(latest, role);
@@ -85,9 +101,11 @@ export async function addPictures(
   const missed: PictureChanges = {};
   for (const role of ROLES) {
     try {
-      latest = (await writePicture(latest, pictures[role], role)) ?? latest;
+      const write = pictureWrite(latest, pictures[role], role);
+      latest = (await sendPicture(latest, write, role)) ?? latest;
     } catch {
-      latest = await withStoredPictures(latest);
+      const stored = await storedCard(latest);
+      if (stored) latest = withPicturesOf(latest, stored);
       const landed = role === "hint" ? latest.hintImage : latest.image;
       if (!landed) missed[role] = pictures[role];
     }

@@ -19,7 +19,7 @@ A change is verified when the feature it touches has been driven in the running 
 | The day turns at the end of a review | [day-turns.md](features/day-turns.md) |
 | Archive in review | [review-archive.md](features/review-archive.md) |
 | Hints in review: Show hint, the offer, and Draft | [review-hints.md](features/review-hints.md) |
-| Hint picture: a peek at a scene, and the scene arriving with the answer | [hint-picture.md](features/hint-picture.md) |
+| Hint picture: added in the card form and in review, a peek at it, and it arriving with the answer | [hint-picture.md](features/hint-picture.md) |
 | Add a card | [add-card.md](features/add-card.md) |
 | Card choices: tags, picture modes, picture description | [card-choices.md](features/card-choices.md) |
 | Library and the deck page | [library.md](features/library.md) |
@@ -99,6 +99,8 @@ Learner text holding a right-to-left letter, such as an Arabic deck in **Archive
 ## Evidence
 
 Every flow keeps a screenshot at each `takeScreenshot`, numbered in order, plus the persona's state before (`00-before.state.json`), and after it the screen (`99-end.png`), Maestro's view hierarchy (`99-end.hierarchy.json`) and the stored state the check read (`99-end.state.json`). `maestro.log` holds every command, and Maestro's own debug folder holds its per-command screenshots when a command fails. `verdict.md` beside them lists the doctor's result, the values the flow was given, each command as Maestro reported it, the stored-state check, and every error Metro or the app logged while the flow ran, read from Stim's log timeline for this worktree. A run with Metro errors is not a clean pass even when the flow passed; say what they were.
+
+The Simulator shares the Mac's clipboard, and the iPhone keyboard offers what is on it above the keys. Before a run whose screenshots show a keyboard, clear it with `printf ' ' | xcrun simctl pbcopy <udid>`, and check each picture before you attach it.
 
 Evidence goes to `/mnt/project-files/evidence/pr-<n>/<feature>-phone-<sha>/` when the project folder exists, else to the temp directory, so it outlives the worktree and the Simulator. Name the folder in the pull request and attach the screenshots a reviewer needs. Persona data is local and seeded, so the files carry no private content; never drive a real account to produce them.
 

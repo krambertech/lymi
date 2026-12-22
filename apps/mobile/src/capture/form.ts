@@ -1,4 +1,4 @@
-import type { Card } from "@lymi/client/api";
+import type { Card, PictureRole } from "@lymi/client/api";
 import { type CardPatch, exampleShown, modeKey, modeOf, type ReviewModeKey } from "@lymi/core";
 import type { Picture } from "./model";
 
@@ -139,13 +139,15 @@ export type PictureWrite =
   | null;
 
 export function pictureWrite(
-  card: Pick<Card, "image">,
+  card: Pick<Card, "image" | "hintImage">,
   picture: Picture | null | undefined,
+  role: PictureRole = "picture",
 ): PictureWrite {
+  const image = role === "hint" ? card.hintImage : card.image;
   if (picture === undefined) return null;
-  if (picture === null) return card.image ? { kind: "archive" } : null;
+  if (picture === null) return image ? { kind: "archive" } : null;
   if (!picture.kept) return { kind: "upload", picture };
   const description = picture.description.trim();
-  if (description === (card.image?.description ?? "")) return null;
+  if (description === (image?.description ?? "")) return null;
   return { kind: "describe", description: description || null };
 }

@@ -924,9 +924,6 @@ msgstr "Новий ключ замінить цей, і цей перестан�
 msgid "A PDF, or a text file such as a transcript"
 msgstr "PDF або текстовий файл, як-от транскрипт"
 
-msgid "a picture with no description"
-msgstr "зображення без опису"
-
 msgid "A pop-up dictionary for Chrome, Edge and Firefox. Hold Shift over a word on any page and press + to add it as a card, with its reading, its meaning and the sentence you read it in."
 msgstr "Спливний словник для Chrome, Edge і Firefox. Наведи курсор на слово на будь-якій сторінці, тримаючи Shift, і натисни +, щоб додати його як картку разом із читанням, значенням і реченням, у якому воно трапилося."
 
@@ -983,6 +980,9 @@ msgstr "Додати картку"
 
 msgid "Add a lesson"
 msgstr "Додати урок"
+
+msgid "Add a picture"
+msgstr "Додати зображення"
 
 msgid "Add a term and AI fills in missing meanings, examples and more."
 msgstr "Додай термін, і AI заповнить відсутні значення, приклади тощо."
@@ -1284,6 +1284,9 @@ msgstr "Архівувати розділ"
 
 msgid "Archive the decks"
 msgstr "Архівувати колоди"
+
+msgid "Archive the hint picture"
+msgstr "Архівувати зображення підказки"
 
 msgid "Archive them"
 msgstr "Архівувати їх"
@@ -1687,6 +1690,9 @@ msgstr "Зняти всі"
 
 msgid "Clear search"
 msgstr "Очистити пошук"
+
+msgid "Clear the hint picture"
+msgstr "Прибрати зображення підказки"
 
 msgid "Clear the picture"
 msgstr "Прибрати зображення"
@@ -4142,6 +4148,9 @@ msgstr "Змінити порядок розділів"
 msgid "Reorder series"
 msgstr "Змінити порядок серій"
 
+msgid "Replace the hint picture"
+msgstr "Замінити зображення підказки"
+
 msgid "Replace the key"
 msgstr "Замінити ключ"
 
@@ -4822,6 +4831,12 @@ msgstr "Посилання перестане працювати назавжд�
 msgid "The pages and text you added aren’t kept."
 msgstr "Додані сторінки й текст не збережуться."
 
+msgid "The picture changed in the meantime, so its description wasn’t saved."
+msgstr "Зображення тим часом змінилося, тож його опис не збережено."
+
+msgid "The picture changed in the meantime. Save again to keep your change."
+msgstr "Зображення тим часом змінилося. Збережи ще раз, щоб залишити свою зміну."
+
 msgid "The reading shows on its own line with the answer, so you read the kanji yourself."
 msgstr "Читання видно окремим рядком з відповіддю, тож кандзі ви читаєте самі."
 
@@ -5350,8 +5365,8 @@ msgstr "Слова й фрази мови, яку вчиш."
 msgid "Work and study"
 msgstr "Робота й навчання"
 
-msgid "Write a hint."
-msgstr "Напиши підказку."
+msgid "Write a hint or add a picture."
+msgstr "Напиши підказку або додай зображення."
 
 msgid "Write to Lymi"
 msgstr "Написати в Lymi"

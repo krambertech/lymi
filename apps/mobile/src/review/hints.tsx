@@ -1,9 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
 import { aiChoice } from "@lymi/client/ai-consent";
-import { api, type Card } from "@lymi/client/api";
+import { api, type Card, errorMessage } from "@lymi/client/api";
 import { settingsQuery } from "@lymi/client/queries";
 import { writes } from "@lymi/client/writes";
-import { CARD_LIMITS, type FieldSource, hintable } from "@lymi/core";
+import { CARD_LIMITS, hintable } from "@lymi/core";
 import { EASE_OUT } from "@lymi/design";
 import { useQuery } from "@tanstack/react-query";
 import { GlassView } from "expo-glass-effect";
@@ -23,6 +23,10 @@ import Animated, {
   withDelay,
   withTiming,
 } from "react-native-reanimated";
+import { pictureWrite } from "../capture/form";
+import { HintPictureRow } from "../capture/hint-picture-field";
+import type { Picture } from "../capture/model";
+import { afterFailure, savePictures, seeing } from "../capture/picture-writes";
 import { HintPicture, pictureBox } from "../card/hint-picture";
 import { captureEvent } from "../telemetry/posthog";
 import { useGlass } from "../theme/glass";
@@ -237,14 +241,15 @@ export function HintSheet({
   card: Card | null;
   open: boolean;
   onClose: () => void;
-  /** The hint as the server keeps it, which marks a saved AI draft as the AI's. */
-  onSaved: (hint: { text: string; source: FieldSource | null }) => void;
+  /** The card as the server keeps it, which marks a saved AI draft as the AI's. */
+  onSaved: (card: Card) => void;
 }) {
   const { t } = useLingui();
   const p = usePalette();
   // The sheet keeps its card while it slides away, so it does not empty on the way out.
   const [shown, setShown] = useState(card);
   const [text, setText] = useState(card?.hint ?? "");
+  const [picture, setPicture] = useState<Picture | null | undefined>(undefined);
   const [pending, setPending] = useState(false);
   const [drafted, setDrafted] = useState<string | null>(null);
   const [drafting, setDrafting] = useState(false);
@@ -252,6 +257,8 @@ export function HintSheet({
   const focus = useSheetFocus({ open });
   // The sheet stays mounted between cards, so each opening counts and a reply from an earlier one is dropped.
   const opening = useRef(0);
+  const seen = useRef<Card | null>(null);
+  const [round, setRound] = useState(0);
   // What the field holds now, read when a draft lands after the learner may have typed.
   const latest = useRef(text);
   latest.current = text;
@@ -259,8 +266,11 @@ export function HintSheet({
   useEffect(() => {
     if (!open || !card) return;
     opening.current += 1;
+    setRound(opening.current);
     setShown(card);
     setText(card.hint ?? "");
+    setPicture(undefined);
+    seen.current = null;
     setDrafted(null);
     setDrafting(false);
     setDraftNote(null);
@@ -311,20 +321,43 @@ export function HintSheet({
   const save = async () => {
     if (!editing || pending) return;
     const hint = text.trim();
-    if (!hint) {
-      alert(t`Write a hint.`);
+    const from = seen.current ?? editing;
+    if (!hint && !picture && !from.hintImage) {
+      alert(t`Write a hint or add a picture.`);
       return;
     }
-    if (hint === editing.hint) {
+    const worded = hint !== (editing.hint ?? "");
+    if (!worded && !pictureWrite(from, picture, "hint")) {
       onClose();
       return;
     }
+    const asked = opening.current;
     setPending(true);
+    let written = worded ? null : editing;
     try {
-      const { card: written } = await writes.updateCard(editing, { hint, hintSource: "manual" });
-      onSaved({ text: written.hint ?? hint, source: written.hintSource ?? "manual" });
+      if (!written) {
+        const patch = { hint, ...(hint ? { hintSource: "manual" as const } : {}) };
+        written = (await writes.updateCard(editing, patch)).card;
+        onSaved(written);
+      }
+      await savePictures(written, from, { hint: picture }, onSaved);
+      if (opening.current === asked) onClose();
     } catch (e) {
-      alert(t`Couldn’t save the hint.`, e instanceof Error ? e.message : undefined);
+      const after = written && (await afterFailure(e, written, from, { hint: picture }));
+      if (after) onSaved(after.card);
+      if (after && opening.current === asked) {
+        seen.current = after.seen;
+        if (picture === null && !after.card.hintImage) {
+          onClose();
+          return;
+        }
+      }
+      alert(
+        written ? t`Couldn’t change the picture.` : t`Couldn’t save the hint.`,
+        after?.conflict
+          ? t`The picture changed in the meantime. Save again to keep your change.`
+          : errorMessage(e),
+      );
     } finally {
       setPending(false);
     }
@@ -338,7 +371,7 @@ export function HintSheet({
       title={shown?.hint || shown?.hintImage ? t`Edit hint` : t`Add hint`}
       save={{ label: t`Save`, onPress: () => void save(), busy: pending }}
     >
-      <View className="rounded-xl bg-glass-plate px-4 pb-3">
+      <View className="overflow-hidden rounded-xl bg-glass-plate px-4">
         <TextInput
           {...focus}
           value={text}
@@ -362,7 +395,7 @@ export function HintSheet({
         {/* The sheet sits on the keyboard and grows upward, so a note above Draft leaves the button under the finger that pressed it. */}
         {draftNote && <Text className="pt-1 text-sm text-ink-muted">{draftNote}</Text>}
         {/* Its room kept, so a draft arriving or the button going never changes the sheet's height. */}
-        <View className="min-h-8 flex-row items-center">
+        <View className="min-h-10 flex-row items-center pb-2">
           {/* One control throughout, as on the web: its label says what a press does, and its loader turns in the sparkle's place. */}
           {draftable && (
             <View className="-ms-3">
@@ -376,6 +409,19 @@ export function HintSheet({
               />
             </View>
           )}
+        </View>
+        <View className="-mx-4 border-t border-edge px-4">
+          <HintPictureRow
+            key={round}
+            own={editing?.hintImage}
+            chosen={picture}
+            onChange={(next) => {
+              if (editing && picture === undefined)
+                seen.current = seeing(seen.current, editing, "hint");
+              setPicture(next);
+            }}
+            disabled={pending}
+          />
         </View>
       </View>
     </Sheet>

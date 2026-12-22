@@ -1,11 +1,10 @@
 import { useLingui } from "@lingui/react/macro";
-import { api, errorMessage } from "@lymi/client/api";
+import { type Card, errorMessage } from "@lymi/client/api";
 import { addInput, clearSent } from "@lymi/client/card-input";
 import { decksQuery, roundsQuery } from "@lymi/client/queries";
 import { writes } from "@lymi/client/writes";
 import { fitsExample, isolate } from "@lymi/core";
 import { useQueryClient } from "@tanstack/react-query";
-import { File } from "expo-file-system";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ScrollView, type TextInput, View } from "react-native";
@@ -16,9 +15,11 @@ import { useChoiceSheet } from "../capture/choice-sheet";
 import { CHOICE_TITLES, CHOICES, type ChoiceKind, DRAFTED } from "../capture/choice-sheets";
 import { ChoicesProvider, useChoices } from "../capture/choices";
 import { EMPTY_FORM, type FormValues } from "../capture/form";
+import { HintPictureButton } from "../capture/hint-picture-field";
 import type { Picture } from "../capture/model";
 import { MODE_LABELS } from "../capture/modes";
 import { describesAnswer } from "../capture/picture";
+import { addPictures, type PictureChanges } from "../capture/picture-writes";
 import { useReveal } from "../capture/reveal";
 import { tagsSummary } from "../capture/tags";
 import { CAPTURE_KEYS, captureStore } from "../data/kept";
@@ -43,22 +44,6 @@ const TOASTS = "capture";
 /** Everything typed into the composer, the term to the source. */
 type Draft = FormValues;
 const EMPTY = EMPTY_FORM;
-
-/** Uploads a picture to a card that exists; resolves with why it failed, or nothing. */
-function uploadPicture(cardId: string, picture: Picture) {
-  return api
-    .uploadCardImage(
-      cardId,
-      // Expo's fetch sends a file it can read the bytes of; it cannot send React Native's `{ uri }`.
-      new File(picture.uri),
-      null,
-      picture.description.trim() || undefined,
-    )
-    .then(
-      () => undefined,
-      (e: unknown) => errorMessage(e),
-    );
-}
 
 /** Add a word: the term and the meaning, the rest as chips; a choice opens as a sheet over it. phone.md. */
 export default function Capture() {
@@ -99,7 +84,8 @@ function Composer() {
     if (term) setDraft((d) => ({ ...d, term }));
   }, [named]);
   const write = (key: keyof Draft) => (value: string) => setDraft((d) => ({ ...d, [key]: value }));
-  const fields = useFormFields(draft);
+  const [hintPicture, setHintPicture] = useState<Picture | null>(null);
+  const fields = useFormFields(draft, undefined, !!hintPicture);
   const form = useReveal();
   const recentFirst = useRecentFirst();
   const sections = useSections(deck?.id).data?.sections ?? [];
@@ -163,10 +149,15 @@ function Composer() {
       fields.settle();
       setModes((m) => (m === modes ? null : m));
       setPicture((x) => (x === picture ? null : x));
+      setHintPicture((x) => (x === hintPicture ? null : x));
       termRef.current?.focus();
       // A picture goes to the card once the card is on the server; until then its toast holds it.
-      const missed = picture && (queued || (await uploadPicture(outcome.card.id, picture)));
-      if (picture && missed) offerPicture(outcome.card.id, term, picture);
+      const pictures = { picture, hint: hintPicture };
+      const { card, missed } =
+        queued && (picture || hintPicture)
+          ? { card: outcome.card, missed: pictures }
+          : await addPictures(outcome.card, pictures);
+      if (missed) offerPictures(card, term, missed);
       else
         say(
           queued
@@ -201,13 +192,14 @@ function Composer() {
   };
 
   // A picture that did not reach its card waits on the toast's Try again.
-  const offerPicture = (id: string, term: string, held: Picture) =>
+  const offerPictures = (added: Card, term: string, held: PictureChanges) =>
     say(
       t`Added “${{ term: isolate(term) }}” without its picture`,
       {
         label: t`Try again`,
         onPress: async () => {
-          if (await uploadPicture(id, held)) offerPicture(id, term, held);
+          const { card, missed } = await addPictures(added, held);
+          if (missed) offerPictures(card, term, missed);
           else void qc.invalidateQueries({ queryKey: [...decksQuery.queryKey] });
         },
       },
@@ -267,6 +259,7 @@ function Composer() {
                       ? { exampleTranslation: t`AI translates it after you save` }
                       : {}),
                   }}
+                  hintPicture={<HintPictureButton chosen={hintPicture} onChange={setHintPicture} />}
                   footer={
                     error && (
                       <View className="pt-2">

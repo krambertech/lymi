@@ -150,4 +150,12 @@ describe("Edit card's choices", () => {
     const fresh = { uri: "file:///a.jpg", name: "a.jpg", type: "image/jpeg", description: "" };
     expect(pictureWrite(pictured, fresh)).toEqual({ kind: "upload", picture: fresh });
   });
+
+  it("clears the hint's picture without reading the card's own", () => {
+    const own = { image: { description: null } } as Parameters<typeof pictureWrite>[0];
+    const hinted = { hintImage: { description: null } } as Parameters<typeof pictureWrite>[0];
+    expect(pictureWrite(own, null, "hint")).toBeNull();
+    expect(pictureWrite(hinted, null, "hint")).toEqual({ kind: "archive" });
+    expect(pictureWrite(hinted, undefined, "hint")).toBeNull();
+  });
 });

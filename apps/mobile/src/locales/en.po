@@ -924,9 +924,6 @@ msgstr "A new key replaces this one, and this one stops working."
 msgid "A PDF, or a text file such as a transcript"
 msgstr "A PDF, or a text file such as a transcript"
 
-msgid "a picture with no description"
-msgstr "a picture with no description"
-
 msgid "A pop-up dictionary for Chrome, Edge and Firefox. Hold Shift over a word on any page and press + to add it as a card, with its reading, its meaning and the sentence you read it in."
 msgstr "A pop-up dictionary for Chrome, Edge and Firefox. Hold Shift over a word on any page and press + to add it as a card, with its reading, its meaning and the sentence you read it in."
 
@@ -983,6 +980,9 @@ msgstr "Add a card"
 
 msgid "Add a lesson"
 msgstr "Add a lesson"
+
+msgid "Add a picture"
+msgstr "Add a picture"
 
 msgid "Add a term and AI fills in missing meanings, examples and more."
 msgstr "Add a term and AI fills in missing meanings, examples and more."
@@ -1284,6 +1284,9 @@ msgstr "Archive section"
 
 msgid "Archive the decks"
 msgstr "Archive the decks"
+
+msgid "Archive the hint picture"
+msgstr "Archive the hint picture"
 
 msgid "Archive them"
 msgstr "Archive them"
@@ -1687,6 +1690,9 @@ msgstr "Clear all"
 
 msgid "Clear search"
 msgstr "Clear search"
+
+msgid "Clear the hint picture"
+msgstr "Clear the hint picture"
 
 msgid "Clear the picture"
 msgstr "Clear the picture"
@@ -4142,6 +4148,9 @@ msgstr "Reorder sections"
 msgid "Reorder series"
 msgstr "Reorder series"
 
+msgid "Replace the hint picture"
+msgstr "Replace the hint picture"
+
 msgid "Replace the key"
 msgstr "Replace the key"
 
@@ -4822,6 +4831,12 @@ msgstr "The link stops working for good. People who joined stay."
 msgid "The pages and text you added aren’t kept."
 msgstr "The pages and text you added aren’t kept."
 
+msgid "The picture changed in the meantime, so its description wasn’t saved."
+msgstr "The picture changed in the meantime, so its description wasn’t saved."
+
+msgid "The picture changed in the meantime. Save again to keep your change."
+msgstr "The picture changed in the meantime. Save again to keep your change."
+
 msgid "The reading shows on its own line with the answer, so you read the kanji yourself."
 msgstr "The reading shows on its own line with the answer, so you read the kanji yourself."
 
@@ -5350,8 +5365,8 @@ msgstr "Words and phrases in a language you’re learning."
 msgid "Work and study"
 msgstr "Work and study"
 
-msgid "Write a hint."
-msgstr "Write a hint."
+msgid "Write a hint or add a picture."
+msgstr "Write a hint or add a picture."
 
 msgid "Write to Lymi"
 msgstr "Write to Lymi"

@@ -1,0 +1,122 @@
+# A hint's picture added on the phone: in Add a word, read back in Edit card, then in review's Add hint sheet.
+appId: app.lymi
+name: Add a hint picture
+---
+- runFlow: _open.yaml
+- openLink: lymi://capture?deck=${ADD_DECK}
+- extendedWaitUntil:
+    visible: "Add to .*"
+    timeout: 20000
+- tapOn:
+    text: "Continue"
+    optional: true
+- runFlow:
+    when:
+      visible: "Meaning Leave it empty.*"
+    commands:
+      - tapOn: "Fill in the rest with AI"
+- tapOn: "Term.*"
+- inputText: "${TERM}"
+- tapOn: "Meaning.*"
+- inputText: "${MEANING}"
+# The chip row rides over the keyboard here, with Hint past the screen's edge.
+- repeat:
+    times: 6
+    while:
+      notVisible: "^Hint$"
+    commands:
+      - swipe:
+          start: 80%, 58%
+          end: 45%, 58%
+          duration: 800
+- tapOn: "^Hint$"
+- waitForAnimationToEnd
+- takeScreenshot: 01-create-empty-row
+- tapOn: "Add a picture"
+- runFlow: _first-photo.yaml
+- extendedWaitUntil:
+    visible: "Replace the hint picture"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 02-create-picture
+- tapOn: "Hint.*"
+- inputText: "${WORDS}"
+- takeScreenshot: 03-create-words-and-picture
+- inputText: "${MORE}"
+- waitForAnimationToEnd
+- takeScreenshot: 04-create-words-wrap
+- tapOn: "Add to .*"
+- extendedWaitUntil:
+    visible: "Added “${TERM}” to.*"
+    timeout: 30000
+- takeScreenshot: 05-create-added
+- openLink: lymi://edit-card?card=${EDIT_CARD}&deck=${EDIT_DECK}&field=hint
+- extendedWaitUntil:
+    visible: "Replace the hint picture"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 06-edit-picture
+# Its × leaves the icon in the same place, and Cancel keeps the stored picture.
+- tapOn: "Archive the hint picture"
+- extendedWaitUntil:
+    visible: "Add a picture"
+    timeout: 5000
+- tapOn: "Cancel"
+- waitForAnimationToEnd
+# A hint that is only a picture still shows its field, though the form opens on the term.
+- openLink: lymi://edit-card?card=${SCENE_CARD}&deck=${SCENE_DECK}
+- extendedWaitUntil:
+    visible: "Replace the hint picture"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 07-edit-picture-only
+- tapOn: "Cancel"
+- waitForAnimationToEnd
+- openLink: lymi://review?deck=${REVIEW_DECK}
+- extendedWaitUntil:
+    visible: ".*Tap to reveal"
+    timeout: 30000
+- tapOn:
+    point: "50%,75%"
+- extendedWaitUntil:
+    visible: "^Good.*"
+    timeout: 10000
+- waitForAnimationToEnd
+- longPressOn:
+    point: "50%,72%"
+- waitForAnimationToEnd
+# The menu and the hint sheet are native, so Maestro's hierarchy leaves their contents out: each is tapped where it sits.
+- tapOn:
+    point: "50%,72%"
+- waitForAnimationToEnd
+- takeScreenshot: 08-sheet-empty
+# ✓ with neither words nor a picture asks for a hint and keeps the sheet.
+- tapOn:
+    point: "89%,36%"
+- extendedWaitUntil:
+    visible: "Write a hint or add a picture."
+    timeout: 10000
+- tapOn: "OK"
+- waitForAnimationToEnd
+- tapOn:
+    point: "28%,55%"
+- runFlow: _first-photo.yaml
+- waitForAnimationToEnd
+- takeScreenshot: 09-sheet-picture-only
+- tapOn:
+    point: "89%,36%"
+- waitForAnimationToEnd
+- takeScreenshot: 10-review-picture-only
+- longPressOn:
+    point: "50%,75%"
+- waitForAnimationToEnd
+- tapOn:
+    point: "50%,72%"
+- waitForAnimationToEnd
+- inputText: "${WORDS}"
+- waitForAnimationToEnd
+- takeScreenshot: 11-sheet-words-and-picture
+- tapOn:
+    point: "89%,36%"
+- waitForAnimationToEnd
+- takeScreenshot: 12-review-words-and-picture

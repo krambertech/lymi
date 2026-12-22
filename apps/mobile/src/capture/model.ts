@@ -8,4 +8,5 @@ export type Picture = {
   type: string;
   description: string;
   kept?: boolean;
+  size?: { width: number; height: number };
 };

@@ -1,0 +1,11 @@
+# Chooses the first photo in iOS's photo picker, which is its own process, so the photo is tapped by position.
+appId: app.lymi
+---
+# Over a native sheet Maestro cannot see the picker at all, so the wait for it is optional there.
+- extendedWaitUntil:
+    visible: "Photos"
+    timeout: 4000
+    optional: true
+- waitForAnimationToEnd
+- tapOn:
+    point: "16%,43%"

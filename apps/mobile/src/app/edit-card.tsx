@@ -1,10 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
-import { api, apiUrl, type Card, errorMessage } from "@lymi/client/api";
+import { apiUrl, type Card, errorMessage } from "@lymi/client/api";
 import { deckCardsQuery } from "@lymi/client/queries";
 import { writes } from "@lymi/client/writes";
 import { exampleShown, fitsExample, isolate, modeKey, type ReviewModeKey } from "@lymi/core";
 import { useQueryClient } from "@tanstack/react-query";
-import { File } from "expo-file-system";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { ScrollView, type TextInput, View } from "react-native";
@@ -24,12 +23,14 @@ import {
   pictureWrite,
   translationAfterExample,
 } from "../capture/form";
+import { HintPictureRow } from "../capture/hint-picture-row";
 import type { Picture } from "../capture/model";
 import { MODE_LABELS, ModesChoices } from "../capture/modes";
 import { describesAnswer, PictureChoices } from "../capture/picture";
+import { savePictures } from "../capture/picture-writes";
 import { useReveal } from "../capture/reveal";
 import { TagsChoices, tagsSummary } from "../capture/tags";
-import { cardEdited, heldCard } from "../card/edited";
+import { cardEdited, heldCard, holdCard } from "../card/edited";
 import { useDeckCards, useDecks } from "../data/queries";
 import { formatList } from "../i18n/list";
 import { alert } from "../ui/alert";
@@ -54,25 +55,6 @@ function keptPicture(card: Card): Picture | null {
     description: card.image.description ?? "",
     kept: true,
   };
-}
-
-/** Sends a picture change once the card's text is saved; resolves with the card as it then stands. */
-function savePicture(card: Card, picture: Picture | null | undefined): Promise<Card> | null {
-  const write = pictureWrite(card, picture);
-  if (!write) return null;
-  if (write.kind === "archive") return api.archiveCardImage(card.id, card.imageVersion);
-  if (write.kind === "describe")
-    return api.describeCardImage(card.id, {
-      description: write.description,
-      version: card.imageVersion,
-    });
-  return api.uploadCardImage(
-    card.id,
-    // Expo's fetch sends a file it can read the bytes of; it cannot send React Native's `{ uri }`.
-    new File(write.picture.uri),
-    card.imageVersion,
-    write.picture.description.trim() || undefined,
-  );
 }
 
 /**
@@ -104,9 +86,14 @@ export default function EditCard() {
   const [modes, setModes] = useState<ReviewModeKey[] | null | undefined>(undefined);
   const [tags, setTags] = useState<string[] | undefined>(undefined);
   const [picture, setPicture] = useState<Picture | null | undefined>(undefined);
+  const [hintPicture, setHintPicture] = useState<Picture | null | undefined>(undefined);
   const live = card ? formValues(card) : EMPTY_FORM;
   const values = { ...live, ...typed };
-  const fields = useFormFields(values, focus);
+  const fields = useFormFields(
+    values,
+    focus,
+    hintPicture === undefined ? !!card?.hintImage : !!hintPicture,
+  );
   const form = useReveal();
   const [saving, setSaving] = useState(false);
   const fieldRef = useRef<TextInput>(null);
@@ -145,35 +132,48 @@ export default function EditCard() {
       alert(t`Keep the example under 250 characters.`);
       return;
     }
-    const pictureChanged = pictureWrite(card, picture) !== null;
+    const pictureChanged =
+      pictureWrite(card, picture) !== null || pictureWrite(card, hintPicture, "hint") !== null;
     if (Object.keys(changes).length === 0 && !pictureChanged) {
       router.back();
       return;
     }
     setSaving(true);
     let written: Card | null = null;
+    let pictureLanded = false;
+    const keep = (saved: Card) => {
+      cardEdited(saved);
+      if (heldCard(saved.id)) holdCard(saved);
+      // The server's card says what the AI is still writing, such as a translation, so the list polls until it lands.
+      qc.setQueryData(deckCardsQuery(params.deck).queryKey, (rows) =>
+        rows?.map((r) => (r.card.id === saved.id ? { ...r, card: saved } : r)),
+      );
+    };
+    const refresh = () => {
+      void qc.invalidateQueries({ queryKey: ["decks"] });
+      void qc.invalidateQueries({ queryKey: ["cards"] });
+    };
     try {
       if (Object.keys(changes).length > 0) {
         const saved = (await writes.updateCard(card, changes)).card;
         written = saved;
-        cardEdited(saved);
-        // The server's card says what the AI is still writing, such as a translation, so the list polls until it lands.
-        qc.setQueryData(deckCardsQuery(params.deck).queryKey, (rows) =>
-          rows?.map((r) => (r.card.id === saved.id ? { ...r, card: saved } : r)),
-        );
+        keep(saved);
       }
-      const pictured = await savePicture(written ?? card, picture);
-      if (pictured) {
-        cardEdited(pictured);
-        void qc.invalidateQueries({ queryKey: ["decks"] });
-        void qc.invalidateQueries({ queryKey: ["cards"] });
-      }
+      await savePictures(written ?? card, { picture, hint: hintPicture }, (saved, role) => {
+        keep(saved);
+        if (role === "picture") pictureLanded = true;
+      });
+      if (pictureChanged) refresh();
       router.back();
     } catch (e) {
       setSaving(false);
+      if (pictureLanded) setPicture(undefined);
+      if (pictureChanged) refresh();
       // The text may be saved, or queued offline, before the picture fails, so the alert names only what failed.
       alert(
-        written ? t`Couldn’t change the picture.` : t`Couldn’t save the card.`,
+        written || Object.keys(changes).length === 0
+          ? t`Couldn’t change the picture.`
+          : t`Couldn’t save the card.`,
         errorMessage(e),
       );
     }
@@ -271,6 +271,14 @@ export default function EditCard() {
               termRef={fieldRef}
               onSubmit={() => void save()}
               ai={ai}
+              hintPicture={
+                <HintPictureRow
+                  own={card.hintImage}
+                  chosen={hintPicture}
+                  onChange={setHintPicture}
+                  disabled={saving}
+                />
+              }
               placeholder={
                 aiTranslates
                   ? { exampleTranslation: t`AI translates it after you save` }

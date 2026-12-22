@@ -18,7 +18,7 @@ function scenePng() {
   return readFileSync(png);
 }
 
-export async function env({ api }) {
+export function hintPictureApi(api) {
   const post = (path, body) =>
     api(path, {
       method: "POST",
@@ -38,26 +38,33 @@ export async function env({ api }) {
     form.append("file", new File([scene], "scene.png", { type: "image/png" }));
     form.append("description", SCENE);
     await api(`/api/cards/${card.id}/hint-image`, { method: "PUT", body: form });
-    cards[name] = card.id;
-    return deck.id;
+    return { deck: deck.id, card: card.id };
   };
+  return { post, deckWith };
+}
+
+export async function env({ api }) {
+  const { deckWith } = hintPictureApi(api);
+  const scene = await deckWith("Scene only", {
+    term: "maja",
+    meaning: "house",
+    example: "See maja on vana.",
+  });
+  const both = await deckWith("Words and scene", { term: "majake", meaning: "little house" }, HINT);
+  Object.assign(cards, { scene: scene.card, both: both.card });
   return {
-    SCENE_DECK: await deckWith("Scene only", {
-      term: "maja",
-      meaning: "house",
-      example: "See maja on vana.",
-    }),
-    BOTH_DECK: await deckWith("Words and scene", { term: "majake", meaning: "little house" }, HINT),
-    SCENE_CARD: cards["Scene only"],
-    BOTH_CARD: cards["Words and scene"],
+    SCENE_DECK: scene.deck,
+    BOTH_DECK: both.deck,
+    SCENE_CARD: scene.card,
+    BOTH_CARD: both.card,
   };
 }
 
 export async function check({ api, poll }) {
   return poll(async () => {
     const graded = async (id) => (await api(`/api/cards/${id}/history`)).reviews[0];
-    const peeked = await graded(cards["Scene only"]);
-    const unaided = await graded(cards["Words and scene"]);
+    const peeked = await graded(cards.scene);
+    const unaided = await graded(cards.both);
     if (peeked?.aid !== "hint") throw new Error("The peek at the scene is not on its grade");
     if (!unaided || unaided.aid)
       throw new Error("The scene shown after the reveal counted as help");

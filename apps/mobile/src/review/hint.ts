@@ -1,17 +1,13 @@
 import type { Card, CardImage } from "@lymi/client/api";
 import type { FieldSource } from "@lymi/core";
 
-export type WrittenHint = { text: string; source: FieldSource | null };
 export type Hint = { text: string | null; source: FieldSource | null; image: CardImage | null };
 
-export function hintOf(
-  card: Pick<Card, "hint" | "hintSource" | "hintImage">,
-  written?: WrittenHint,
-): Hint | null {
-  const text = written?.text ?? (card.hint || null);
+export function hintOf(card: Pick<Card, "hint" | "hintSource" | "hintImage">): Hint | null {
+  const text = card.hint || null;
   const image = card.hintImage ?? null;
   if (!text && !image) return null;
-  return { text, source: written ? written.source : (card.hintSource ?? null), image };
+  return { text, source: card.hintSource ?? null, image };
 }
 
 export function hintShows(

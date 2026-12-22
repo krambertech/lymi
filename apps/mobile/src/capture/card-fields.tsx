@@ -120,14 +120,15 @@ export function fieldLabel(field: FormField, language: string | null | undefined
  * A field once shown stays until `settle`, even emptied to be rewritten, so it never vanishes from
  * under the keyboard.
  */
-export function useFormFields(values: FormValues, opened?: FormField) {
+export function useFormFields(values: FormValues, opened?: FormField, hintPictured = false) {
   const first = opened === UNDER_EXAMPLE ? "example" : opened;
   const [added, setAdded] = useState<ReadonlySet<FormField>>(() => new Set(first ? [first] : []));
   const [adding, setAdding] = useState<FormField | null>(null);
   const order = useRef<FormField[]>(first && !CORE.includes(first) ? [first] : []);
   const ordered = (f: FormField) => !CORE.includes(f) && f !== UNDER_EXAMPLE;
+  const holds = (f: FormField) => !!values[f].trim() || (f === "hint" && hintPictured);
   for (const f of FORM_FIELDS) {
-    if (ordered(f) && values[f].trim() && !order.current.includes(f)) order.current.push(f);
+    if (ordered(f) && holds(f) && !order.current.includes(f)) order.current.push(f);
   }
   for (const f of added) if (ordered(f) && !order.current.includes(f)) order.current.push(f);
   const translated = !!(values.example.trim() || values.exampleTranslation.trim());
@@ -169,6 +170,7 @@ export function CardFields({
   placeholder,
   ai,
   below,
+  hintPicture,
   footer,
   reveal,
   language,
@@ -190,6 +192,7 @@ export function CardFields({
   ai?: (field: FormField) => boolean;
   /** A quiet line under a field, such as a translation written for an earlier example. */
   below?: Partial<Record<FormField, string>>;
+  hintPicture: ReactNode;
   /** Under the fields: an error, or what the last add did. */
   footer?: ReactNode;
   /** Brings the field being added or typed in into view within the form's scroll. */
@@ -281,6 +284,7 @@ export function CardFields({
             </View>
             {line(f, i, label)}
             {below?.[f] && <Text className="text-sm text-ink-muted">{below[f]}</Text>}
+            {f === "hint" && hintPicture}
             {f === "example" && shown[i + 1] === UNDER_EXAMPLE && (
               // The translation belongs to the example, so it sits indented under its line, behind a hairline.
               <View className="mt-1 ps-3" style={{ borderStartWidth: 2, borderColor: p.edge }}>

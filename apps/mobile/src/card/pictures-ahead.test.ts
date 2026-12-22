@@ -1,4 +1,4 @@
-import type { QueueItem } from "@lymi/client/api";
+import type { Card, QueueItem } from "@lymi/client/api";
 import { expect, it } from "vitest";
 import { picturesAhead, picturesPast } from "./pictures-ahead";
 
@@ -19,6 +19,12 @@ it("takes both pictures of the card on screen and the three after it", () => {
     item("e", { image: "e-own" }),
   ]);
   expect(ahead.map((image) => image.id)).toEqual(["a-own", "a-hint", "b-hint", "d-own"]);
+});
+
+it("takes the pictures a card was given during the review over the ones it arrived with", () => {
+  const given = item("a", { hintImage: "a-new" }).card as Card;
+  const ahead = picturesAhead(item("a", { hintImage: "a-old" }), [], new Map([["a", given]]));
+  expect(ahead.map((image) => image.id)).toEqual(["a-new"]);
 });
 
 it("drops the oldest pictures past the limit, but none the review is about to show", () => {

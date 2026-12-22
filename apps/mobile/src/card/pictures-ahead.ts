@@ -1,15 +1,17 @@
-import type { CardImage, QueueItem } from "@lymi/client/api";
+import type { Card, CardImage, QueueItem } from "@lymi/client/api";
 
 const LOOKAHEAD = 3;
 
 export function picturesAhead(
   current: QueueItem | null,
   upcoming: readonly QueueItem[],
+  edits: ReadonlyMap<string, Card> = new Map(),
 ): CardImage[] {
   const next = upcoming.slice(0, LOOKAHEAD);
-  return (current ? [current, ...next] : next).flatMap(({ card }) =>
-    [card.image, card.hintImage].filter((image) => !!image),
-  );
+  return (current ? [current, ...next] : next).flatMap((item) => {
+    const card = edits.get(item.card.id) ?? item.card;
+    return [card.image, card.hintImage].filter((image) => !!image);
+  });
 }
 
 export function picturesPast<F extends { name: string; lastModified: number | null }>(

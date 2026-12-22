@@ -90,7 +90,7 @@ import {
   ExamplePress,
   useExampleAudio,
 } from "../review/example-audio";
-import { type Hint, hintOf, hintShows, type WrittenHint } from "../review/hint";
+import { type Hint, hintOf, hintShows } from "../review/hint";
 import {
   HintLine,
   HintOffer,
@@ -244,27 +244,17 @@ function Run({
   const [locked, setLocked] = useState({ key: "", presses: 0 });
   const [menuOpen, setMenuOpen] = useState(false);
   const [hintOpen, setHintOpen] = useState(false);
+  const onScreen = useRef("");
   // What the menu chose, run once its sheet has gone, so nothing moves under it.
   const chosen = useRef<(() => void) | null>(null);
-  // Hints and marks set in this review, shown at once rather than when the draw is fetched again.
-  const [hints, setHints] = useState<ReadonlyMap<string, WrittenHint>>(() => new Map());
+  // Marks set in this review, shown at once rather than when the draw is fetched again.
   const [marks, setMarks] = useState<ReadonlyMap<string, boolean>>(() => new Map());
   const revealedAt = useRef(0);
   const started = useRef(false);
 
   // Edit card saves over the review; the review goes on with the corrected card.
   useEffect(
-    () =>
-      onCardEdited((written) => {
-        setEdits((m) => new Map(m).set(written.id, written));
-        // The corrected card carries its hint, so an earlier hint saved here no longer stands in.
-        setHints((m) => {
-          if (!m.has(written.id)) return m;
-          const next = new Map(m);
-          next.delete(written.id);
-          return next;
-        });
-      }),
+    () => onCardEdited((written) => setEdits((m) => new Map(m).set(written.id, written))),
     [],
   );
   // Leaving refreshes what this review, or another device meanwhile, moved under it.
@@ -281,7 +271,7 @@ function Run({
   const pronounce = usePronunciation(current?.card ?? null, (outcome, { preloaded, waitMs }) =>
     captureEvent("pronunciation_played", { outcome, revealed, preloaded, wait_ms: waitMs }),
   );
-  useKeepPictures(picturesAhead(current, flow.upcoming));
+  useKeepPictures(picturesAhead(current, flow.upcoming, edits));
   // The example shows only after the reveal, so it can only be heard then.
   const exampleSound = useExampleAudio(revealed ? (current?.card ?? null) : null, "review");
 
@@ -445,7 +435,8 @@ function Run({
   };
   const forgotten = round === "forgotten" || leg.kind === "forgotten" || lastToday?.rating === 1;
   const showing = `${keyOf(current)}:${done}`;
-  const hint = hintOf(card, hints.get(card.id));
+  onScreen.current = showing;
+  const hint = hintOf(card);
   const peeked = aidState.key === showing && aidState.peeked;
   const hintShown = hintShows(hint, {
     revealed,
@@ -561,7 +552,7 @@ function Run({
     onPeek: () => {
       haptics.tick();
       setAidState({ key: showing, peeked: true, shown: false });
-      const spoken = hint?.text ?? hint?.image?.description ?? t`a picture with no description`;
+      const spoken = hint?.text ?? hint?.image?.description ?? t`Picture`;
       AccessibilityInfo.announceForAccessibility(t`Hint: ${{ text: spoken }}`);
     },
     onShowHint: () => setAidState({ key: showing, peeked: false, shown: true }),
@@ -684,21 +675,14 @@ function Run({
         )}
       </Sheet>
       <HintSheet
-        card={{ ...card, hint: hint?.text ?? null, hintSource: hint?.source ?? null }}
+        card={card}
         open={hintOpen}
         onClose={() => setHintOpen(false)}
         onSaved={(saved) => {
-          setHints((m) => new Map(m).set(card.id, saved));
-          // A card corrected in Edit card earlier keeps this hint too, so both say the same.
-          setEdits((m) => {
-            const edited = m.get(card.id);
-            return edited
-              ? new Map(m).set(card.id, { ...edited, hint: saved.text, hintSource: saved.source })
-              : m;
-          });
-          setHintOpen(false);
+          setEdits((m) => new Map(m).set(saved.id, saved));
           // Written after the reveal, it shows at once where Show hint would have put it.
-          if (revealed) setAidState({ key: showing, peeked, shown: true });
+          if (revealed && onScreen.current === showing)
+            setAidState({ key: showing, peeked, shown: true });
           void qc.invalidateQueries({ queryKey: ["queue"] });
           void qc.invalidateQueries({ queryKey: ["decks"] });
         }}

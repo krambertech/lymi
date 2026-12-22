@@ -924,9 +924,6 @@ msgstr "Новый ключ заменит этот, и этот переста�
 msgid "A PDF, or a text file such as a transcript"
 msgstr "PDF или текстовый файл, например транскрипт"
 
-msgid "a picture with no description"
-msgstr "изображение без описания"
-
 msgid "A pop-up dictionary for Chrome, Edge and Firefox. Hold Shift over a word on any page and press + to add it as a card, with its reading, its meaning and the sentence you read it in."
 msgstr "Всплывающий словарь для Chrome, Edge и Firefox. Наведи курсор на слово на любой странице, удерживая Shift, и нажми +, чтобы добавить его как карточку вместе с чтением, значением и предложением, в котором оно встретилось."
 
@@ -983,6 +980,9 @@ msgstr "Добавить карточку"
 
 msgid "Add a lesson"
 msgstr "Добавить урок"
+
+msgid "Add a picture"
+msgstr "Добавить изображение"
 
 msgid "Add a term and AI fills in missing meanings, examples and more."
 msgstr "Добавь термин, и AI заполнит недостающие значения, примеры и другие поля."
@@ -1284,6 +1284,9 @@ msgstr "Архивировать раздел"
 
 msgid "Archive the decks"
 msgstr "Архивировать колоды"
+
+msgid "Archive the hint picture"
+msgstr "Архивировать изображение подсказки"
 
 msgid "Archive them"
 msgstr "Архивировать их"
@@ -1687,6 +1690,9 @@ msgstr "Снять все"
 
 msgid "Clear search"
 msgstr "Очистить поиск"
+
+msgid "Clear the hint picture"
+msgstr "Убрать изображение подсказки"
 
 msgid "Clear the picture"
 msgstr "Убрать изображение"
@@ -4141,6 +4147,9 @@ msgstr "Изменить порядок разделов"
 
 msgid "Reorder series"
 msgstr "Изменить порядок серий"
+
+msgid "Replace the hint picture"
+msgstr "Заменить изображение подсказки"
 
 msgid "Replace the key"
 msgstr "Заменить ключ"

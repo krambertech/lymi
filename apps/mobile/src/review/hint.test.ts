@@ -34,10 +34,10 @@ describe("hintOf", () => {
     expect(hintOf(card("maharaja"))).toMatchObject({ text: "maharaja", image: null });
   });
 
-  it("keeps the picture beside words written in this review", () => {
-    expect(hintOf(card("old", scene), { text: "new", source: "ai" })).toEqual({
-      text: "new",
-      source: "ai",
+  it("reads words and a picture as one hint", () => {
+    expect(hintOf(card("maharaja", scene))).toEqual({
+      text: "maharaja",
+      source: "manual",
       image: scene,
     });
   });

@@ -77,7 +77,7 @@ test("rewrites every production boundary to isolated preview resources", () => {
   assert.equal(config.r2_buckets[0].bucket_name, names.bucketName);
   assert.deepEqual(
     config.r2_buckets.map((bucket) => bucket.binding),
-    ["AUDIO", "IMPORTS", "EXPORTS"],
+    ["AUDIO", "PRIVATE_IMAGES", "IMPORTS", "EXPORTS"],
   );
   assert.deepEqual(config.workflows, [
     { name: "lymi-app-pr-105-import", binding: "IMPORT_WORKFLOW", class_name: "ImportWorkflow" },

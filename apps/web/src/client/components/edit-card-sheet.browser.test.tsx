@@ -238,3 +238,76 @@ test("a picture that fails after its sheet closed says so in a toast", async () 
   await notifications.getByRole("button", { name: "Edit card" }).click();
   await expect.element(sheet).toBeInTheDocument();
 });
+
+test("a hint picture added while the form is open survives a save, and a conflict lets the next one through", async () => {
+  const scene = { ...queueItemPicture.card.image, id: "scene" } as NonNullable<Card["hintImage"]>;
+  const opened: Card = { ...card, hint: "A brigade", hintImage: null, imageVersion: "v1" };
+  const added: Card = { ...opened, hintImage: scene, imageVersion: "v2" };
+  const archive = vi.spyOn(api, "archiveCardImage");
+  const upload = vi
+    .spyOn(api, "uploadCardImage")
+    .mockRejectedValueOnce(new ApiError(409, "The picture changed"))
+    .mockResolvedValue(added);
+  vi.spyOn(api, "deckCards").mockResolvedValue([{ card: added, state: null }]);
+  vi.spyOn(writes, "updateCard").mockImplementation(async (from, patch) => ({
+    card: { ...from, ...patch } as Card,
+    queued: false,
+  }));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(["tags"], []);
+  function Live() {
+    const [open, setOpen] = useState<Card | null>(opened);
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(added)}>
+          Refetch
+        </button>
+        <button type="button" onClick={() => setOpen(opened)}>
+          Open again
+        </button>
+        <EditCardSheet
+          card={open}
+          decks={decks}
+          onOpenChange={(next) => !next && setOpen(null)}
+          onReopen={setOpen}
+        />
+      </>
+    );
+  }
+  await render(
+    <QueryClientProvider client={client}>
+      <I18nProvider i18n={i18n}>
+        <Toaster aria-label="Notifications" closeLabel="Dismiss" timeout={0} />
+        <Live />
+      </I18nProvider>
+    </QueryClientProvider>,
+  );
+  const press = (name: string) =>
+    [...document.querySelectorAll("button")].find((b) => b.textContent === name)?.click();
+  const sheet = page.getByRole("dialog", { name: "Edit card" });
+  await expect.element(sheet).toBeInTheDocument();
+  press("Refetch");
+  await userEvent.fill(sheet.getByRole("textbox", { name: "Meaning", exact: true }), "the mist");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect.element(sheet).not.toBeInTheDocument();
+  expect(archive).not.toHaveBeenCalled();
+
+  press("Open again");
+  const field = sheet.getByRole("textbox", { name: "Hint", exact: true });
+  await field.click();
+  const data = new DataTransfer();
+  data.items.add(new File(["x"], "scene.png", { type: "image/png" }));
+  field
+    .element()
+    .dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+    );
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect.element(sheet.getByText(/changed in the meantime/)).toBeVisible();
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect.element(sheet).not.toBeInTheDocument();
+  expect(upload.mock.calls.map((call) => [call[2], call[4]])).toEqual([
+    ["v1", "hint"],
+    ["v2", "hint"],
+  ]);
+});

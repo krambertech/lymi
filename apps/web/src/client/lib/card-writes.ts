@@ -2,7 +2,7 @@ import { type CardPatch, modeKey, modeOf } from "@lymi/core";
 import type { QueryClient } from "@tanstack/react-query";
 import type { CardFormValues } from "../components/card-form";
 import type { PictureDraft } from "../components/card-picture-field";
-import { api, type Card, type CardImage, type PictureRole } from "./api";
+import { ApiError, api, type Card, type CardImage, type PictureRole } from "./api";
 
 /** A new card as the add route takes it; shared with the phone so a new field reaches both. */
 export { addInput } from "@lymi/client/card-input";
@@ -116,6 +116,19 @@ export const withPicturesOf = (written: Card, seen: Card): Card => ({
   hintImage: seen.hintImage,
   imageVersion: seen.imageVersion,
 });
+
+export async function seenAfterConflict(error: unknown, seen: Card): Promise<Card | null> {
+  if (!(error instanceof ApiError) || error.status !== 409) return null;
+  const rows = await api.deckCards(seen.deckId).catch(() => []);
+  const fresh = rows.find((row) => row.card.id === seen.id)?.card;
+  if (!fresh) return null;
+  return {
+    ...seen,
+    image: seen.image && fresh.image,
+    hintImage: seen.hintImage && fresh.hintImage,
+    imageVersion: fresh.imageVersion,
+  };
+}
 
 const landed = new WeakMap<object, Card>();
 

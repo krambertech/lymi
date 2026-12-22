@@ -5546,6 +5546,9 @@ msgstr "the meaning"
 msgid "the notes"
 msgstr "the notes"
 
+msgid "The picture changed in the meantime. Save again to keep your change."
+msgstr "The picture changed in the meantime. Save again to keep your change."
+
 msgid "the pronunciation"
 msgstr "the pronunciation"
 
@@ -5683,9 +5686,6 @@ msgstr "This file is larger than 5 MB. Split the set and import it in parts."
 
 msgid "This file is too large to import at once"
 msgstr "This file is too large to import at once"
-
-msgid "This hint’s picture changed in the meantime. Check it, then save again."
-msgstr "This hint’s picture changed in the meantime. Check it, then save again."
 
 msgid "This import expired"
 msgstr "This import expired"

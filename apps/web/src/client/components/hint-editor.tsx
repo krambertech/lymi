@@ -5,8 +5,13 @@ import { CARD_LIMITS, hintable } from "@lymi/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Loader2, Sparkle, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { ApiError, api, type Card, errorMessage } from "../lib/api";
-import { refreshAfterCardWrite, saveHintPicture, withPicturesOf } from "../lib/card-writes";
+import { api, type Card, errorMessage } from "../lib/api";
+import {
+  refreshAfterCardWrite,
+  saveHintPicture,
+  seenAfterConflict,
+  withPicturesOf,
+} from "../lib/card-writes";
 import { composing } from "../lib/composing";
 import { settingsQuery } from "../lib/queries";
 import { captureAnalytics } from "../lib/telemetry";
@@ -25,9 +30,6 @@ interface Props {
   onSaved: () => void;
 }
 
-const pictureOf = (card: Card): HintPictureDraft =>
-  card.hintImage ? { kind: "current", image: card.hintImage } : { kind: "none" };
-
 /**
  * The card's hint, written in its own place under the cue, like a message composer: the
  * field on top and its actions along the foot. Enter saves and Escape lets go. Undo in the toast
@@ -40,7 +42,9 @@ export function HintEditor({ card, onCancel, onSaved }: Props) {
   const [text, setText] = useState(card.hint ?? "");
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [picture, setPicture] = useState<HintPictureDraft>(() => pictureOf(card));
+  const [picture, setPicture] = useState<HintPictureDraft>(
+    card.hintImage ? { kind: "current", image: card.hintImage } : { kind: "none" },
+  );
   const [over, setOver] = useState(false);
   const [opened] = useState(card);
   const base = useRef(card);
@@ -144,12 +148,6 @@ export function HintEditor({ card, onCancel, onSaved }: Props) {
     }
   };
 
-  const reread = () =>
-    api.deckCards(card.deckId).then(
-      (rows) => rows.find((row) => row.card.id === card.id)?.card ?? null,
-      () => null,
-    );
-
   const save = async () => {
     const hint = text.trim();
     const from = base.current;
@@ -202,14 +200,11 @@ export function HintEditor({ card, onCancel, onSaved }: Props) {
       // Not awaited, so the editor closes with the toast and the hint lands in its place.
       void refreshAfterCardWrite(qc, card.id);
     } catch (e) {
-      const fresh = e instanceof ApiError && e.status === 409 ? await reread() : null;
-      const said = fresh
-        ? t`This hint’s picture changed in the meantime. Check it, then save again.`
+      const seen = await seenAfterConflict(e, base.current);
+      if (seen) base.current = seen;
+      const said = seen
+        ? t`The picture changed in the meantime. Save again to keep your change.`
         : errorMessage(e);
-      if (fresh) {
-        base.current = fresh;
-        if (picture.kind !== "file") setPicture(pictureOf(fresh));
-      }
       if (alive.current) setProblem(said);
       else toast.add({ type: "error", title: said });
       void refreshAfterCardWrite(qc, card.id);

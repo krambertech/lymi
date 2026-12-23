@@ -503,7 +503,7 @@ export function buildMcpServer(principal: McpPrincipal): McpServer {
     {
       title: "Enrich a card",
       description:
-        'Ask Lymi to fill a card\'s empty meaning, example, pronunciation and language with AI, including fields cleared on purpose. The card comes back at enrichmentStatus "working"; read it with get_card to see the text land. A card with nothing left to fill is refused. Needs write.',
+        'Ask Lymi to fill a card\'s empty meaning, example, pronunciation and language with AI, including fields cleared on purpose. The card comes back at enrichmentStatus "working"; read it with get_card to see the text land. The language is filled only for a term in a language being learned, so a card missing only its language is refused, as is a card with nothing left to fill. Needs write.',
       inputSchema: z.object({ cardId: Id }),
       outputSchema: CardOut,
       ...writeTool({ idempotent: true }),

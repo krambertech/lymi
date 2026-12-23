@@ -42,7 +42,7 @@ export type EnrichmentStatus = z.infer<typeof EnrichmentStatus>;
 /** A field enrichment fills. */
 export const EnrichedFieldName = z.enum(ENRICHED_FIELDS);
 
-/** What AI may fill on a deck's cards. The language is filled whatever the deck chooses. */
+/** What AI may fill on a deck's cards. The language is filled for a term in a language being learned, whatever the deck chooses. */
 export const DeckEnrichFields = z
   .array(z.enum(DECK_ENRICH_FIELDS).meta(OPEN))
   .max(DECK_ENRICH_FIELDS.length)
@@ -50,7 +50,7 @@ export const DeckEnrichFields = z
   .meta({
     id: "DeckEnrichFields",
     description:
-      "The empty fields AI may fill on the deck's cards, on an add in the app, an add sent with enrich true, or Enrich on one card. It fills those that suit each card, following the deck's own cards. The language is always filled. Until the owner chooses, the deck follows its purpose and language: meaning alone for a subject, other or language-less deck, meaning and example for most languages, plus notes or pronunciation for some (ADR 0033).",
+      "The empty fields AI may fill on the deck's cards, on an add in the app, an add sent with enrich true, or Enrich on one card. It fills those that suit each card, following the deck's own cards. The language is filled whatever the deck chooses, for a term in a language being learned; a term in the meaning language in a subject or other deck gets none (ADR 0041). Until the owner chooses, the deck follows its purpose and language: meaning alone for a subject, other or language-less deck, meaning and example for most languages, plus notes or pronunciation for some (ADR 0033).",
   });
 export type DeckEnrichFields = z.infer<typeof DeckEnrichFields>;
 

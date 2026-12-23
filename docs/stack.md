@@ -216,7 +216,7 @@ Share to Lymi reads a shared link the same way: the extension posts the link to 
 
 #### Enrichment
 
-Enrichment fills the empty fields allowed by the deck: meaning, example, example translation, notes and pronunciation. It can also infer the language. It follows the owner’s instructions, the deck’s learned style and examples from existing cards. Preserve fields with text. An AI-written example translation is the exception: it can be refreshed when the example changes ([ADR 0033](adr/0033-a-deck-decides-what-enrichment-fills.md), [ADR 0037](adr/0037-a-deck-learns-its-style-from-the-owners-cards.md), [ADR 0038](adr/0038-an-example-keeps-its-translation-beside-it.md)).
+Enrichment fills the empty fields allowed by the deck: meaning, example, example translation, notes and pronunciation. It infers the language only when the term is in a language being learned, so a subject card in the meaning language is not read aloud ([ADR 0041](adr/0041-a-term-in-the-meaning-language-has-no-language.md)). It follows the owner’s instructions, the deck’s learned style and examples from existing cards. Preserve fields with text. An AI-written example translation is the exception: it can be refreshed when the example changes ([ADR 0033](adr/0033-a-deck-decides-what-enrichment-fills.md), [ADR 0037](adr/0037-a-deck-learns-its-style-from-the-owners-cards.md), [ADR 0038](adr/0038-an-example-keeps-its-translation-beside-it.md)).
 
 App adds enrich by default. API and MCP callers opt in with `enrich: true`. An empty string records a deliberate clear and background enrichment leaves it alone; an explicit Enrich request reopens eligible fields. Meanings use the account’s meaning language, which follows the app language; published editions keep their own meaning language.
 

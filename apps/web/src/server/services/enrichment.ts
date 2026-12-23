@@ -358,12 +358,14 @@ export async function enrichCards(
   const writes = [];
   const attempted = new Map<string, EnrichmentWrite>();
   let skipped = 0;
+  let noLanguage = 0;
   for (const { card, mayFill: allowed, addReadings } of asks) {
     if (retrying.has(card.id)) continue;
     const reply = filled.get(card.id);
     const write = reply ? enrichmentWrite(card, reply, allowed, addReadings) : {};
     if (reply) {
       skipped += allowed.filter((field) => field !== "language" && !write[field]).length;
+      if (allowed.includes("language") && !write.language) noLanguage += 1;
     }
     attempted.set(card.id, write);
     for (const field of ENRICHED_FIELDS) {
@@ -449,6 +451,7 @@ export async function enrichCards(
     samples: briefs.reduce((sum, deck) => sum + deck.samples.length, 0),
     skipped,
     ...(readingsAdded ? { readings_added: readingsAdded } : {}),
+    ...(noLanguage ? { no_language: noLanguage } : {}),
     prompt_version: ENRICHMENT_PROMPT_VERSION,
     has_style: briefs.some((deck) => deck.style),
     ...(rows.length ? { languages: eventLanguages(languages) } : {}),

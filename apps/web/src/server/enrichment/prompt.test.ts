@@ -27,14 +27,14 @@ describe("the enrichment prompt", () => {
   it("changes only with a new prompt version", () => {
     // Raise ENRICHMENT_PROMPT_VERSION with any change to what the model reads or which model reads it, then update both.
     expect({ ENRICHMENT_PROMPT_VERSION, hash: enrichmentPromptHash() }).toEqual({
-      ENRICHMENT_PROMPT_VERSION: 20,
-      hash: "0dfbf57d3963d1d0",
+      ENRICHMENT_PROMPT_VERSION: 21,
+      hash: "f7076280bf8f33c3",
     });
   });
 
   it("keeps its own examples to its own rules", () => {
     const examples = workedExamples(ENRICHMENT_INSTRUCTIONS);
-    expect(examples).toHaveLength(5);
+    expect(examples).toHaveLength(6);
     for (const { term, reply } of examples) {
       expect(Object.keys(reply).sort()).toEqual([...ENRICHED_FIELDS].sort());
       const broken = checkCard(

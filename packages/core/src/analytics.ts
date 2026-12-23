@@ -585,6 +585,7 @@ export const analyticsEvents = {
     samples: count.optional(),
     skipped: count.optional(),
     readings_added: count.optional(),
+    no_language: count.optional(),
     prompt_version: z.number().int().positive().max(1000).optional(),
     has_style: z.boolean().optional(),
     languages: languageList.optional(),

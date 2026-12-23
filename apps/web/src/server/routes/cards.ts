@@ -310,6 +310,7 @@ cards.post(
       "Needs the write scope. Asks the AI to fill the card's empty fields: " +
       "only meaning, example, pronunciation and language, only where they hold no text, including fields cleared on purpose, and meanings in the learner's meaning language. " +
       'The card comes back at `enrichmentStatus: "working"`; poll it to watch the text land. ' +
+      "The language is filled only for a term in a language being learned, so a card missing only its language counts as nothing left to fill. " +
       "Only the card's owner may ask, and a card with nothing left to fill is refused with 400.",
     ok: { schema: CardOut, description: "The card, now working" },
     errors: [400, 404, 503],

@@ -5,7 +5,7 @@ date: 2026-10-11
 
 # Deck settings control enrichment fields
 
-Each deck lists the fields the AI may fill: meaning, example, notes and pronunciation. The language is always filled, because audio needs it. A deck whose owner never chose follows a default set by its language: meaning alone without a language, meaning and example for most languages, notes too where words are learned with their forms (Estonian, Finnish, German, Dutch, Swedish), and pronunciation too where spelling does not show how a word is said or stressed (Chinese, Japanese, Korean, Russian, Ukrainian).
+Each deck lists the fields the AI may fill: meaning, example, notes and pronunciation. The language is always filled, because audio needs it; [ADR 0041](0041-a-term-in-the-meaning-language-has-no-language.md) supersedes this rule for a term in the meaning language in a subject or other deck. A deck whose owner never chose follows a default set by its language: meaning alone without a language, meaning and example for most languages, notes too where words are learned with their forms (Estonian, Finnish, German, Dutch, Swedish), and pronunciation too where spelling does not show how a word is said or stressed (Chinese, Japanese, Korean, Russian, Ukrainian).
 
 The list allows fields without requiring them: it fills a field only when it suits the card and the deck's own cards fill it too. Adds in the app, adds sent with `enrich: true`, and Enrich on one card all follow the same list. This refines [ADR 0002](0002-mcp-client-extracts-server-enriches.md), which still holds: enrichment fills only empty fields and never overwrites text.
 

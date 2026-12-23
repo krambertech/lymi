@@ -57,9 +57,10 @@ describe("emptyFields", () => {
     expect(needsEnrichment({ ...full, pronunciation: null }, DECK_ENRICH_FIELDS)).toBe(true);
   });
 
-  it("asks only for a field the deck lets the AI fill, and always for the language", () => {
+  it("asks only for a field the deck lets the AI fill, never for a missing language alone", () => {
     expect(needsEnrichment({ ...full, pronunciation: null }, ["meaning", "example"])).toBe(false);
-    expect(needsEnrichment({ ...full, language: null }, [])).toBe(true);
+    expect(needsEnrichment({ ...full, language: null }, DECK_ENRICH_FIELDS)).toBe(false);
+    expect(needsEnrichment({ ...full, language: null, meaning: null }, ["meaning"])).toBe(true);
   });
 });
 
@@ -1306,6 +1307,38 @@ describe("enrichment that follows the deck", () => {
     });
     expect(capture).toHaveBeenCalledWith(
       expect.objectContaining({ name: "enrichment_finished", readings_added: 1 }),
+    );
+  });
+
+  it("leaves a subject card without a language when the AI gives none, and counts it", async () => {
+    const ctx = await learner(db, "deck-fields-no-language", "Kateryna");
+    const capture = vi.fn();
+    const deck = await createDeck(ctx, { name: "Economics", purpose: "subject" });
+    const card = await added(ctx, CardInput.parse({ deckId: deck.id, term: "Opportunity cost" }));
+    const provider = fakeProvider({
+      cards: [
+        {
+          id: card.id,
+          meaning: "What you give up by choosing one option",
+          example: null,
+          notes: null,
+          pronunciation: null,
+          language: null,
+        },
+      ],
+    });
+    await enrichCards(
+      { ...ctx, actor: "ai", analytics: { capture, writeDataPoint: vi.fn() } },
+      [card.id],
+      provider,
+    );
+    const after = await showCard(ctx, card.id);
+    expect(after).toMatchObject({ language: null, meaningSource: "ai", enrichmentStatus: null });
+    expect(capture).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "enrichment_finished", no_language: 1 }),
+    );
+    await expect(requestEnrichment(ctx, card.id, queue)).rejects.toThrow(
+      "This card has nothing left for the AI to fill in",
     );
   });
 

@@ -26,8 +26,8 @@ describe("the style prompt", () => {
       .slice(0, 16);
     // Raise STYLE_PROMPT_VERSION with any change to what the model reads, then update both.
     expect({ STYLE_PROMPT_VERSION, hash }).toEqual({
-      STYLE_PROMPT_VERSION: 4,
-      hash: "bb2e51f04bacdbec",
+      STYLE_PROMPT_VERSION: 5,
+      hash: "888385fb84df4e2c",
     });
   });
 

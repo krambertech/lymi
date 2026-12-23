@@ -762,6 +762,9 @@ msgstr "A word list from a spreadsheet"
 msgid "a, as in “father”"
 msgstr "a, as in “father”"
 
+msgid "About {perDay} a day"
+msgstr "About {perDay} a day"
+
 msgid "About 3,900, on the computer"
 msgstr "About 3,900, on the computer"
 
@@ -1384,6 +1387,10 @@ msgstr "Back to {name}"
 msgid "Back to Lymi"
 msgstr "Back to Lymi"
 
+msgctxt "recall level"
+msgid "Balanced"
+msgstr "Balanced"
+
 msgid "bank"
 msgstr "bank"
 
@@ -1446,6 +1453,9 @@ msgstr "Biology notes"
 
 msgid "Biology study group"
 msgstr "Biology study group"
+
+msgid "boat"
+msgstr "boat"
 
 msgid "Book"
 msgstr "Book"
@@ -2849,6 +2859,10 @@ msgstr "Feminine, though it ends in -o."
 msgid "Feminine, though it takes el: el agua fría."
 msgstr "Feminine, though it takes el: el agua fría."
 
+msgctxt "recall level"
+msgid "Fewer reviews"
+msgstr "Fewer reviews"
+
 msgid "Fields AI can fill"
 msgstr "Fields AI can fill"
 
@@ -2948,6 +2962,9 @@ msgstr "Flour"
 msgctxt "мука́, for baking"
 msgid "Flour"
 msgstr "Flour"
+
+msgid "fog"
+msgstr "fog"
 
 msgid "Follow with RSS"
 msgstr "Follow with RSS"
@@ -3584,6 +3601,9 @@ msgstr "How much is a *taxi*?"
 
 msgid "How much of a dose reaches the blood"
 msgstr "How much of a dose reaches the blood"
+
+msgid "How much to review"
+msgstr "How much to review"
 
 msgid "How sections work"
 msgstr "How sections work"
@@ -5950,6 +5970,10 @@ msgstr "Related decks"
 
 msgid "Reload the page"
 msgstr "Reload the page"
+
+msgctxt "recall level"
+msgid "Remember more"
+msgstr "Remember more"
 
 msgid "Remembered or Forgot"
 msgstr "Remembered or Forgot"
@@ -8635,6 +8659,9 @@ msgstr "You want everything on your own computer"
 
 msgid "You wrote this"
 msgstr "You wrote this"
+
+msgid "You’ll remember about 90% of cards. Within your daily goal of {GOAL}."
+msgstr "You’ll remember about 90% of cards. Within your daily goal of {GOAL}."
 
 msgid "You’re welcome"
 msgstr "You’re welcome"

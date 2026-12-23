@@ -36,6 +36,10 @@ export const CHANGELOG_FIGURES = [
   "formulas",
   "hint-picture",
   "plan-a-break",
+  "article",
+  "europe",
+  "transcript",
+  "review-amount",
 ] as const;
 
 /** Figures drawn at the tray's own 660 by 412 and running to its edges, rather than standing in it. */

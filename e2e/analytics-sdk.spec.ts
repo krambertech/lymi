@@ -4,9 +4,9 @@ import { expect, test } from "./test";
 
 const modulePath = `/@fs/${resolve("packages/client/src/analytics.ts")}`;
 
-/** An ingest body as text: the SDK's base64 form body, or its JSON as sent. */
+/** An ingest body as text: a beacon's bare base64, the SDK's base64 form body, or its JSON as sent. */
 function ingested(raw: string): string {
-  const encoded = new URLSearchParams(raw).get("data");
+  const encoded = /^[A-Za-z0-9+/]+=*$/.test(raw) ? raw : new URLSearchParams(raw).get("data");
   return encoded ? Buffer.from(encoded, "base64").toString("utf8") : raw;
 }
 

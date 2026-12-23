@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { proxyPostHog } from "./posthog-proxy";
 
-function capture(body: string, init: { type?: string; path?: string } = {}) {
-  return new Request(`https://lymi.app/ingest${init.path ?? "/e/"}?ver=1`, {
+function capture(body: string, init: { type?: string; path?: string; search?: string } = {}) {
+  return new Request(`https://lymi.app/ingest${init.path ?? "/e/"}${init.search ?? "?ver=1"}`, {
     method: "POST",
     headers: { "content-type": init.type ?? "application/json", "user-agent": "Test/1.0" },
     body,
@@ -68,6 +68,30 @@ describe("PostHog proxy", () => {
     const form = new URLSearchParams(sent().body);
     const events = JSON.parse(atob(form.get("data") ?? ""));
     expect(events[0].properties.$geoip_country_code).toBe("UA");
+  });
+
+  it("annotates the bare base64 bodies that page-unload beacons send", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}")),
+    );
+    const event = { event: "$pageleave", properties: { $cookieless_mode: true, title: "Sõnad" } };
+    const data = Buffer.from(JSON.stringify([event])).toString("base64");
+    await proxyPostHog(capture(data, { type: "text/plain", search: "?compression=base64" }), {
+      country: "UA",
+      ip: "203.0.113.7",
+    });
+    const request = sent();
+    expect(request.headers.get("content-type")).toBe("text/plain");
+    expect(request.headers.get("x-forwarded-for")).toBe("203.0.113.7");
+    const events = JSON.parse(Buffer.from(request.body, "base64").toString("utf8"));
+    expect(events[0].properties).toEqual({
+      $cookieless_mode: true,
+      title: "Sõnad",
+      $geoip_disable: true,
+      $geoip_country_code: "UA",
+      $geoip_country_name: "Ukraine",
+    });
   });
 
   it("forwards session replay snapshots", async () => {

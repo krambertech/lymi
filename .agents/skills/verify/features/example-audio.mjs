@@ -30,4 +30,17 @@ export default async function drive({ page, step, api, expect }) {
     }
     return { status: response.status(), state: await api("/api/dev/state") };
   });
+
+  await step(
+    "An example on a card with no language is plain text with no play control",
+    async () => {
+      await page.goto("/library");
+      await main.getByRole("link", { name: /^Economics/ }).click();
+      await main.getByRole("button", { name: /Opportunity cost/ }).click();
+      await expect(
+        page.getByText("Taking a job instead of a degree gives up the degree’s later salary."),
+      ).toBeVisible();
+      await expect(page.getByRole("button", { name: "Play example", exact: true })).toHaveCount(0);
+    },
+  );
 }

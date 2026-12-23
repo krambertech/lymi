@@ -42,7 +42,7 @@ No password is typed anywhere. The server creates the account on first use, seed
 | `streak` | Sanna | Fourteen days running and nothing due. The flame is lit, small and still. |
 | `rested` | Leena | Eleven days running through two rest days, the last one yesterday, and 9 due. Today opens on the rest-day banner. |
 | `backlog` | Marco | A month away: four decks, 60 cards, all due. |
-| `long` | Ingrid | Six German cards asked both ways, all due: a sentence as the term, a dictionary-length meaning, and a card with every field at its limit. |
+| `long` | Ingrid | Six German cards asked both ways, all due: a sentence as the term, a dictionary-length meaning, and a card with every field at its limit. An Economics deck with no language holds one card with an example. |
 | `polyglot` | Оксана | Ukrainian interface and meanings. Italian, Finnish, and a deck with no language. |
 | `heavy` | Vera | Four years of daily study, to profile at scale: 27 decks from 0 to 4,500 cards (11,900 in all), three series, a 2,250-card deck in 24 sections, two decks asked both ways, three archived decks, about 200 important cards and 40 hints, about 112,000 reviews and 400 due. It seeds in about 40 seconds. On the phone, **Dev sign-in as heavy** signs in as it. |
 | `exam` | Theo | Exam study in physics, chemistry and JavaScript: formulas, chemical equations and code in terms, meanings, examples, hints and notes, a display formula and a code block in notes, one malformed formula that shows as typed, and a price whose dollars stay text. 6 due. |

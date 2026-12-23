@@ -793,7 +793,7 @@ export const personas: Persona[] = [
     group: "Scale and edges",
     name: "Ingrid",
     description:
-      "Long cards: sentences as terms, dictionary-length meanings, every field at its limit.",
+      "Long cards: sentences as terms, dictionary-length meanings, every field at its limit. An Economics deck with no language.",
     appLanguage: "en",
     reviewDays: [],
     dueNow: "all",
@@ -804,6 +804,20 @@ export const personas: Persona[] = [
         directions: "both",
         introducedDaysAgo: 3,
         cards: LONG_CARDS,
+      },
+      {
+        name: "Economics",
+        defaultLanguage: null,
+        introducedDaysAgo: 3,
+        cards: [
+          {
+            term: "Opportunity cost",
+            meaning: "What you give up by choosing one option over the next best",
+            meaningSource: "manual",
+            example: "Taking a job instead of a degree gives up the degree’s later salary.",
+            exampleSource: "manual",
+          },
+        ],
       },
     ],
   },

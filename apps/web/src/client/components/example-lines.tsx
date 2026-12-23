@@ -20,11 +20,12 @@ interface Props {
   speaker?: ReactNode;
   /** Plays the example when the sentence itself is clicked. */
   onPlay?: (() => void) | undefined;
+  quiet?: boolean | undefined;
 }
 
 const LINE = "hyphenate whitespace-pre-line [overflow-wrap:anywhere]";
 
-/** A card's example as one inset block: the sentence over its translation, the speaker in the corner. */
+/** A card's example over its translation: an inset block with its speaker when it has a language or audio, else plain text. */
 export function ExampleLines({
   example,
   language,
@@ -35,18 +36,25 @@ export function ExampleLines({
   badge,
   speaker,
   onPlay,
+  quiet,
 }: Props) {
   const { i18n } = useLingui();
   const lang = language ?? undefined;
+  const boxed = !!language || !!speaker;
   return (
-    <div className="relative grid gap-1 rounded-lg bg-plate-nested px-3.5 py-3">
+    <div className={clsx("grid gap-1", boxed && "relative rounded-lg bg-plate-nested px-3.5 py-3")}>
       {/* The room is on this box, in the interface's direction, since the corner stays put under a right-to-left sentence. */}
       <div className={clsx(speaker && "pe-7")}>
         {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- the sentence is only a wider pointer target; its speaker is the keyboard's control; Biome let this pass; triage in #1278 */}
         <p
           lang={lang}
           dir={textDirection(language)}
-          className={clsx(LINE, "text-md leading-relaxed text-ink", onPlay && "cursor-pointer")}
+          className={clsx(
+            LINE,
+            "text-md leading-relaxed",
+            !boxed && quiet ? "text-ink-secondary" : "text-ink",
+            onPlay && "cursor-pointer",
+          )}
           onClick={
             onPlay &&
             ((e) => {

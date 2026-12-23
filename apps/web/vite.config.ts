@@ -75,6 +75,7 @@ export default defineConfig({
     "import.meta.env.LYMI_RELEASE": JSON.stringify(process.env.WORKERS_CI_COMMIT_SHA ?? ""),
     "import.meta.env.LYMI_APP_PREVIEW": JSON.stringify(isAppPreview),
   },
+  build: { sourcemap: sourceMapKey ? "hidden" : false },
   plugins: [
     tanstackRouter({
       target: "react",

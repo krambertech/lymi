@@ -4,9 +4,9 @@ import { expect, test } from "./test";
 
 const modulePath = `/@fs/${resolve("packages/client/src/analytics.ts")}`;
 
-/** An ingest body as text: the SDK's base64 form body, or its JSON as sent. */
+/** An ingest body as text: a beacon's bare base64, the SDK's base64 form body, or its JSON as sent. */
 function ingested(raw: string): string {
-  const encoded = new URLSearchParams(raw).get("data");
+  const encoded = /^[A-Za-z0-9+/]+=*$/.test(raw) ? raw : new URLSearchParams(raw).get("data");
   return encoded ? Buffer.from(encoded, "base64").toString("utf8") : raw;
 }
 
@@ -37,9 +37,7 @@ test("the real browser SDK sends only approved payloads through the proxy, witho
   page.on("pageerror", (error) => browserErrors.push(error.message));
   // Stopped in the browser, so the Worker's proxy never forwards to the real project.
   await context.route("**/ingest/**", async (route) => {
-    const raw = route.request().postData() ?? "";
-    const encoded = new URLSearchParams(raw).get("data");
-    sent.push(encoded ? Buffer.from(encoded, "base64").toString("utf8") : raw);
+    sent.push(ingested(route.request().postData() ?? ""));
     await route.fulfill({ status: 200, contentType: "application/json", body: '{"status":1}' });
   });
   const direct: string[] = [];
@@ -98,11 +96,7 @@ test("the real browser SDK records a product page through the proxy with every w
   const snapshots: string[] = [];
   await context.route("**/ingest/**", async (route) => {
     if (new URL(route.request().url()).pathname === "/ingest/s/") {
-      const raw = route.request().postData() ?? "";
-      const encoded = new URLSearchParams(raw).get("data");
-      snapshots.push(
-        unzipped(JSON.parse(encoded ? Buffer.from(encoded, "base64").toString("utf8") : raw)),
-      );
+      snapshots.push(unzipped(JSON.parse(ingested(route.request().postData() ?? ""))));
     }
     await route.fulfill({ status: 200, contentType: "application/json", body: '{"status":1}' });
   });

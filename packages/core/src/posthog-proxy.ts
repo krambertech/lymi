@@ -70,11 +70,15 @@ export async function proxyPostHog(
       const form = new URLSearchParams(raw);
       const data = form.get("data");
       if (data) {
-        const payload = JSON.parse(new TextDecoder().decode(base64Bytes(data)));
+        const payload = fromBase64(data);
         cookieless = annotate(payload, country);
         form.set("data", base64(JSON.stringify(payload)));
         body = form.toString();
       }
+    } else if (url.searchParams.get("compression") === "base64") {
+      const payload = fromBase64(raw);
+      cookieless = annotate(payload, country);
+      body = base64(JSON.stringify(payload));
     } else if (url.searchParams.get("compression") !== "gzip-js") {
       const payload = JSON.parse(raw);
       cookieless = annotate(payload, country);
@@ -101,8 +105,9 @@ export async function proxyPostHog(
   }
 }
 
-function base64Bytes(value: string): Uint8Array {
-  return Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
+function fromBase64(value: string): unknown {
+  const bytes = Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
 }
 
 function base64(value: string): string {

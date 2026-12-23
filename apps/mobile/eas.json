@@ -5,8 +5,8 @@
   },
   "build": {
     "base": {
-      "node": "22.22.3",
-      "pnpm": "10.16.1",
+      "node": "22.24.0",
+      "pnpm": "10.34.10",
       "env": {
         "LYMI_APP_LINKS": "1",
         "POSTHOG_CLI_HOST": "https://eu.posthog.com",

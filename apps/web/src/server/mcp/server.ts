@@ -164,6 +164,8 @@ A section is an optional, ordered part of one deck, such as one lesson. Every le
 
 Archive is the only removal for cards, decks and sections, and restore undoes it. Only delete_series deletes anything, and it cannot be undone.`;
 
+const MAX_TOOL_INPUT_ELEMENTS = 20_000;
+
 /**
  * A fresh server per request. Stateless: tools read and write through the same service
  * layer the REST routes use, with actor "mcp", so nothing can bypass product rules and
@@ -172,7 +174,11 @@ Archive is the only removal for cards, decks and sections, and restore undoes it
 export function buildMcpServer(principal: McpPrincipal): McpServer {
   const server = new McpServer(
     { name: "lymi", version: "0.2.0" },
-    { instructions: INSTRUCTIONS, capabilities: HOST_EXTENSION_CAPABILITIES },
+    {
+      instructions: INSTRUCTIONS,
+      capabilities: HOST_EXTENSION_CAPABILITIES,
+      maxToolInputElements: MAX_TOOL_INPUT_ELEMENTS,
+    },
   );
   forDirectories(server);
   const { ctx } = principal;

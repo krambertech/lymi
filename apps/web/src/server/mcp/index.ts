@@ -1,15 +1,17 @@
 import { requireMcpAuth } from "@better-auth/mcp";
-import { AppLanguage } from "@lymi/core";
+import { AppLanguage, IMAGE_LIMITS } from "@lymi/core";
 import { createMcpHandler } from "agents/mcp/server";
 import { assistantClientOf } from "../assistant-client";
 import type { Auth } from "../auth";
 import type { Db } from "../db";
 import { type Bindings, publisherEmails } from "../env";
+import { parseJson, unlessUnreadable } from "../parse";
 import { productAnalytics, reportServerException } from "../posthog";
 import { getSettings } from "../services";
 import { analyticsContextFor } from "../services/analytics-context";
 import { clientNames, grantedScope } from "../services/connected-apps";
 import { enrichmentQueue } from "../services/enrichment";
+import { readAtMost } from "../services/images";
 import { catchUpStates } from "../services/modes";
 import { buildMcpServer, type McpPrincipal } from "./server";
 
@@ -123,7 +125,7 @@ export async function authorizeMcpClaims(
 }
 
 /** Split from the auth checks so the transport can be tested alone. */
-export function handleVerifiedMcpRequest(
+export async function handleVerifiedMcpRequest(
   req: Request,
   principal: McpPrincipal,
   env: ProductOrigin,
@@ -132,7 +134,26 @@ export function handleVerifiedMcpRequest(
     route: "/mcp",
     allowedHostnames: [new URL(env.PRODUCT_URL).hostname],
   });
-  return handler.fetch(req);
+  if (req.method !== "POST") return handler.fetch(req);
+  const bytes = await unlessUnreadable(() => readAtMost(req.body, MAX_MCP_REQUEST_BYTES));
+  if (bytes === null) return requestTooLarge();
+  return handler.fetch(new Request(req, { method: "POST", body: bytes ?? "" }), {
+    parsedBody: parseJson(new TextDecoder().decode(bytes)),
+  });
+}
+
+const BASE64_PICTURE_BYTES = Math.ceil(IMAGE_LIMITS.maxBytes / 3) * 4;
+const MAX_MCP_REQUEST_BYTES = BASE64_PICTURE_BYTES + 1024 * 1024;
+
+function requestTooLarge(): Response {
+  return Response.json(
+    {
+      jsonrpc: "2.0",
+      error: { code: -32000, message: `Request body exceeds ${MAX_MCP_REQUEST_BYTES} bytes` },
+      id: null,
+    },
+    { status: 413 },
+  );
 }
 
 /** The `scope` claim is a space-separated string by RFC 9068; some issuers send an array. */

@@ -4669,6 +4669,68 @@
     ]
    }
   },
+  "/api/cards/important": {
+   "post": {
+    "operationId": "postApiCardsImportant",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImportantCardsResult"
+        }
+       }
+      }
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CardImportances"
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/cards/{id}/image": {
    "put": {
     "operationId": "putApiCardsByIdImage",
@@ -11657,6 +11719,106 @@
        "error"
       ]
      }
+    ]
+   },
+   "ImportantCardsResult": {
+    "type": "object",
+    "properties": {
+     "results": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ImportantCardOutcome"
+      }
+     }
+    },
+    "required": [
+     "results"
+    ]
+   },
+   "ImportantCardOutcome": {
+    "oneOf": [
+     {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "status": {
+        "type": "string",
+        "const": "updated"
+       },
+       "important": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "id",
+       "status",
+       "important"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "status": {
+        "type": "string",
+        "const": "error"
+       },
+       "code": {
+        "type": "string",
+        "enum": [
+         "not_found",
+         "forbidden",
+         "invalid",
+         "conflict",
+         "unavailable"
+        ]
+       },
+       "error": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "status",
+       "code",
+       "error"
+      ]
+     }
+    ]
+   },
+   "CardImportances": {
+    "type": "object",
+    "properties": {
+     "cards": {
+      "minItems": 1,
+      "maxItems": 200,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "important": {
+         "type": "boolean"
+        },
+        "cardId": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 200,
+         "x-lymi-machine": true
+        }
+       },
+       "required": [
+        "important",
+        "cardId"
+       ]
+      }
+     }
+    },
+    "required": [
+     "cards"
     ]
    },
    "CardHistory": {

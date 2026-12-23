@@ -86,6 +86,7 @@ const phoneOperations = [
   "POST /api/cards/{id}/restore",
   "POST /api/cards/{id}/hint-draft",
   "PUT /api/cards/{id}/important",
+  "POST /api/cards/important",
   "PUT /api/cards/{id}/image",
   "GET /api/cards/{id}/image/{imageId}",
   "GET /api/explore",
@@ -185,6 +186,8 @@ const closedOnPurpose = [
   "POST /api/cards/archive 200 .results[].code",
   "POST /api/cards/restore 200 .results[].status",
   "POST /api/cards/restore 200 .results[].code",
+  "POST /api/cards/important 200 .results[].status",
+  "POST /api/cards/important 200 .results[].code",
   // The Readwise page shows one state per connection status; a new one needs a version gate first.
   "GET /api/readwise 200 .connection.status",
   "POST /api/readwise 200 .connection.status",

@@ -10,11 +10,13 @@ import { SeriesDemo } from "../landing/SeriesDemo";
 import { Localized } from "../Localized";
 import { ActivityFigure } from "./ActivityFigure";
 import { AndroidFigure } from "./AndroidFigure";
+import { ArticleFigure } from "./ArticleFigure";
 import { BreakFigure } from "./BreakFigure";
 import { CantoneseTamilFigure } from "./CantoneseTamilFigure";
 import { CommandMenuFigure } from "./CommandMenuFigure";
 import { DeckAiFigure } from "./DeckAiFigure";
 import { DeleteAccountFigure } from "./DeleteAccountFigure";
+import { EuropeFigure } from "./EuropeFigure";
 import { ExampleFigure } from "./ExampleFigure";
 import { FilterFieldsFigure } from "./FilterFieldsFigure";
 import { FuriganaFigure } from "./FuriganaFigure";
@@ -29,10 +31,12 @@ import { MacBookFigure } from "./MacFigure";
 import { PinyinFigure } from "./PinyinFigure";
 import { PitchAccentFigure } from "./PitchAccentFigure";
 import { RestDaysFigure } from "./RestDaysFigure";
+import { ReviewAmountFigure } from "./ReviewAmountFigure";
 import { ReviewChosenFigure } from "./ReviewChosenFigure";
 import { SignInAppleFigure } from "./SignInAppleFigure";
 import { SmartAddFigure } from "./SmartAddFigure";
 import { TagsFigure } from "./TagsFigure";
+import { TranscriptFigure } from "./TranscriptFigure";
 import { VoicesFigure } from "./VoicesFigure";
 import { WelcomeFigure } from "./WelcomeFigure";
 
@@ -79,6 +83,10 @@ const FIGURES: Record<ChangelogFigureName, ComponentType> = {
   formulas: FormulasFigureWithKatexLoadedOnlyHere,
   "hint-picture": HintPictureFigure,
   "plan-a-break": BreakFigure,
+  article: ArticleFigure,
+  europe: EuropeFigure,
+  transcript: TranscriptFigure,
+  "review-amount": ReviewAmountFigure,
 };
 
 interface Props {

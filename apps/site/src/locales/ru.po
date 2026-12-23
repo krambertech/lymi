@@ -763,6 +763,9 @@ msgstr "Список слов из таблицы"
 msgid "a, as in “father”"
 msgstr "а, как в слове «мама»"
 
+msgid "About {perDay} a day"
+msgstr "Около {perDay} в день"
+
 msgid "About 3,900, on the computer"
 msgstr "Около 3900, на компьютере"
 
@@ -1385,6 +1388,10 @@ msgstr "Назад к {name}"
 msgid "Back to Lymi"
 msgstr "На главную Lymi"
 
+msgctxt "recall level"
+msgid "Balanced"
+msgstr "Сбалансированно"
+
 msgid "bank"
 msgstr "банк"
 
@@ -1447,6 +1454,9 @@ msgstr "Заметки по биологии"
 
 msgid "Biology study group"
 msgstr "Учебная группа по биологии"
+
+msgid "boat"
+msgstr "лодка"
 
 msgid "Book"
 msgstr "Книга"
@@ -2850,6 +2860,10 @@ msgstr "Женский род, хотя оканчивается на -o."
 msgid "Feminine, though it takes el: el agua fría."
 msgstr "Женский род, хотя с артиклем el: el agua fría."
 
+msgctxt "recall level"
+msgid "Fewer reviews"
+msgstr "Меньше повторений"
+
 msgid "Fields AI can fill"
 msgstr "Что может заполнить AI"
 
@@ -2949,6 +2963,9 @@ msgstr "Мука"
 msgctxt "мука́, for baking"
 msgid "Flour"
 msgstr "Мука (для выпечки)"
+
+msgid "fog"
+msgstr "туман"
 
 msgid "Follow with RSS"
 msgstr "Следить через RSS"
@@ -3585,6 +3602,9 @@ msgstr "Сколько стоит *такси*?"
 
 msgid "How much of a dose reaches the blood"
 msgstr "Какая доля дозы попадает в кровь"
+
+msgid "How much to review"
+msgstr "Сколько повторять"
 
 msgid "How sections work"
 msgstr "Как работают разделы"
@@ -5951,6 +5971,10 @@ msgstr "Похожие колоды"
 
 msgid "Reload the page"
 msgstr "Обновить страницу"
+
+msgctxt "recall level"
+msgid "Remember more"
+msgstr "Помнить больше"
 
 msgid "Remembered or Forgot"
 msgstr "«Помню» или «Не помню»"
@@ -8636,6 +8660,9 @@ msgstr "Ты хочешь хранить всё на своём компьюте
 
 msgid "You wrote this"
 msgstr "Это написано тобой"
+
+msgid "You’ll remember about 90% of cards. Within your daily goal of {GOAL}."
+msgstr "Ты будешь помнить около 90% карточек. В пределах твоей дневной цели ({GOAL})."
 
 msgid "You’re welcome"
 msgstr "Не за что"
